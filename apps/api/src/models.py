@@ -2,6 +2,7 @@
 from src.core.db import Base
 from src.features.auth.models import CompanyMember, LoginThrottle, RefreshSession, User
 from src.features.journal.models import JournalEntry
+from src.features.payroll.models import SalarySetting
 from src.features.setup.models import SetupCode
 from src.features.team.models import Company, Employee
 
@@ -14,6 +15,7 @@ __all__ = [
     "JournalEntry",
     "LoginThrottle",
     "RefreshSession",
+    "SalarySetting",
     "SetupCode",
     "User",
 ]
