@@ -1,15 +1,21 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 from enum import StrEnum
 from functools import lru_cache
-from typing import Literal
+from pathlib import Path
+from typing import Literal, Self
 
-from pydantic import SecretStr, field_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Environment(StrEnum):
     DEVELOPMENT = "development"
     PRODUCTION = "production"
+
+
+class WalletBackend(StrEnum):
+    MOCK = "mock"
+    HTTP = "http"
 
 
 class Settings(BaseSettings):
@@ -27,6 +33,18 @@ class Settings(BaseSettings):
     # **Important: testnet is the only accepted value, mainnet needs an explicit decision
     zcash_network: Literal["testnet"] = "testnet"
 
+    wallet_backend: WalletBackend = WalletBackend.MOCK
+    wallet_url: str = "http://wallet:8080"
+    # Shared secret between the API and zeld-wallet, required for the http backend
+    wallet_token: SecretStr | None = None
+    wallet_timeout_seconds: float = Field(default=120, gt=0)
+
+    # Mock only: 10 TAZ at start and a new block every 5 seconds
+    wallet_mock_balance_zat: int = Field(default=1_000_000_000, ge=0)
+    wallet_mock_block_seconds: float = Field(default=5, gt=0)
+    # Without a file the mock forgets everything on restart
+    wallet_mock_state_file: Path | None = None
+
     @field_validator("database_url")
     @classmethod
     def _use_async_driver(cls, value: SecretStr) -> SecretStr:
@@ -42,6 +60,15 @@ class Settings(BaseSettings):
         if not any(part.strip() for part in value.get_secret_value().split(",")):
             raise ValueError("at least one key is required")
         return value
+
+    @model_validator(mode="after")
+    def _check_wallet(self) -> Self:
+        if self.wallet_backend is WalletBackend.HTTP:
+            if not self.wallet_token or not self.wallet_token.get_secret_value():
+                raise ValueError("WALLET_TOKEN is required when WALLET_BACKEND=http")
+        elif self.environment is Environment.PRODUCTION:
+            raise ValueError("The mock wallet is not allowed in production")
+        return self
 
     @property
     def encryption_keys(self) -> list[str]:

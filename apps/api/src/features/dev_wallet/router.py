@@ -1,0 +1,65 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+from http import HTTPStatus
+from typing import Annotated
+
+from fastapi import APIRouter, Depends
+
+from src.core.exceptions import NotFoundError, error_responses
+from src.features.dev_wallet.schemas import (
+    DepositRequest,
+    DepositResponse,
+    FaultRequest,
+    MineRequest,
+    MineResponse,
+)
+from src.wallet.dependencies import WalletDep
+from src.wallet.exceptions import WalletNotInitializedError
+from src.wallet.mock import MockWalletClient
+
+router = APIRouter(prefix="/dev/wallet", tags=["Development: mock wallet"])
+
+
+def get_mock_wallet(wallet: WalletDep) -> MockWalletClient:
+    # The router is mounted only with the mock, this check is the second line of defence
+    if not isinstance(wallet, MockWalletClient):
+        raise NotFoundError
+    return wallet
+
+
+MockWalletDep = Annotated[MockWalletClient, Depends(get_mock_wallet)]
+
+
+@router.post(
+    "/deposit",
+    response_model=DepositResponse,
+    summary="Simulate a top-up",
+    description="Adds an incoming payment. It becomes spendable after 10 simulated blocks.",
+    responses=error_responses(NotFoundError, WalletNotInitializedError),
+)
+async def deposit(body: DepositRequest, wallet: MockWalletDep) -> DepositResponse:
+    return DepositResponse(txid=wallet.deposit(body.amount_zat, body.memo))
+
+
+@router.post(
+    "/mine",
+    response_model=MineResponse,
+    summary="Add blocks to the simulated chain",
+    description="Confirms transactions immediately instead of waiting for automatic blocks.",
+    responses=error_responses(NotFoundError),
+)
+async def mine(body: MineRequest, wallet: MockWalletDep) -> MineResponse:
+    return MineResponse(height=wallet.mine(body.blocks))
+
+
+@router.post(
+    "/faults",
+    status_code=HTTPStatus.NO_CONTENT,
+    summary="Make a wallet call fail once",
+    description=(
+        "`unavailable` affects the next call of any kind, both timeouts affect the next send. "
+        "After `timeout_after_send` the money has left although the caller sees an error."
+    ),
+    responses=error_responses(NotFoundError),
+)
+async def add_fault(body: FaultRequest, wallet: MockWalletDep) -> None:
+    wallet.fail_next(body.fault)

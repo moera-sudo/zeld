@@ -17,7 +17,8 @@ $(error DB must be local or docker)
 endif
 
 API_ENV = DATABASE_URL="$(DB_URL)" FIELD_ENCRYPTION_KEYS="$(FIELD_ENCRYPTION_KEYS)" \
-	ENVIRONMENT="$(ENVIRONMENT)" LOG_LEVEL="$(LOG_LEVEL)"
+	ENVIRONMENT="$(ENVIRONMENT)" LOG_LEVEL="$(LOG_LEVEL)" \
+	WALLET_BACKEND="$(WALLET_BACKEND)" WALLET_MOCK_STATE_FILE=.mock-wallet.json
 
 .PHONY: help env up down logs db api-dev migrate migration test lint fmt
 

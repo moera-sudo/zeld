@@ -15,12 +15,15 @@ from src.core.encryption import get_cipher
 from src.core.exceptions import register_exception_handlers
 from src.core.logging import configure_logging
 from src.router import api_router
+from src.wallet.client import WalletClient
+from src.wallet.factory import open_wallet_client
 
 logger = logging.getLogger(__name__)
 
 
 class AppState(TypedDict):
     session_factory: async_sessionmaker[AsyncSession]
+    wallet: WalletClient
 
 
 @asynccontextmanager
@@ -34,7 +37,8 @@ async def lifespan(app: FastAPI) -> AsyncIterator[AppState]:
         extra={"environment": settings.environment.value, "network": settings.zcash_network},
     )
     try:
-        yield {"session_factory": create_session_factory(engine)}
+        async with open_wallet_client(settings) as wallet:
+            yield {"session_factory": create_session_factory(engine), "wallet": wallet}
     finally:
         await engine.dispose()
         logger.info("API stopped")

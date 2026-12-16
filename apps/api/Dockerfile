@@ -8,7 +8,7 @@ WORKDIR /app
 COPY pyproject.toml uv.lock ./
 RUN uv sync --locked --no-dev
 COPY . .
-RUN useradd --system --no-create-home zeld
+RUN useradd --system --no-create-home zeld && mkdir /data && chown zeld /data
 USER zeld
 ENV PATH="/app/.venv/bin:$PATH"
 EXPOSE 8000
