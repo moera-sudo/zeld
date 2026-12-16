@@ -7,6 +7,7 @@ from src.features.account.router import router as account_router
 from src.features.auth.router import router as auth_router
 from src.features.dev_wallet.router import router as dev_wallet_router
 from src.features.health.router import router as health_router
+from src.features.payroll.router import router as payroll_router
 from src.features.setup.router import router as setup_router
 from src.features.setup.router import settings_router
 
@@ -16,6 +17,7 @@ router.include_router(setup_router)
 router.include_router(auth_router)
 router.include_router(settings_router)
 router.include_router(account_router)
+router.include_router(payroll_router)
 
 if get_settings().wallet_backend is WalletBackend.MOCK:
     router.include_router(dev_wallet_router)
