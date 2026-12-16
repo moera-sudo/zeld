@@ -21,13 +21,10 @@ services:
 
   api:
     build: apps/api
+    env_file: .env
     environment:
-      ENVIRONMENT: ${ENVIRONMENT:-development}
-      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      # Inside Docker the database is reached by the service name
       DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-123}@db:5432/zeld
-      FIELD_ENCRYPTION_KEYS: ${FIELD_ENCRYPTION_KEYS:?run make env}
-      JWT_SECRET: ${JWT_SECRET:?run make env}
-      WALLET_BACKEND: ${WALLET_BACKEND:-mock}
       WALLET_MOCK_STATE_FILE: /data/mock-wallet.json
     volumes:
       - api-data:/data

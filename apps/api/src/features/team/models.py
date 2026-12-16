@@ -5,9 +5,9 @@ from datetime import datetime
 from sqlalchemy import ForeignKey, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
-from src.core.db import Base, IdMixin, TimestampMixin, str_enum
-from src.core.encryption import EncryptedString
+from src.config.database import Base, IdMixin, TimestampMixin, str_enum
 from src.features.team.constants import Currency, EmployeeStatus
+from src.utils.encryption import EncryptedString
 
 
 class Company(IdMixin, TimestampMixin, Base):

@@ -4,23 +4,23 @@ from datetime import UTC, datetime, timedelta
 
 import jwt
 import pytest
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from httpx import ASGITransport, AsyncClient
 from pydantic import SecretStr
 from sqlalchemy import select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.cli import reset_accountant_password
-from src.config import get_settings
-from src.core.db import get_session
-from src.core.exceptions import register_exception_handlers
-from src.features.auth.constants import REFRESH_COOKIE
-from src.features.auth.dependencies import AccountantDep, EmployeeDep, RecentPasswordDep
+from src.config.database import get_db
+from src.dependencies import require_accountant, require_employee, require_recent_password
+from src.exceptions import register_exception_handlers
+from src.features.auth.config import auth_settings
 from src.features.auth.models import LoginThrottle, RefreshSession, User
 from src.features.journal.models import JournalEntry
 from tests.factories import create_employee_user
 from tests.helpers import LOGIN, PASSWORD, sign_in, use_token
 
+REFRESH_COOKIE = auth_settings.refresh_cookie_name
 EMPLOYEE, EMPLOYEE_PASSWORD = "employee", "employee-password"
 
 
@@ -128,7 +128,7 @@ async def test_expired_session(new_company: AsyncClient, session: AsyncSession) 
 async def test_forged_access_tokens(new_company: AsyncClient) -> None:
     token = new_company.headers["Authorization"].removeprefix("Bearer ")
     claims = jwt.decode(token, options={"verify_signature": False})
-    secret = get_settings().jwt_secret.get_secret_value()
+    secret = auth_settings.jwt_secret.get_secret_value()
     forged = [
         jwt.encode(claims, "another-secret-" * 4, "HS256"),
         jwt.encode(claims, None, "none"),
@@ -149,16 +149,16 @@ async def guarded(new_company: AsyncClient, session: AsyncSession):  # type: ign
     await create_employee_user(session, EMPLOYEE, EMPLOYEE_PASSWORD)
     app = FastAPI()
     register_exception_handlers(app)
-    app.dependency_overrides[get_session] = lambda: session
+    app.dependency_overrides[get_db] = lambda: session
 
-    @app.get("/accountant")
-    async def accountant_only(auth: AccountantDep) -> None: ...
+    @app.get("/accountant", dependencies=[Depends(require_accountant)])
+    async def accountant_only() -> None: ...
 
-    @app.get("/employee")
-    async def employee_only(auth: EmployeeDep) -> None: ...
+    @app.get("/employee", dependencies=[Depends(require_employee)])
+    async def employee_only() -> None: ...
 
-    @app.get("/sensitive")
-    async def sensitive(auth: RecentPasswordDep) -> None: ...
+    @app.get("/sensitive", dependencies=[Depends(require_recent_password)])
+    async def sensitive() -> None: ...
 
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         yield client

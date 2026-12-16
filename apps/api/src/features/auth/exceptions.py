@@ -2,7 +2,7 @@
 from datetime import timedelta
 from http import HTTPStatus
 
-from src.core.exceptions import AppError, ConflictError, ForbiddenError, UnauthorizedError
+from src.exceptions import AppError, ConflictError, ForbiddenError, UnauthorizedError
 
 
 class InvalidCredentialsError(UnauthorizedError):

@@ -1,4 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Application settings. Values come from the environment or .env, otherwise the default is used.
+import os
 from enum import StrEnum
 from functools import lru_cache
 from pathlib import Path
@@ -18,20 +20,20 @@ class WalletBackend(StrEnum):
     HTTP = "http"
 
 
-class Settings(BaseSettings):
-    """Process configuration. Values come only from environment variables."""
+class EnvSettings(BaseSettings):
+    """Base for all settings classes. A feature keeps its own class in its config.py."""
 
-    model_config = SettingsConfigDict(extra="ignore")
+    # Commands run from apps/api, so this is .env in the repository root
+    model_config = SettingsConfigDict(env_file=os.getenv("ENV_FILE", "../../.env"), extra="ignore")
 
+
+class Settings(EnvSettings):
     environment: Environment = Environment.DEVELOPMENT
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
 
     database_url: SecretStr
-    # Comma-separated Fernet keys, newest first. Old keys stay in the list to read old rows
+    # Comma-separated Fernet keys, newest first. Old keys are needed to read old rows
     field_encryption_keys: SecretStr
-
-    # Signs access tokens. Changing it signs everyone out
-    jwt_secret: SecretStr = Field(min_length=32)
 
     # **Important: testnet is the only accepted value, mainnet needs an explicit decision
     zcash_network: Literal["testnet"] = "testnet"
@@ -48,40 +50,38 @@ class Settings(BaseSettings):
     # Without a file the mock forgets everything on restart
     wallet_mock_state_file: Path | None = None
 
-    @field_validator("database_url")
-    @classmethod
-    def _use_async_driver(cls, value: SecretStr) -> SecretStr:
-        # Accept the common postgresql:// form, the application itself always uses asyncpg
-        scheme, separator, rest = value.get_secret_value().partition("://")
-        if not separator or scheme not in {"postgres", "postgresql", "postgresql+asyncpg"}:
-            raise ValueError("expected a postgresql:// URL")
-        return SecretStr(f"postgresql+asyncpg://{rest}")
-
-    @field_validator("field_encryption_keys")
-    @classmethod
-    def _require_keys(cls, value: SecretStr) -> SecretStr:
-        if not any(part.strip() for part in value.get_secret_value().split(",")):
-            raise ValueError("at least one key is required")
-        return value
-
-    @model_validator(mode="after")
-    def _check_wallet(self) -> Self:
-        if self.wallet_backend is WalletBackend.HTTP:
-            if not self.wallet_token or not self.wallet_token.get_secret_value():
-                raise ValueError("WALLET_TOKEN is required when WALLET_BACKEND=http")
-        elif self.environment is Environment.PRODUCTION:
-            raise ValueError("The mock wallet is not allowed in production")
-        return self
-
     @property
-    def secure_cookies(self) -> bool:
-        # Browsers drop Secure cookies on plain HTTP, which is allowed only in development
+    def is_production(self) -> bool:
         return self.environment is Environment.PRODUCTION
 
     @property
     def encryption_keys(self) -> list[str]:
-        raw = self.field_encryption_keys.get_secret_value()
-        return [part.strip() for part in raw.split(",") if part.strip()]
+        keys = self.field_encryption_keys.get_secret_value().split(",")
+        return [key.strip() for key in keys if key.strip()]
+
+    @field_validator("database_url")
+    @classmethod
+    def use_async_driver(cls, value: SecretStr) -> SecretStr:
+        # The common postgresql:// form is accepted, the application always uses asyncpg
+        scheme, _, rest = value.get_secret_value().partition("://")
+        if scheme not in {"postgres", "postgresql", "postgresql+asyncpg"} or not rest:
+            raise ValueError("expected a postgresql:// URL")
+        return SecretStr(f"postgresql+asyncpg://{rest}")
+
+    @model_validator(mode="after")
+    def check_encryption_keys(self) -> Self:
+        if not self.encryption_keys:
+            raise ValueError("FIELD_ENCRYPTION_KEYS needs at least one key")
+        return self
+
+    @model_validator(mode="after")
+    def check_wallet(self) -> Self:
+        if self.wallet_backend is WalletBackend.MOCK and self.is_production:
+            raise ValueError("The mock wallet is not allowed in production")
+        has_token = self.wallet_token and self.wallet_token.get_secret_value()
+        if self.wallet_backend is WalletBackend.HTTP and not has_token:
+            raise ValueError("WALLET_TOKEN is required when WALLET_BACKEND=http")
+        return self
 
 
 @lru_cache

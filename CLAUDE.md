@@ -36,14 +36,15 @@ apps/api
 ├── Dockerfile
 ├── pyproject.toml
 ├── uv.lock
-├── migrations - Alembic
+├── migrations - Alembic, files are named 0000_initial.py, 0001_name.py
 ├── tests
 └── src
-    ├── config - Configs directory
-    ├── core - DB, field encryption, auth, logging
+    ├── config - settings.py, database.py (engine, get_db, base models), logging.py
+    ├── utils - Shared helpers: encryption, security (passwords, tokens), redaction
     ├── wallet - WalletClient (HTTP client for zeld-wallet) + mock for development and tests
     ├── features
-    ├── dependencies.py - Global application dependencies, e.g. get_current_user, require_accountant
+    ├── dependencies.py - Global application dependencies, e.g. get_auth, require_accountant, get_wallet
+    ├── exceptions.py - Base domain errors and exception handlers
     ├── main.py - FastAPI application entry point
     ├── models.py - Aggregates models from all features
     └── router.py - Aggregates routes under the common /api/ endpoint
@@ -56,9 +57,9 @@ Recommended architecture for each feature. All functions, exceptions, configs an
 ├── router.py
 ├── schemas.py  # pydantic models
 ├── models.py  # db models
-├── dependencies.py
-├── config.py  # local configs
-├── constants.py
+├── dependencies.py  # only functions for Depends
+├── config.py  # settings class, values from .env or defaults
+├── constants.py  # only enums and protocol constants
 ├── exceptions.py
 ├── service.py
 └── utils.py
@@ -78,6 +79,9 @@ This is a privacy product; the rules below are mandatory
 - Do not log amounts, addresses, memos and viewing keys in plaintext
 
 ## Coding Standarts
+- Code must be easy to read and maintain: descriptive names, short functions, one line at the top of a file about its purpose
+- Everything that can be configured (lifetimes, limits, timeouts) is a field with a default in a settings class, not a constant
+- Endpoints take dependencies explicitly: `db: AsyncSession = Depends(get_db)`
 - All complex or multi-step commands are written to the Makefile. Claude Code also uses commands from the Makefile instead of writing them directly
 - Comment standard: do not use multi-line comments, especially ones framed by long lines. Comments are divided into: **Important, !Critically dangerous, TODO - do later, ? - comment with a question, and standard language comments for everything else
 - Every endpoint and router is described in detail for Swagger using FastAPI features (summary, description, response_model, responses with error codes)

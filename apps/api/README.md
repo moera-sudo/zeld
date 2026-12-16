@@ -2,27 +2,52 @@
 
 FastAPI backend of Zeld. All commands run through the root `Makefile`: `make help`.
 
+How to run it: see [Running the Project](../../README.md#5-running-the-project).
+
+## Where things are
+
+| Path | What is inside |
+|---|---|
+| `src/config` | Settings, database, logging |
+| `src/dependencies.py` | Functions for `Depends` shared by all features |
+| `src/exceptions.py` | Base errors and the common error format |
+| `src/utils` | Encrypted columns, passwords and tokens, masking of secrets in logs |
+| `src/wallet` | Client of the wallet service and its mock |
+| `src/features` | Business logic |
+
+## Settings
+
+A value comes from `.env`, otherwise the default in the class is used. Common settings are in
+`src/config/settings.py`, a feature keeps its own class in `config.py`:
+
+```python
+class AuthSettings(EnvSettings):
+    login_max_attempts: int = Field(default=5, gt=0)  # LOGIN_MAX_ATTEMPTS in .env
+```
+
 ## Protecting an endpoint
 
 ```python
-from src.dependencies import AccountantDep, AuthDep, EmployeeDep, RecentPasswordDep
-
-
-async def approve(auth: AccountantDep, _: RecentPasswordDep): ...
+@router.post("/approve", dependencies=[Depends(require_recent_password)])
+async def approve(
+    auth: CurrentAuth = Depends(require_accountant),
+    db: AsyncSession = Depends(get_db),
+) -> None: ...
 ```
 
 | Dependency | Who passes |
 |---|---|
-| `AuthDep` | Any signed-in user |
-| `AccountantDep` | Accountant only |
-| `EmployeeDep` | Employee only. The endpoint must still filter rows by `auth.user.id` |
-| `RecentPasswordDep` | Password typed in the last 5 minutes, use it for payroll approval and address changes |
+| `get_auth` | Any signed-in user |
+| `require_accountant` | Accountant only |
+| `require_employee` | Employee only. The endpoint must still filter rows by `auth.user.id` |
+| `require_recent_password` | Password typed a few minutes ago, for payroll approval and address changes |
 
 `auth.company` is the current company. Every query must be limited by `auth.company.id`, several companies per
 installation are planned.
 
-Rules for other features:
+## Rules for features
 
-- Services commit explicitly, `journal.record` adds an entry to the same transaction.
+- Services commit explicitly, `journal_service.add_entry` adds an entry to the same transaction.
 - Domain errors subclass `AppError` and are listed in the endpoint with `error_responses(...)`.
+- Migrations: pull `main` first, then `make migration m="add payroll"` creates the next number, e.g. `0002_add_payroll.py`.
 - Tests: the `accountant` fixture is a client of a configured company, `tests/factories.py` creates employees.

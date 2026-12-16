@@ -7,7 +7,7 @@ from sqlalchemy import ForeignKey, Index, String, func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
-from src.core.db import Base, IdMixin
+from src.config.database import Base, IdMixin
 
 
 class JournalEntry(IdMixin, Base):

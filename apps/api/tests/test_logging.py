@@ -4,7 +4,8 @@ import sys
 
 import pytest
 
-from src.core.logging import REDACTED, RedactingFormatter, is_sensitive_key
+from src.config.logging import ConsoleFormatter
+from src.utils.redaction import REDACTED, RedactingFormatter, is_sensitive_key
 
 ADDRESS = "utest1" + "q" * 60
 
@@ -38,3 +39,17 @@ def test_address_is_masked_in_message_and_traceback() -> None:
 )
 def test_sensitive_keys(key: str, expected: bool) -> None:
     assert is_sensitive_key(key) is expected
+
+
+@pytest.mark.parametrize(
+    ("is_terminal", "expected"),
+    [(True, "\033[31mERROR   \033[0m"), (False, "ERROR")],
+)
+def test_level_is_colored_only_in_terminal(
+    monkeypatch: pytest.MonkeyPatch, is_terminal: bool, expected: str
+) -> None:
+    monkeypatch.delenv("NO_COLOR", raising=False)
+    monkeypatch.setattr(sys.stdout, "isatty", lambda: is_terminal, raising=False)
+    record = logging.LogRecord("test", logging.ERROR, "file", 1, "text", None, None)
+    assert ConsoleFormatter("%(levelname)s").format(record) == expected
+    assert record.levelname == "ERROR"

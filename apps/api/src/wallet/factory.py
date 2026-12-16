@@ -1,11 +1,12 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Opens the wallet client selected by WALLET_BACKEND.
 import logging
-from collections.abc import AsyncIterator
+from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
 import httpx
 
-from src.config import Settings, WalletBackend
+from src.config.settings import Settings, WalletBackend
 from src.wallet.client import WalletClient
 from src.wallet.http import HttpWalletClient
 from src.wallet.mock import MockWalletClient
@@ -14,7 +15,7 @@ logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
-async def open_wallet_client(settings: Settings) -> AsyncIterator[WalletClient]:
+async def open_wallet_client(settings: Settings) -> AsyncGenerator[WalletClient]:
     if settings.wallet_backend is WalletBackend.MOCK:
         logger.warning("Mock wallet is used, no real transactions will be sent")
         yield MockWalletClient(

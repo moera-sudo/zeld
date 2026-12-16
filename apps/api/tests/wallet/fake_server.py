@@ -6,7 +6,7 @@ from typing import Any
 from fastapi import Depends, FastAPI, Header
 from pydantic import BaseModel, SecretStr
 
-from src.core.exceptions import UnauthorizedError, register_exception_handlers
+from src.exceptions import UnauthorizedError, register_exception_handlers
 from src.wallet.mock import MockWalletClient
 from src.wallet.schemas import SendRequest
 

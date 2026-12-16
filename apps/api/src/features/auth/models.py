@@ -5,7 +5,7 @@ from datetime import datetime
 from sqlalchemy import ForeignKey, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
-from src.core.db import Base, IdMixin, TimestampMixin, str_enum
+from src.config.database import Base, IdMixin, TimestampMixin, str_enum
 from src.features.auth.constants import Role
 
 

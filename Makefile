@@ -16,10 +16,10 @@ else
 $(error DB must be local or docker)
 endif
 
-API_ENV = DATABASE_URL="$(DB_URL)" FIELD_ENCRYPTION_KEYS="$(FIELD_ENCRYPTION_KEYS)" \
-	JWT_SECRET="$(JWT_SECRET)" \
-	ENVIRONMENT="$(ENVIRONMENT)" LOG_LEVEL="$(LOG_LEVEL)" \
-	WALLET_BACKEND="$(WALLET_BACKEND)" WALLET_MOCK_STATE_FILE=.mock-wallet.json
+# The API reads everything else from .env by itself
+API_ENV = DATABASE_URL="$(DB_URL)"
+# 0000, 0001, ...: the number of existing migrations is the next free number
+NEXT_MIGRATION = $(shell printf '%04d' $$(ls $(API)/migrations/versions/*.py | wc -l))
 
 .PHONY: help env up down logs db api-dev migrate migration test lint fmt \
 	setup-code reset-accountant-password
@@ -53,7 +53,7 @@ migrate: $(DB_READY) ## Apply database migrations (DB=local|docker)
 	@cd $(API) && $(API_ENV) uv run alembic upgrade head
 
 migration: migrate ## Generate a migration: make migration m="add payouts"
-	@cd $(API) && $(API_ENV) uv run alembic revision --autogenerate -m "$(m)"
+	@cd $(API) && $(API_ENV) uv run alembic revision --autogenerate --rev-id $(NEXT_MIGRATION) -m "$(m)"
 
 test: $(DB_READY) ## Run API tests in a separate zeld_test database (DB=local|docker)
 	@cd $(API) && TEST_DATABASE_URL="$(DB_URL)_test" uv run pytest $(args)

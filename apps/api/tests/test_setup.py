@@ -9,13 +9,12 @@ from httpx import AsyncClient
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from src.config import Environment, get_settings
+from src.config.settings import Environment, get_settings
 from src.features.journal.models import JournalEntry
 from src.features.setup import router as setup_router
 from src.features.setup.constants import ConnectionProblem
-from src.features.setup.schemas import is_local_url
 from src.features.setup.service import issue_setup_code
-from src.features.setup.utils import probe_public_url
+from src.features.setup.utils import is_local_url, probe_public_url
 from src.features.team.models import Company
 from src.models import Base
 from tests.factories import create_employee_user

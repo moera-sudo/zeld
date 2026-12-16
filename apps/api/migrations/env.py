@@ -1,14 +1,19 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Alembic environment for the async SQLAlchemy engine.
 import asyncio
 from typing import Any, Literal
 
 from alembic import context
-from sqlalchemy import Connection
+from sqlalchemy import pool
+from sqlalchemy.engine import Connection
+from sqlalchemy.ext.asyncio import create_async_engine
 
-from src.config import get_settings
-from src.core.db import create_engine
-from src.core.encryption import EncryptedString
+from src.config.settings import get_settings
 from src.models import Base
+from src.utils.encryption import EncryptedString
+
+# The URL comes from the application settings, not from pyproject.toml
+database_url = get_settings().database_url.get_secret_value()
 
 
 def render_item(type_: str, obj: Any, autogen_context: Any) -> str | Literal[False]:
@@ -18,25 +23,31 @@ def render_item(type_: str, obj: Any, autogen_context: Any) -> str | Literal[Fal
     return False
 
 
-def run_migrations(connection: Connection) -> None:
+def run_migrations_offline() -> None:
+    context.configure(url=database_url, target_metadata=Base.metadata, literal_binds=True)
+    with context.begin_transaction():
+        context.run_migrations()
+
+
+def do_run_migrations(connection: Connection) -> None:
     context.configure(
         connection=connection,
         target_metadata=Base.metadata,
-        compare_type=True,
-        render_item=render_item,
         compare_server_default=True,
+        render_item=render_item,
     )
     with context.begin_transaction():
         context.run_migrations()
 
 
-async def run() -> None:
-    engine = create_engine(get_settings())
+async def run_migrations_online() -> None:
+    engine = create_async_engine(database_url, poolclass=pool.NullPool, hide_parameters=True)
     async with engine.connect() as connection:
-        await connection.run_sync(run_migrations)
+        await connection.run_sync(do_run_migrations)
     await engine.dispose()
 
 
 if context.is_offline_mode():
-    raise RuntimeError("Offline migrations are not supported")
-asyncio.run(run())
+    run_migrations_offline()
+else:
+    asyncio.run(run_migrations_online())

@@ -1,55 +1,17 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-import ipaddress
 from typing import Annotated
-from urllib.parse import urlsplit
-from zoneinfo import available_timezones
 
 from pydantic import AfterValidator, BaseModel, Field, SecretStr, StringConstraints
 
 from src.features.auth.schemas import Login, NewPassword
-from src.features.setup.constants import (
-    MAX_PAYOUT_DAY,
-    MIN_CONFIRMED_WORDS,
-    ConnectionProblem,
-    SetupStep,
-)
+from src.features.setup.config import setup_settings
+from src.features.setup.constants import ConnectionProblem, SetupStep
+from src.features.setup.utils import check_timezone, normalize_public_url
 from src.features.team.constants import Currency
-
-
-def _check_timezone(value: str) -> str:
-    if value not in available_timezones():
-        raise ValueError("unknown timezone")
-    return value
-
-
-def _normalize_public_url(value: str) -> str:
-    try:
-        parts = urlsplit(value.strip())
-        port = parts.port
-    except ValueError:
-        raise ValueError("invalid URL") from None
-    if parts.scheme not in {"http", "https"} or not parts.hostname:
-        raise ValueError("expected http:// or https:// with a host")
-    if parts.username or parts.password or parts.query or parts.fragment or parts.path.strip("/"):
-        raise ValueError("only scheme, host and port are allowed")
-    host = f"[{parts.hostname}]" if ":" in parts.hostname else parts.hostname
-    return f"{parts.scheme}://{host}" + (f":{port}" if port else "")
-
-
-def is_local_url(url: str) -> bool:
-    """True when the address works only on the server itself."""
-    host = urlsplit(url).hostname or ""
-    if host == "localhost" or host.endswith(".localhost"):
-        return True
-    try:
-        return ipaddress.ip_address(host).is_loopback
-    except ValueError:
-        return False
-
 
 CompanyName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 Timezone = Annotated[
-    str, AfterValidator(_check_timezone), Field(description="IANA name", examples=["Asia/Almaty"])
+    str, AfterValidator(check_timezone), Field(description="IANA name", examples=["Asia/Almaty"])
 ]
 PublicUrl = Annotated[
     str,
@@ -58,11 +20,10 @@ PublicUrl = Annotated[
         description="Address that employees open, without a path",
         examples=["https://zeld.company.example"],
     ),
-    AfterValidator(_normalize_public_url),
+    AfterValidator(normalize_public_url),
 ]
-PayoutDay = Annotated[
-    int, Field(ge=1, le=MAX_PAYOUT_DAY, description="Day of month when payouts start")
-]
+# 28 is the last day that every month has
+PayoutDay = Annotated[int, Field(ge=1, le=28, description="Day of month when payouts start")]
 WalletPassword = Annotated[
     SecretStr,
     Field(min_length=12, max_length=128, description="Encrypts the spending key, 12+ characters"),
@@ -103,7 +64,7 @@ class CreateWalletResponse(BaseModel):
 
 class ConfirmSeedRequest(BaseModel):
     words: dict[Annotated[int, Field(ge=1, le=24)], SeedWord] = Field(
-        min_length=MIN_CONFIRMED_WORDS,
+        min_length=setup_settings.setup_min_confirmed_words,
         max_length=24,
         description="Position of a word, starting from 1, and the word itself",
         examples=[{"3": "apple", "11": "bridge", "20": "candle"}],

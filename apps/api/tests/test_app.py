@@ -9,8 +9,9 @@ from pydantic import BaseModel, ValidationError
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.config import Settings
-from src.core.exceptions import NotFoundError, register_exception_handlers
+from src.config.settings import Settings
+from src.exceptions import NotFoundError, register_exception_handlers
+from src.features.auth.config import AuthSettings
 
 
 class _Body(BaseModel):
@@ -109,3 +110,9 @@ def test_other_databases_are_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("DATABASE_URL", "sqlite:///file.db")
     with pytest.raises(ValidationError):
         Settings()
+
+
+def test_feature_settings_come_from_env_or_default(monkeypatch: pytest.MonkeyPatch) -> None:
+    assert AuthSettings().login_max_attempts == 5
+    monkeypatch.setenv("LOGIN_MAX_ATTEMPTS", "3")
+    assert AuthSettings().login_max_attempts == 3

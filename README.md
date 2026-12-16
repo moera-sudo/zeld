@@ -16,17 +16,65 @@
 - Who can access this information, if applicable?
 
 ## 4. Installation
-- Prerequisites:
-- Dependencies:
-- Installation steps:
+
+Clone the repository and run every command from its root.
+
+| Way to run | What you need |
+|---|---|
+| In Docker | Docker with Compose, `make` |
+| Locally | [uv](https://docs.astral.sh/uv/), `make`, PostgreSQL (your own or from Docker) |
+
+Nothing has to be configured by hand: the first command creates `.env` and generates the secrets.
 
 ## 5. Running the Project
-- Configuration requirements:
-- Commands to run the project:
+
+### Option 1: in Docker
+
+Starts the API and PostgreSQL together. The easiest way to try the project.
+
+```bash
+make up      # build and start
+make logs    # follow the logs, the setup code is printed here
+make down    # stop, the data is kept
+```
+
+### Option 2: locally
+
+Runs the API on your machine and restarts it after every code change. Choose a database:
+
+```bash
+make api-dev DB=docker    # PostgreSQL is started in Docker
+make api-dev              # your own PostgreSQL
+```
+
+For your own PostgreSQL, first create an empty database named `zeld` and check `DATABASE_URL` in `.env`
+(run `make env` if the file does not exist yet). Tables are created automatically. Press `Ctrl+C` to stop.
+
+### First start
+
+1. Open Swagger at http://localhost:8000/api/docs. `GET /api/health` must return `"status": "ok"`.
+2. Find `One-time setup code` in the console or in `make logs`.
+3. Send the code to `POST /api/setup/company` to create the company and the accountant.
+4. Copy `access_token` from the answer, click **Authorize** and paste it. Then follow the other setup steps.
+
+Lost the code? Run `make setup-code`, or `make setup-code DB=docker` when the database is in Docker.
+
+### Good to know
+
+- Both options use port 8000, so run one at a time or change `API_PORT` in `.env`.
+- The local and the Docker database are separate, each one needs its own setup.
+- All settings are described in `.env.example`.
+- The wallet is simulated for now (`WALLET_BACKEND=mock`), no real transactions are sent.
 
 ## 6. Testing
-- Steps to test the project:
-- Expected results:
+
+```bash
+make test              # your own PostgreSQL
+make test DB=docker    # PostgreSQL in Docker
+make lint              # code style
+```
+
+Tests use a separate `zeld_test` database, which is created automatically. All tests must pass.
 
 ## 7. Project Limitations
 - Incomplete features:

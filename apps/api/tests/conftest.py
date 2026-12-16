@@ -13,6 +13,8 @@ TEST_DATABASE_URL = os.environ["TEST_DATABASE_URL"]
 if not (make_url(TEST_DATABASE_URL).database or "").endswith("_test"):
     raise RuntimeError("TEST_DATABASE_URL must point to a database ending with _test")
 
+# Tests must not depend on the settings of the developer
+os.environ["ENV_FILE"] = ""
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 os.environ["FIELD_ENCRYPTION_KEYS"] = Fernet.generate_key().decode()
 os.environ["JWT_SECRET"] = "test-secret-" * 4
@@ -25,13 +27,11 @@ from alembic.config import Config  # noqa: E402
 from httpx import ASGITransport, AsyncClient  # noqa: E402
 from sqlalchemy import text  # noqa: E402
 from sqlalchemy.ext.asyncio import (  # noqa: E402
-    AsyncEngine,
     AsyncSession,
     async_sessionmaker,
 )
 
-from src.config import get_settings  # noqa: E402
-from src.core.db import create_engine, create_session_factory  # noqa: E402
+from src.config.database import AsyncSessionLocal, engine  # noqa: E402
 from src.main import app, lifespan  # noqa: E402
 from src.models import Base  # noqa: E402
 from tests.helpers import create_company, finish_setup, new_setup_code  # noqa: E402
@@ -68,18 +68,9 @@ def database(alembic_config: Config) -> Iterator[None]:
     yield
 
 
-@pytest.fixture(scope="session")
-async def engine(database: None) -> AsyncIterator[AsyncEngine]:
-    engine = create_engine(get_settings())
-    yield engine
-    await engine.dispose()
-
-
 @pytest.fixture
-async def session_factory(
-    engine: AsyncEngine,
-) -> AsyncIterator[async_sessionmaker[AsyncSession]]:
-    yield create_session_factory(engine)
+async def session_factory() -> AsyncIterator[async_sessionmaker[AsyncSession]]:
+    yield AsyncSessionLocal
     # Real commits plus cleanup, so tests may use several parallel sessions
     tables = ", ".join(f'"{table.name}"' for table in Base.metadata.sorted_tables)
     async with engine.begin() as connection:

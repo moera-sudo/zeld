@@ -7,9 +7,9 @@ from sqlalchemy import text
 from sqlalchemy.dialects import postgresql
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.core import encryption
-from src.core.encryption import EncryptedDecimal, EncryptedInteger, EncryptedString
 from src.features.team.models import Employee
+from src.utils import encryption
+from src.utils.encryption import EncryptedDecimal, EncryptedInteger, EncryptedString
 from tests.factories import create_company, create_employee
 
 DIALECT = postgresql.dialect()

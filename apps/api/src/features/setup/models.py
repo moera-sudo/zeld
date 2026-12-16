@@ -4,7 +4,7 @@ from datetime import datetime
 from sqlalchemy import CheckConstraint, String, func
 from sqlalchemy.orm import Mapped, mapped_column
 
-from src.core.db import Base
+from src.config.database import Base
 
 
 class SetupCode(Base):

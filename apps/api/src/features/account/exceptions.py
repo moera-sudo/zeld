@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-from src.core.exceptions import ConflictError
+from src.exceptions import ConflictError
 
 
 class AccountNotReadyError(ConflictError):

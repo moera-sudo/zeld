@@ -1,53 +1,53 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Writes the operation journal.
 import logging
 import uuid
 from typing import Any
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.core.logging import is_sensitive_key
 from src.features.journal.exceptions import SensitiveDetailsError
 from src.features.journal.models import JournalEntry
+from src.utils.redaction import is_sensitive_key
 
 logger = logging.getLogger(__name__)
 
 
-def _find_sensitive_key(value: Any) -> str | None:
+def add_entry(
+    db: AsyncSession,
+    company_id: uuid.UUID,
+    action: str,
+    *,
+    user_id: uuid.UUID | None = None,
+    entity: str = "company",
+    entity_id: uuid.UUID | None = None,
+    details: dict[str, Any] | None = None,
+) -> None:
+    """Does not commit, so the entry is saved only together with the action itself."""
+    details = details or {}
+    _reject_sensitive_details(details)
+    if entity == "company":
+        entity_id = company_id
+    db.add(
+        JournalEntry(
+            company_id=company_id,
+            # Empty for actions of the system, e.g. the scheduler
+            actor_user_id=user_id,
+            action=action,
+            entity=entity,
+            entity_id=entity_id,
+            details=details,
+        )
+    )
+    logger.info("Journal entry: %s, %s %s", action, entity, entity_id)
+
+
+def _reject_sensitive_details(value: Any) -> None:
     if isinstance(value, dict):
         for key, nested in value.items():
             if is_sensitive_key(str(key)):
-                return str(key)
-            if found := _find_sensitive_key(nested):
-                return found
+                raise SensitiveDetailsError(f"Journal details must not contain '{key}'")
+            _reject_sensitive_details(nested)
     elif isinstance(value, list | tuple):
         for nested in value:
-            if found := _find_sensitive_key(nested):
-                return found
-    return None
-
-
-def record(
-    session: AsyncSession,
-    *,
-    company_id: uuid.UUID,
-    action: str,
-    entity: str,
-    entity_id: uuid.UUID | None = None,
-    actor_user_id: uuid.UUID | None = None,
-    details: dict[str, Any] | None = None,
-) -> JournalEntry:
-    """Add an entry to the caller's transaction, so it is saved only together with the action."""
-    details = details or {}
-    if key := _find_sensitive_key(details):
-        raise SensitiveDetailsError(f"Journal details must not contain '{key}'")
-    entry = JournalEntry(
-        company_id=company_id,
-        actor_user_id=actor_user_id,
-        action=action,
-        entity=entity,
-        entity_id=entity_id,
-        details=details,
-    )
-    session.add(entry)
-    logger.info("Journal entry", extra={"action": action, "entity": entity, "entity_id": entity_id})
-    return entry
+            _reject_sensitive_details(nested)

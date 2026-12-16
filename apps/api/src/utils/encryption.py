@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Column types that encrypt values before they reach the database.
 from decimal import Decimal
 from functools import lru_cache
 from typing import Any
@@ -8,7 +9,7 @@ from sqlalchemy import Text
 from sqlalchemy.engine import Dialect
 from sqlalchemy.types import TypeDecorator
 
-from src.config import get_settings
+from src.config.settings import get_settings
 
 
 @lru_cache

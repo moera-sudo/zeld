@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+# Base domain errors, the common error format and FastAPI exception handlers.
 import logging
 from collections.abc import Mapping
 from http import HTTPStatus
@@ -72,62 +73,61 @@ class ServiceUnavailableError(AppError):
 
 
 def error_responses(*errors: type[AppError]) -> dict[int | str, dict[str, Any]]:
-    """Build the `responses` argument of an endpoint from the errors it can return."""
-    grouped: dict[int | str, dict[str, Any]] = {}
+    """Describe possible errors for Swagger, errors with the same status are grouped."""
+    responses: dict[int | str, dict[str, Any]] = {}
     for error in errors:
-        status = int(error.status_code)
-        entry = grouped.setdefault(
-            status,
-            {
+        example = {"value": {"code": error.code, "message": error.message}}
+        if error.status_code not in responses:
+            responses[error.status_code] = {
                 "model": ErrorResponse,
-                "description": "",
-                "content": {"application/json": {"examples": {}}},
-            },
-        )
-        entry["description"] = "; ".join(filter(None, [entry["description"], error.message]))
-        entry["content"]["application/json"]["examples"][error.code] = {
-            "value": {"code": error.code, "message": error.message}
-        }
-    return grouped
+                "description": error.message,
+                "content": {"application/json": {"examples": {error.code: example}}},
+            }
+        else:
+            response = responses[error.status_code]
+            response["description"] += f"; {error.message}"
+            response["content"]["application/json"]["examples"][error.code] = example
+    return responses
 
 
-def _response(status: int, body: ErrorResponse, headers: Any = None) -> JSONResponse:
-    return JSONResponse(body.model_dump(exclude_none=True), status_code=status, headers=headers)
+def build_error_response(
+    status_code: int,
+    code: str,
+    message: str,
+    fields: list[FieldError] | None = None,
+    headers: Mapping[str, str] | None = None,
+) -> JSONResponse:
+    body = ErrorResponse(code=code, message=message, fields=fields)
+    return JSONResponse(body.model_dump(exclude_none=True), status_code, headers)
 
 
-async def _handle_app_error(request: Request, exc: AppError) -> JSONResponse:
+async def handle_app_error(request: Request, exc: AppError) -> JSONResponse:
     level = logging.ERROR if exc.status_code >= 500 else logging.INFO
     logger.log(level, "Request rejected", extra={"code": exc.code, "status": int(exc.status_code)})
-    body = ErrorResponse(code=exc.code, message=exc.message)
-    return _response(exc.status_code, body, exc.headers)
+    return build_error_response(exc.status_code, exc.code, exc.message, headers=exc.headers)
 
 
-async def _handle_validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
-    # **Important: the default handler echoes the input back, which can contain a password or seed
+async def handle_validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:
+    # **Important: the default handler returns the input, which can contain a password or seed
     fields = [
         FieldError(field=".".join(str(part) for part in error["loc"]), message=error["msg"])
         for error in exc.errors()
     ]
-    body = ErrorResponse(code="validation_error", message="Invalid request", fields=fields)
-    return _response(HTTPStatus.UNPROCESSABLE_ENTITY, body)
+    return build_error_response(422, "validation_error", "Invalid request", fields=fields)
 
 
-async def _handle_http_exception(request: Request, exc: HTTPException) -> JSONResponse:
-    body = ErrorResponse(
-        code=HTTPStatus(exc.status_code).name.lower(),
-        message=str(exc.detail),
-    )
-    return _response(exc.status_code, body, exc.headers)
+async def handle_http_exception(request: Request, exc: HTTPException) -> JSONResponse:
+    code = HTTPStatus(exc.status_code).name.lower()
+    return build_error_response(exc.status_code, code, str(exc.detail), headers=exc.headers)
 
 
-async def _handle_unexpected(request: Request, exc: Exception) -> JSONResponse:
+async def handle_unexpected_error(request: Request, exc: Exception) -> JSONResponse:
     logger.critical("Unhandled error", exc_info=exc)
-    body = ErrorResponse(code="internal_error", message="Internal server error")
-    return _response(HTTPStatus.INTERNAL_SERVER_ERROR, body)
+    return build_error_response(500, "internal_error", "Internal server error")
 
 
 def register_exception_handlers(app: FastAPI) -> None:
-    app.add_exception_handler(AppError, _handle_app_error)
-    app.add_exception_handler(RequestValidationError, _handle_validation_error)
-    app.add_exception_handler(HTTPException, _handle_http_exception)
-    app.add_exception_handler(Exception, _handle_unexpected)
+    app.add_exception_handler(AppError, handle_app_error)
+    app.add_exception_handler(RequestValidationError, handle_validation_error)
+    app.add_exception_handler(HTTPException, handle_http_exception)
+    app.add_exception_handler(Exception, handle_unexpected_error)

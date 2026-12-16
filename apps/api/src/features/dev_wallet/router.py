@@ -1,10 +1,9 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-from http import HTTPStatus
-from typing import Annotated
+# Manual control of the mock wallet, not available with the real one.
+from fastapi import APIRouter, Depends, status
 
-from fastapi import APIRouter, Depends
-
-from src.core.exceptions import NotFoundError, error_responses
+from src.exceptions import NotFoundError, error_responses
+from src.features.dev_wallet.dependencies import get_mock_wallet
 from src.features.dev_wallet.schemas import (
     DepositRequest,
     DepositResponse,
@@ -12,21 +11,10 @@ from src.features.dev_wallet.schemas import (
     MineRequest,
     MineResponse,
 )
-from src.wallet.dependencies import WalletDep
 from src.wallet.exceptions import WalletNotInitializedError
 from src.wallet.mock import MockWalletClient
 
 router = APIRouter(prefix="/dev/wallet", tags=["Development: mock wallet"])
-
-
-def get_mock_wallet(wallet: WalletDep) -> MockWalletClient:
-    # The router is mounted only with the mock, this check is the second line of defence
-    if not isinstance(wallet, MockWalletClient):
-        raise NotFoundError
-    return wallet
-
-
-MockWalletDep = Annotated[MockWalletClient, Depends(get_mock_wallet)]
 
 
 @router.post(
@@ -36,8 +24,10 @@ MockWalletDep = Annotated[MockWalletClient, Depends(get_mock_wallet)]
     description="Adds an incoming payment. It becomes spendable after 10 simulated blocks.",
     responses=error_responses(NotFoundError, WalletNotInitializedError),
 )
-async def deposit(body: DepositRequest, wallet: MockWalletDep) -> DepositResponse:
-    return DepositResponse(txid=wallet.deposit(body.amount_zat, body.memo))
+async def deposit(
+    payload: DepositRequest, wallet: MockWalletClient = Depends(get_mock_wallet)
+) -> DepositResponse:
+    return DepositResponse(txid=wallet.deposit(payload.amount_zat, payload.memo))
 
 
 @router.post(
@@ -47,13 +37,15 @@ async def deposit(body: DepositRequest, wallet: MockWalletDep) -> DepositRespons
     description="Confirms transactions immediately instead of waiting for automatic blocks.",
     responses=error_responses(NotFoundError),
 )
-async def mine(body: MineRequest, wallet: MockWalletDep) -> MineResponse:
-    return MineResponse(height=wallet.mine(body.blocks))
+async def mine(
+    payload: MineRequest, wallet: MockWalletClient = Depends(get_mock_wallet)
+) -> MineResponse:
+    return MineResponse(height=wallet.mine(payload.blocks))
 
 
 @router.post(
     "/faults",
-    status_code=HTTPStatus.NO_CONTENT,
+    status_code=status.HTTP_204_NO_CONTENT,
     summary="Make a wallet call fail once",
     description=(
         "`unavailable` affects the next call of any kind, both timeouts affect the next send. "
@@ -61,5 +53,7 @@ async def mine(body: MineRequest, wallet: MockWalletDep) -> MineResponse:
     ),
     responses=error_responses(NotFoundError),
 )
-async def add_fault(body: FaultRequest, wallet: MockWalletDep) -> None:
-    wallet.fail_next(body.fault)
+async def add_fault(
+    payload: FaultRequest, wallet: MockWalletClient = Depends(get_mock_wallet)
+) -> None:
+    wallet.fail_next(payload.fault)

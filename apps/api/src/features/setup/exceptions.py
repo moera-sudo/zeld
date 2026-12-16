@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 from http import HTTPStatus
 
-from src.core.exceptions import AppError, ConflictError, ForbiddenError
+from src.exceptions import AppError, ConflictError, ForbiddenError
 
 
 class SetupCompletedError(ConflictError):

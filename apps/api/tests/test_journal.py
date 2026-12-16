@@ -11,25 +11,19 @@ from tests.factories import create_company
 
 async def test_entry_is_saved_with_the_callers_transaction(session: AsyncSession) -> None:
     company = await create_company(session)
-    service.record(
-        session,
-        company_id=company.id,
-        action="company.created",
-        entity="company",
-        entity_id=company.id,
-        details={"currency": "USD"},
-    )
+    service.add_entry(session, company.id, "company.created", details={"currency": "USD"})
     await session.commit()
 
     entry = (await session.scalars(select(JournalEntry))).one()
     assert entry.details == {"currency": "USD"}
+    assert (entry.entity, entry.entity_id) == ("company", company.id)
     assert entry.created_at.tzinfo is not None
 
 
 async def test_rollback_drops_the_entry(session: AsyncSession) -> None:
     company = await create_company(session)
     company_id = company.id
-    service.record(session, company_id=company_id, action="x", entity="company")
+    service.add_entry(session, company_id, "x")
     await session.rollback()
     assert await session.scalar(select(func.count()).select_from(JournalEntry)) == 0
 
@@ -38,6 +32,4 @@ async def test_rollback_drops_the_entry(session: AsyncSession) -> None:
 async def test_sensitive_details_are_rejected(session: AsyncSession, details: dict) -> None:
     company = await create_company(session)
     with pytest.raises(SensitiveDetailsError):
-        service.record(
-            session, company_id=company.id, action="x", entity="company", details=details
-        )
+        service.add_entry(session, company.id, "x", details=details)

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-from src.core.db import Base
+from src.config.database import Base
 from src.features.auth.models import CompanyMember, LoginThrottle, RefreshSession, User
 from src.features.journal.models import JournalEntry
 from src.features.setup.models import SetupCode

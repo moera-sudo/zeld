@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """auth and setup
 
-Revision ID: 730105e3bbc2
-Revises: 2049873ff2fe
+Revision ID: 0001
+Revises: 0000
 """
 
 from collections.abc import Sequence
@@ -10,8 +10,8 @@ from collections.abc import Sequence
 import sqlalchemy as sa
 from alembic import op
 
-revision: str = "730105e3bbc2"
-down_revision: str | None = "2049873ff2fe"
+revision: str = "0001"
+down_revision: str | None = "0000"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

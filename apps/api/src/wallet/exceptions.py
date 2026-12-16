@@ -2,7 +2,7 @@
 from http import HTTPStatus
 from typing import ClassVar
 
-from src.core.exceptions import AppError
+from src.exceptions import AppError
 
 
 class WalletError(AppError):
