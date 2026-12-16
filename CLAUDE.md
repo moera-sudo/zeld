@@ -70,7 +70,7 @@ api works with the wallet only through the WalletClient interface. Until zeld-wa
 ## Security Rules
 This is a privacy product; the rules below are mandatory
 - During development — TestNet only. Do not enable Mainnet without my permission
-- The spending key is stored only in zeld-wallet, encrypted, and is decrypted with the accountant's password at startup. The key, seed and passwords never appear in api or in logs
+- The spending key is stored only in zeld-wallet, encrypted, and is decrypted with the accountant's password at startup. The spending key never leaves zeld-wallet. The wallet password and seed phrase only pass through api in transit (create, import, unlock): api never stores, caches or logs them. The login password is separate from the wallet password, and api stores only its argon2 hash
 - Sensitive fields (salaries, amounts, addresses, full names) are encrypted at the application level before being written to the DB
 - An employee has access only to their own data. Every endpoint checks the role and the resource owner; this is covered by tests
 - Payouts are idempotent: a unique payout key (employee + period) protects against double sending
