@@ -1,0 +1,62 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+.DEFAULT_GOAL := help
+API := apps/api
+
+include .env
+
+# DB=local uses DATABASE_URL from .env, DB=docker uses the container from docker-compose.yml
+DB ?= local
+ifeq ($(DB),docker)
+DB_URL = postgresql://postgres:$(POSTGRES_PASSWORD)@localhost:$(POSTGRES_PORT)/zeld
+DB_READY = db
+else ifeq ($(DB),local)
+DB_URL = $(DATABASE_URL)
+DB_READY = env
+else
+$(error DB must be local or docker)
+endif
+
+API_ENV = DATABASE_URL="$(DB_URL)" FIELD_ENCRYPTION_KEYS="$(FIELD_ENCRYPTION_KEYS)" \
+	ENVIRONMENT="$(ENVIRONMENT)" LOG_LEVEL="$(LOG_LEVEL)"
+
+.PHONY: help env up down logs db api-dev migrate migration test lint fmt
+
+help: ## Show available commands
+	@grep -hE '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | expand -t 16
+
+env: .env ## Create .env and generate missing secrets
+
+# Runs on every call and changes .env only when something is missing, then Make re-reads it
+.env: FORCE
+	@./scripts/init-env.sh
+FORCE:
+
+up: env ## Build and start everything in Docker
+	docker compose up -d --build --wait
+
+down: ## Stop containers, data is kept
+	docker compose down
+
+logs: ## Follow container logs
+	docker compose logs -f
+
+db: env ## Start only PostgreSQL in Docker
+	@docker compose up -d --wait db
+
+api-dev: migrate ## Run the API locally with reload (DB=local|docker)
+	@cd $(API) && $(API_ENV) uv run uvicorn src.main:app --reload --port $(API_PORT)
+
+migrate: $(DB_READY) ## Apply database migrations (DB=local|docker)
+	@cd $(API) && $(API_ENV) uv run alembic upgrade head
+
+migration: migrate ## Generate a migration: make migration m="add payouts"
+	@cd $(API) && $(API_ENV) uv run alembic revision --autogenerate -m "$(m)"
+
+test: $(DB_READY) ## Run API tests in a separate zeld_test database (DB=local|docker)
+	@cd $(API) && TEST_DATABASE_URL="$(DB_URL)_test" uv run pytest $(args)
+
+lint: ## Check code style
+	@cd $(API) && uv run ruff check . && uv run ruff format --check .
+
+fmt: ## Format code and fix simple issues
+	@cd $(API) && uv run ruff check --fix . && uv run ruff format .

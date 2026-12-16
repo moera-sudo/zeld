@@ -1,7 +1,7 @@
 This file describes the core development rules for the Zeld project. Claude Code must follow all standards described here during development
 
 # Project Zeld
-Zeld is a self-hosted application for private salary payouts in Zcash. A company deploys Zeld on its own server. The accountant creates a team and a shared company account, invites employees via a one-time link (5-minute TTL), configures the payroll (fiat salary converted to ZEC, priorities, payout windows), approves the period — and payouts are sent automatically as shielded transactions (Orchard) with the payslip hash in the memo. Each employee sees only their own payouts. An employee can get a signed income statement, which a bank verifies via a viewing key.
+Zeld is a self-hosted application for private salary payouts in Zcash. A company deploys Zeld on its own server. The accountant creates a team and a shared company account, invites employees via a one-time link (5-minute TTL), configures the payroll (fiat salary converted to ZEC, priorities, payout windows), approves the period — and payouts are sent automatically as shielded transactions (to the Orchard receiver of a Unified Address, settled in the Ironwood pool since NU6.3) with the payslip hash in the memo. Each employee sees only their own payouts. An employee can get a signed income statement, which a bank verifies via a viewing key.
 
 ## Stack
 Backend API : Python [FastAPI], uv — `apps/api`
@@ -49,7 +49,7 @@ apps/api
     └── router.py - Aggregates routes under the common /api/ endpoint
 
 ### Features
-setup (first-run setup wizard), auth, team, invites, rates, payroll, payouts, scheduler, employee, journal, documents (income statements, Ed25519), verify (verification page), zns, reports
+setup (first-run setup wizard), auth, account (company balance, top-up address, wallet unlock), team, invites, rates, payroll, payouts, scheduler, employee, journal, documents (income statements, Ed25519), verify (verification page), zns, reports
 
 ### Feature Structure
 Recommended architecture for each feature. All functions, exceptions, configs and constants must be local to the feature
@@ -73,8 +73,8 @@ This is a privacy product; the rules below are mandatory
 - The spending key is stored only in zeld-wallet, encrypted, and is decrypted with the accountant's password at startup. The spending key never leaves zeld-wallet. The wallet password and seed phrase only pass through api in transit (create, import, unlock): api never stores, caches or logs them. The login password is separate from the wallet password, and api stores only its argon2 hash
 - Sensitive fields (salaries, amounts, addresses, full names) are encrypted at the application level before being written to the DB
 - An employee has access only to their own data. Every endpoint checks the role and the resource owner; this is covered by tests
-- Payouts are idempotent: a unique payout key (employee + period) protects against double sending
-- An employee address is accepted only if shielded (Unified Address with Orchard) and only after a test transfer with a code in the memo. An address change in ZNS pauses payouts until re-verification
+- Payouts are idempotent: a unique payout key (`salary:{employee_id}:{period_id}` or `bonus:{bonus_id}`) protects against double sending. A payout with an unknown outcome is never re-sent until the wallet proves the previous transaction expired
+- An employee address is accepted only if shielded (Unified Address with an Orchard receiver) and only after a test transfer with a code in the memo. An address change in ZNS pauses payouts until re-verification
 - Do not log amounts, addresses, memos and viewing keys in plaintext
 
 ## Coding Standarts
