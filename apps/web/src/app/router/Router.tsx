@@ -1,9 +1,13 @@
 import React from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { LoginPage, useAuthStore, useLogout } from '../../features/auth';
+import { AdminApprovalsPage } from '../../features/payroll';
+import { AdminSettingsPage } from '../../features/settings';
 import { SetupPage } from '../../features/setup';
+import { AdminUsersPage } from '../../features/users';
 import { Role } from '../../shared/domain/types';
 import { Button, Card } from '../../shared/ui/primitives';
+import { AdminLayout } from '../layouts/AdminLayout';
 import { PublicLayout } from '../layouts/PublicLayout';
 
 const RoleGuard: React.FC<{ allow: Role[]; children: React.ReactNode }> = ({
@@ -15,7 +19,7 @@ const RoleGuard: React.FC<{ allow: Role[]; children: React.ReactNode }> = ({
   if (!allow.includes(user.role)) {
     return (
       <div className="flex min-h-screen items-center justify-center p-4">
-        <Card className="max-w-sm text-center space-y-3">
+        <Card className="max-w-sm space-y-3 text-center">
           <div className="text-lg font-semibold text-rose-400">403 — Нет доступа</div>
           <p className="text-sm text-gray-400">У вашей роли нет прав на этот раздел.</p>
         </Card>
@@ -25,7 +29,6 @@ const RoleGuard: React.FC<{ allow: Role[]; children: React.ReactNode }> = ({
   return <>{children}</>;
 };
 
-// Временные заглушки кабинетов (пока пишем следующие фичи)
 const RoleStubPage: React.FC<{ title: string }> = ({ title }) => {
   const user = useAuthStore((s) => s.user);
   const logout = useLogout();
@@ -53,14 +56,22 @@ export const AppRouter: React.FC = () => (
         <Route path="/login" element={<LoginPage />} />
       </Route>
 
+      {/* Контур Администратора */}
       <Route
-        path="/admin/settings"
+        path="/admin"
         element={
           <RoleGuard allow={['admin']}>
-            <RoleStubPage title="Кабинет Администратора — Настройки" />
+            <AdminLayout />
           </RoleGuard>
         }
-      />
+      >
+        <Route index element={<Navigate to="/admin/settings" replace />} />
+        <Route path="settings" element={<AdminSettingsPage />} />
+        <Route path="users" element={<AdminUsersPage />} />
+        <Route path="approvals" element={<AdminApprovalsPage />} />
+      </Route>
+
+      {/* Заглушки Бухгалтера и Сотрудника — следующие этапы */}
       <Route
         path="/app"
         element={
