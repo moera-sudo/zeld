@@ -42,6 +42,9 @@ async def approve(
 | `require_employee` | Employee only. The endpoint must still filter rows by `auth.user.id` |
 | `require_recent_password` | Password typed a few minutes ago, for payroll approval and address changes |
 
+In the employee cabinet (`/api/employee/*`) use `get_current_employee` from `src/features/employee/dependencies.py`:
+it returns the `Employee` who makes the request, so filter every query by `employee.id`.
+
 `auth.company` is the current company. Every query must be limited by `auth.company.id`, several companies per
 installation are planned.
 
