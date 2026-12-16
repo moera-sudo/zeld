@@ -48,6 +48,15 @@ it returns the `Employee` who makes the request, so filter every query by `emplo
 `auth.company` is the current company. Every query must be limited by `auth.company.id`, several companies per
 installation are planned.
 
+## Employee statuses
+
+`invited` → registration by the link → `pending_verification` → code from the test transfer → `active` ⇄ `paused`.
+A new address returns an `active` employee to `pending_verification`.
+
+Pay only `active` employees and only to `team_service.get_verified_address(db, employee.id)`.
+
+With the mock wallet the code of the test transfer is printed to the log when `LOG_LEVEL=DEBUG`.
+
 ## Rules for features
 
 - Services commit explicitly, `journal_service.add_entry` adds an entry to the same transaction.

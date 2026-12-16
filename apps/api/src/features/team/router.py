@@ -120,7 +120,10 @@ async def pause_employee(
     "/{employee_id}/resume",
     response_model=EmployeeResponse,
     summary="Allow payouts to an employee again",
-    description="Accountant only.",
+    description=(
+        "Accountant only. The status becomes `pending_verification` instead of `active` when the "
+        "employee has changed the address during the pause and has not confirmed it yet."
+    ),
     responses=error_responses(*access_errors, EmployeeNotFoundError, EmployeeNotPausedError),
 )
 async def resume_employee(

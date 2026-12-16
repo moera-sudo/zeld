@@ -7,13 +7,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.features.auth.service import CurrentAuth
 from src.features.journal import service as journal_service
-from src.features.team.constants import EmployeeStatus
+from src.features.team.constants import AddressStatus, EmployeeStatus
 from src.features.team.exceptions import (
     EmployeeNotActiveError,
     EmployeeNotFoundError,
     EmployeeNotPausedError,
 )
-from src.features.team.models import Employee
+from src.features.team.models import Employee, EmployeeAddress
 from src.features.team.schemas import CreateEmployeeRequest, UpdateEmployeeRequest
 
 
@@ -34,11 +34,22 @@ async def get_employee(
     """An employee of another company looks the same as a missing one."""
     query = select(Employee).where(Employee.id == employee_id, Employee.company_id == company_id)
     if lock:
-        query = query.with_for_update()
+        # The employee may be already loaded, read it again under the lock
+        query = query.with_for_update().execution_options(populate_existing=True)
     employee = await db.scalar(query)
     if employee is None:
         raise EmployeeNotFoundError
     return employee
+
+
+async def get_verified_address(db: AsyncSession, employee_id: uuid.UUID) -> EmployeeAddress | None:
+    """The only address that may receive payouts."""
+    return await db.scalar(
+        select(EmployeeAddress).where(
+            EmployeeAddress.employee_id == employee_id,
+            EmployeeAddress.status == AddressStatus.VERIFIED,
+        )
+    )
 
 
 async def create_employee(
@@ -79,10 +90,13 @@ async def pause_employee(db: AsyncSession, auth: CurrentAuth, employee_id: uuid.
 
 
 async def resume_employee(db: AsyncSession, auth: CurrentAuth, employee_id: uuid.UUID) -> Employee:
+    """Without a confirmed address the employee has to finish the check first."""
     employee = await get_employee(db, auth.company.id, employee_id, lock=True)
     if employee.status is not EmployeeStatus.PAUSED:
         raise EmployeeNotPausedError
-    employee.status = EmployeeStatus.ACTIVE
+    # The address may have been changed during the pause
+    has_address = await get_verified_address(db, employee.id) is not None
+    employee.status = EmployeeStatus.ACTIVE if has_address else EmployeeStatus.PENDING_VERIFICATION
     _add_journal_entry(db, auth, employee, "employee.resumed")
     await db.commit()
     return employee

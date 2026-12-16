@@ -81,6 +81,7 @@ async def test_invalid_data(accountant: AsyncClient, body: dict[str, Any]) -> No
 async def test_pause_and_resume(accountant: AsyncClient, session: AsyncSession) -> None:
     employee = await add_employee(accountant)
     url = f"{URL}/{employee['id']}"
+    await factories.create_verified_address(session, uuid.UUID(employee["id"]))
     await set_status(session, EmployeeStatus.ACTIVE)
 
     paused = await accountant.post(f"{url}/pause")

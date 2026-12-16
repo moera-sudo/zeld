@@ -8,6 +8,7 @@ from datetime import UTC, datetime, timedelta
 from pydantic import SecretStr
 from sqlalchemy import delete, select, update
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.features.auth.config import auth_settings
@@ -77,7 +78,11 @@ async def create_user(db: AsyncSession, login: str, password: SecretStr) -> User
         raise LoginTakenError
     user = User(login=login, password_hash=await hash_password(password))
     db.add(user)
-    await db.flush()
+    try:
+        await db.flush()
+    except IntegrityError as exc:
+        # Someone took the login after the check above
+        raise LoginTakenError from exc
     return user
 
 

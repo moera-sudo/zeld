@@ -12,3 +12,14 @@ class EmployeeStatus(StrEnum):
     PENDING_VERIFICATION = "pending_verification"
     ACTIVE = "active"
     PAUSED = "paused"
+
+
+class AddressStatus(StrEnum):
+    # The test transfer was sent, the code has not been entered yet
+    PENDING = "pending"
+    # Payouts go here, an employee has at most one such address
+    VERIFIED = "verified"
+    # Too many wrong codes
+    FAILED = "failed"
+    # The employee has requested a check of another address or a new code
+    REPLACED = "replaced"

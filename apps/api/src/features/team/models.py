@@ -2,11 +2,11 @@
 import uuid
 from datetime import datetime
 
-from sqlalchemy import ForeignKey, String, UniqueConstraint
+from sqlalchemy import ForeignKey, Index, String, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from src.config.database import Base, IdMixin, TimestampMixin, str_enum
-from src.features.team.constants import Currency, EmployeeStatus
+from src.features.team.constants import AddressStatus, Currency, EmployeeStatus
 from src.utils.encryption import EncryptedString
 
 
@@ -43,3 +43,29 @@ class Employee(IdMixin, TimestampMixin, Base):
     status: Mapped[EmployeeStatus] = mapped_column(
         str_enum(EmployeeStatus, "status"), default=EmployeeStatus.INVITED
     )
+
+
+class EmployeeAddress(IdMixin, TimestampMixin, Base):
+    """One check of a payout address. Old rows stay as the history and limit new transfers."""
+
+    __tablename__ = "employee_address"
+    __table_args__ = (
+        # **Important: two confirmed addresses would make the payout recipient ambiguous
+        Index(
+            "uq_employee_address_verified",
+            "employee_id",
+            unique=True,
+            postgresql_where=text("status = 'verified'"),
+        ),
+    )
+
+    employee_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("employee.id"), index=True)
+    address: Mapped[str] = mapped_column(EncryptedString)
+    status: Mapped[AddressStatus] = mapped_column(
+        str_enum(AddressStatus, "status"), default=AddressStatus.PENDING
+    )
+    # Argon2: a fast hash of six digits can be reversed in a moment
+    code_hash: Mapped[str] = mapped_column(String(255))
+    code_expires_at: Mapped[datetime]
+    attempts_left: Mapped[int]
+    verified_at: Mapped[datetime | None]
