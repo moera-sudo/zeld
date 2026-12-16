@@ -14,6 +14,7 @@ from src.core.db import create_engine, create_session_factory
 from src.core.encryption import get_cipher
 from src.core.exceptions import register_exception_handlers
 from src.core.logging import configure_logging
+from src.features.setup.service import issue_setup_code
 from src.router import api_router
 from src.wallet.client import WalletClient
 from src.wallet.factory import open_wallet_client
@@ -37,8 +38,14 @@ async def lifespan(app: FastAPI) -> AsyncIterator[AppState]:
         extra={"environment": settings.environment.value, "network": settings.zcash_network},
     )
     try:
+        session_factory = create_session_factory(engine)
+        async with session_factory() as session:
+            setup_code = await issue_setup_code(session)
+        if setup_code:
+            # The only place where the code appears, it is useless after the first step
+            logger.warning("Zeld is not set up yet. One-time setup code: %s", setup_code)
         async with open_wallet_client(settings) as wallet:
-            yield {"session_factory": create_session_factory(engine), "wallet": wallet}
+            yield {"session_factory": session_factory, "wallet": wallet}
     finally:
         await engine.dispose()
         logger.info("API stopped")

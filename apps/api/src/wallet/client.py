@@ -24,7 +24,11 @@ class WalletClient(Protocol):
     async def get_status(self) -> WalletStatus: ...
 
     async def create_wallet(self, password: SecretStr) -> CreatedWallet:
-        """Create the wallet and leave it unlocked. The seed phrase is returned only once."""
+        """Create the wallet and leave it unlocked. The seed phrase is returned only once.
+
+        Until the seed phrase is confirmed no address is available, so nothing can be lost and
+        a repeated call replaces the wallet. The same is true for `import_wallet`.
+        """
         ...
 
     async def confirm_seed(self, words: dict[int, SecretStr]) -> None:

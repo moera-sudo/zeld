@@ -12,6 +12,7 @@ secrets/
 wallet.db
 wallet.db-*
 **/wallet-data/
+.mock-wallet.*
 **/zcash-params/
 apps/wallet/data/
 

@@ -30,6 +30,9 @@ class Settings(BaseSettings):
     # Comma-separated Fernet keys, newest first. Old keys stay in the list to read old rows
     field_encryption_keys: SecretStr
 
+    # Signs access tokens. Changing it signs everyone out
+    jwt_secret: SecretStr = Field(min_length=32)
+
     # **Important: testnet is the only accepted value, mainnet needs an explicit decision
     zcash_network: Literal["testnet"] = "testnet"
 
@@ -69,6 +72,11 @@ class Settings(BaseSettings):
         elif self.environment is Environment.PRODUCTION:
             raise ValueError("The mock wallet is not allowed in production")
         return self
+
+    @property
+    def secure_cookies(self) -> bool:
+        # Browsers drop Secure cookies on plain HTTP, which is allowed only in development
+        return self.environment is Environment.PRODUCTION
 
     @property
     def encryption_keys(self) -> list[str]:

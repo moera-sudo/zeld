@@ -1,6 +1,11 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+from pydantic import SecretStr
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.features.auth.constants import Role
+from src.features.auth.models import CompanyMember, User
+from src.features.auth.service import create_user
 from src.features.team.constants import Currency
 from src.features.team.models import Company, Employee
 
@@ -19,3 +24,12 @@ async def create_employee(
     session.add(employee)
     await session.commit()
     return employee
+
+
+async def create_employee_user(session: AsyncSession, login: str, password: str) -> User:
+    """Add a login with the employee role to the only existing company."""
+    company = (await session.scalars(select(Company))).one()
+    user = await create_user(session, login, SecretStr(password))
+    session.add(CompanyMember(company_id=company.id, user_id=user.id, role=Role.EMPLOYEE))
+    await session.commit()
+    return user

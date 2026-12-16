@@ -26,6 +26,7 @@ services:
       LOG_LEVEL: ${LOG_LEVEL:-INFO}
       DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-123}@db:5432/zeld
       FIELD_ENCRYPTION_KEYS: ${FIELD_ENCRYPTION_KEYS:?run make env}
+      JWT_SECRET: ${JWT_SECRET:?run make env}
       WALLET_BACKEND: ${WALLET_BACKEND:-mock}
       WALLET_MOCK_STATE_FILE: /data/mock-wallet.json
     volumes:

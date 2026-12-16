@@ -21,6 +21,10 @@ class Company(IdMixin, TimestampMixin, Base):
     timezone: Mapped[str] = mapped_column(String(64))
     # Account inside zeld-wallet, empty until the wallet is created
     wallet_account_id: Mapped[str | None] = mapped_column(String(64), unique=True)
+    # Base of invite links, scheme and host without a trailing slash
+    public_url: Mapped[str | None] = mapped_column(String(255))
+    # Day of month when the scheduler starts payouts, 1 to 28
+    payout_day: Mapped[int] = mapped_column(default=1, server_default="1")
     setup_completed_at: Mapped[datetime | None]
 
 

@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 import logging
+from collections.abc import Mapping
 from http import HTTPStatus
 from typing import Any
 
@@ -33,6 +34,7 @@ class AppError(Exception):
     status_code: int = HTTPStatus.BAD_REQUEST
     code: str = "bad_request"
     message: str = "Bad request"
+    headers: Mapping[str, str] | None = None
 
     def __init__(self, message: str | None = None) -> None:
         self.message = message or type(self).message
@@ -96,7 +98,8 @@ def _response(status: int, body: ErrorResponse, headers: Any = None) -> JSONResp
 async def _handle_app_error(request: Request, exc: AppError) -> JSONResponse:
     level = logging.ERROR if exc.status_code >= 500 else logging.INFO
     logger.log(level, "Request rejected", extra={"code": exc.code, "status": int(exc.status_code)})
-    return _response(exc.status_code, ErrorResponse(code=exc.code, message=exc.message))
+    body = ErrorResponse(code=exc.code, message=exc.message)
+    return _response(exc.status_code, body, exc.headers)
 
 
 async def _handle_validation_error(request: Request, exc: RequestValidationError) -> JSONResponse:

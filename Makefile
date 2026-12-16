@@ -17,13 +17,15 @@ $(error DB must be local or docker)
 endif
 
 API_ENV = DATABASE_URL="$(DB_URL)" FIELD_ENCRYPTION_KEYS="$(FIELD_ENCRYPTION_KEYS)" \
+	JWT_SECRET="$(JWT_SECRET)" \
 	ENVIRONMENT="$(ENVIRONMENT)" LOG_LEVEL="$(LOG_LEVEL)" \
 	WALLET_BACKEND="$(WALLET_BACKEND)" WALLET_MOCK_STATE_FILE=.mock-wallet.json
 
-.PHONY: help env up down logs db api-dev migrate migration test lint fmt
+.PHONY: help env up down logs db api-dev migrate migration test lint fmt \
+	setup-code reset-accountant-password
 
 help: ## Show available commands
-	@grep -hE '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | expand -t 16
+	@grep -hE '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | expand -t 28
 
 env: .env ## Create .env and generate missing secrets
 
@@ -55,6 +57,12 @@ migration: migrate ## Generate a migration: make migration m="add payouts"
 
 test: $(DB_READY) ## Run API tests in a separate zeld_test database (DB=local|docker)
 	@cd $(API) && TEST_DATABASE_URL="$(DB_URL)_test" uv run pytest $(args)
+
+setup-code: ## Print a new one-time code for the setup wizard (DB=local|docker)
+	@cd $(API) && $(API_ENV) uv run python -m src.cli setup-code
+
+reset-accountant-password: ## Set a new login password for the accountant (DB=local|docker)
+	@cd $(API) && $(API_ENV) uv run python -m src.cli reset-accountant-password
 
 lint: ## Check code style
 	@cd $(API) && uv run ruff check . && uv run ruff format --check .

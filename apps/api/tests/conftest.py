@@ -15,7 +15,10 @@ if not (make_url(TEST_DATABASE_URL).database or "").endswith("_test"):
 
 os.environ["DATABASE_URL"] = TEST_DATABASE_URL
 os.environ["FIELD_ENCRYPTION_KEYS"] = Fernet.generate_key().decode()
+os.environ["JWT_SECRET"] = "test-secret-" * 4
 os.environ["LOG_LEVEL"] = "DEBUG"
+# Blocks appear only when a test asks for them
+os.environ["WALLET_MOCK_BLOCK_SECONDS"] = "86400"
 
 from alembic import command  # noqa: E402
 from alembic.config import Config  # noqa: E402
@@ -31,6 +34,7 @@ from src.config import get_settings  # noqa: E402
 from src.core.db import create_engine, create_session_factory  # noqa: E402
 from src.main import app, lifespan  # noqa: E402
 from src.models import Base  # noqa: E402
+from tests.helpers import create_company, finish_setup, new_setup_code  # noqa: E402
 
 
 async def _create_database() -> None:
@@ -102,3 +106,19 @@ async def client(session_factory: async_sessionmaker[AsyncSession]) -> AsyncIter
         transport = ASGITransport(app=app_with_state, raise_app_exceptions=False)
         async with AsyncClient(transport=transport, base_url="http://test") as client:
             yield client
+
+
+@pytest.fixture
+async def new_company(
+    client: AsyncClient, session_factory: async_sessionmaker[AsyncSession]
+) -> AsyncClient:
+    """Signed-in accountant right after the first wizard step."""
+    await create_company(client, await new_setup_code(session_factory))
+    return client
+
+
+@pytest.fixture
+async def accountant(new_company: AsyncClient) -> AsyncClient:
+    """Signed-in accountant of a completely configured company."""
+    await finish_setup(new_company)
+    return new_company

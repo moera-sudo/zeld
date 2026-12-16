@@ -167,6 +167,7 @@ class MockWalletClient:
             network="testnet",
             connected=True,
             initialized=state.account_id is not None,
+            account_id=state.account_id,
             seed_confirmed=state.account_id is not None and state.unconfirmed_seed is None,
             locked=self._locked,
             synced=self.synced,
@@ -300,9 +301,11 @@ class MockWalletClient:
         return False
 
     def _initialize(self, password: SecretStr) -> str:
-        if self._state.account_id is not None:
-            raise WalletAlreadyExistsError
         state = self._state
+        if state.account_id is not None and state.unconfirmed_seed is None:
+            raise WalletAlreadyExistsError
+        state.unconfirmed_seed = None
+        state.notes = []
         state.account_id = secrets.token_hex(16)
         state.address = random_address()
         state.password_hash = self._hasher.hash(password.get_secret_value())

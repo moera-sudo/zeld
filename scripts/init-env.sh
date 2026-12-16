@@ -18,3 +18,4 @@ fill() {
     fi
 }
 fill FIELD_ENCRYPTION_KEYS "$(head -c 32 /dev/urandom | base64 | tr '+/' '-_' | tr -d '\n')"
+fill JWT_SECRET "$(head -c 32 /dev/urandom | od -An -tx1 | tr -d ' \n')"

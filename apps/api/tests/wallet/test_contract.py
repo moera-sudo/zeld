@@ -42,6 +42,9 @@ async def test_wallet_creation(wallet: Harness) -> None:
     assert not (await wallet.client.get_status()).initialized
 
     created = await wallet.client.create_wallet(PASSWORD)
+    # The first seed phrase was lost before the confirmation, so the wallet is created again
+    replaced, created = created, await wallet.client.create_wallet(PASSWORD)
+    assert replaced.account_id != created.account_id
     words = created.seed_phrase.get_secret_value().split()
     assert len(words) == 24
     assert words[0] not in repr(created)
@@ -58,6 +61,7 @@ async def test_wallet_creation(wallet: Harness) -> None:
     assert (await wallet.client.get_address(created.account_id)).startswith("utest1")
     status = await wallet.client.get_status()
     assert status.initialized and status.seed_confirmed and not status.locked
+    assert status.account_id == created.account_id
 
     with pytest.raises(WalletAlreadyExistsError):
         await wallet.client.create_wallet(PASSWORD)

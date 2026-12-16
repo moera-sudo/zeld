@@ -23,6 +23,7 @@ class WalletStatus(WalletModel):
     # False when lightwalletd cannot be reached
     connected: bool
     initialized: bool
+    account_id: str | None = None
     # Receiving money is blocked until the accountant proves the seed phrase is written down
     seed_confirmed: bool
     locked: bool
