@@ -116,3 +116,29 @@ def test_feature_settings_come_from_env_or_default(monkeypatch: pytest.MonkeyPat
     assert AuthSettings().login_max_attempts == 5
     monkeypatch.setenv("LOGIN_MAX_ATTEMPTS", "3")
     assert AuthSettings().login_max_attempts == 3
+
+
+@pytest.mark.parametrize(
+    ("origin", "allowed"),
+    [("http://localhost:5173", True), ("http://web.test", True), ("http://evil.test", False)],
+)
+async def test_cors(client: AsyncClient, origin: str, allowed: bool) -> None:
+    preflight = {
+        "Origin": origin,
+        "Access-Control-Request-Method": "PATCH",
+        "Access-Control-Request-Headers": "authorization,content-type",
+    }
+    response = await client.options("/api/settings", headers=preflight)
+    assert response.is_success is allowed
+    assert response.headers.get("access-control-allow-origin") == (origin if allowed else None)
+
+    # Errors need the header too, otherwise the web app cannot read them
+    response = await client.get("/api/auth/me", headers={"Origin": origin})
+    assert response.status_code == 401
+    assert response.headers.get("access-control-allow-origin") == (origin if allowed else None)
+
+
+def test_cors_does_not_allow_everyone(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("CORS_ORIGINS", "*")
+    with pytest.raises(ValidationError, match="exact addresses"):
+        Settings()

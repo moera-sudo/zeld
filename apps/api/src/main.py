@@ -5,6 +5,7 @@ from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 # Models refer to each other by table name, so all of them must be imported
 import src.models  # noqa: F401
@@ -54,6 +55,15 @@ app = FastAPI(
     redoc_url=None,
     openapi_url="/api/openapi.json",
     lifespan=lifespan,
+)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=settings.cors_origins,
+    # The refresh token is sent in a cookie
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+    expose_headers=["Retry-After"],
 )
 register_exception_handlers(app)
 app.include_router(router)

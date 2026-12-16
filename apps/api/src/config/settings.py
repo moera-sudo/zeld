@@ -4,10 +4,10 @@ import os
 from enum import StrEnum
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal, Self
+from typing import Annotated, Literal, Self
 
 from pydantic import Field, SecretStr, field_validator, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class Environment(StrEnum):
@@ -30,6 +30,10 @@ class EnvSettings(BaseSettings):
 class Settings(EnvSettings):
     environment: Environment = Environment.DEVELOPMENT
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL"] = "INFO"
+
+    # Addresses of the web app allowed to call the API from a browser, comma-separated in .env
+    # NoDecode: otherwise pydantic expects JSON here
+    cors_origins: Annotated[list[str], NoDecode] = []
 
     database_url: SecretStr
     # Comma-separated Fernet keys, newest first. Old keys are needed to read old rows
@@ -58,6 +62,16 @@ class Settings(EnvSettings):
     def encryption_keys(self) -> list[str]:
         keys = self.field_encryption_keys.get_secret_value().split(",")
         return [key.strip() for key in keys if key.strip()]
+
+    @field_validator("cors_origins", mode="before")
+    @classmethod
+    def split_cors_origins(cls, value: str | list[str]) -> list[str]:
+        origins = value.split(",") if isinstance(value, str) else value
+        origins = [origin.strip().rstrip("/") for origin in origins if origin.strip()]
+        # **Important: requests carry the sign-in cookie, so any website must not be allowed
+        if "*" in origins:
+            raise ValueError("list the exact addresses instead of *")
+        return origins
 
     @field_validator("database_url")
     @classmethod
