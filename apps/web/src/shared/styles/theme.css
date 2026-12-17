@@ -35,6 +35,28 @@
 
   --shadow-card: 0 1px 2px rgba(30, 25, 10, 0.04), 0 12px 32px rgba(30, 25, 10, 0.06);
 
+  --duration-fast: 150ms;
+  --duration-base: 250ms;
+  --duration-slow: 400ms;
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-out: cubic-bezier(0, 0, 0.2, 1);
+
+  --nav-bg: var(--accent);
+  --nav-text: rgba(255, 255, 255, 0.6);
+  --nav-text-active: var(--text-on-accent);
+  --nav-item-hover-bg: rgba(255, 255, 255, 0.08);
+  --nav-item-active-bg: rgba(255, 255, 255, 0.14);
+  --nav-divider: rgba(255, 255, 255, 0.1);
+  --nav-item-size: 40px;
+  --nav-icon-size: 18px;
+  --nav-padding: 12px;
+  --nav-label-gap: 8px;
+  --nav-label-end: 20px;
+  --nav-label-max-width: 180px;
+  --nav-width-collapsed: calc(var(--nav-item-size) + var(--nav-padding) * 2);
+  --nav-open-delay: 80ms;
+  --shadow-nav-expanded: 0 24px 48px rgba(30, 25, 10, 0.22);
+
   --font-base: 'Inter Tight', system-ui, -apple-system, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
@@ -43,6 +65,15 @@
 *::before,
 *::after {
   box-sizing: border-box;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+    --duration-slow: 0ms;
+    --nav-open-delay: 0ms;
+  }
 }
 
 body {

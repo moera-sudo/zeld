@@ -10,6 +10,12 @@ import s from './AdminLayout.module.css';
 const linkCls = ({ isActive }: { isActive: boolean }) =>
   `${s.link} ${isActive ? s.linkActive : ''}`;
 
+const NavLabel: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <span className={s.label}>
+    <span className={s.labelText}>{children}</span>
+  </span>
+);
+
 export const AdminLayout: React.FC = () => {
   const user = useAuthStore((st) => st.user);
   const logout = useLogout();
@@ -19,41 +25,63 @@ export const AdminLayout: React.FC = () => {
 
   return (
     <div className={s.root}>
-      <aside className={s.sidebar}>
-        <div className={s.brand}>
-          <span className={s.brandName}>Zeld</span>
-          <span className={s.brandLabel}>Administrator</span>
-        </div>
-
-        <nav className={s.nav}>
-          <NavLink to="/admin/settings" className={linkCls}>
-            <span className={s.linkLabel}>
-              <Settings size={18} /> Settings
+      <div className={s.sidebarSlot}>
+        <aside className={s.sidebar} aria-label="Main navigation">
+          <div className={s.brand}>
+            <span className={s.iconBox}>
+              <span className={s.logo} aria-hidden="true">
+                Z
+              </span>
             </span>
-          </NavLink>
-          <NavLink to="/admin/users" className={linkCls}>
-            <span className={s.linkLabel}>
-              <Users size={18} /> Users
-            </span>
-          </NavLink>
-          <NavLink to="/admin/approvals" className={linkCls}>
-            <span className={s.linkLabel}>
-              <CheckSquare size={18} /> Approvals
-            </span>
-            {pendingCount > 0 && <span className={s.counter}>{pendingCount}</span>}
-          </NavLink>
-        </nav>
-
-        <div className={s.account}>
-          <div className={s.user}>
-            <span className={s.userName}>{user?.name}</span>
-            <span className={s.userLogin}>{user?.login}</span>
+            <NavLabel>
+              <span className={s.brandName}>Zeld</span>
+              <span className={s.brandRole}>Administrator</span>
+            </NavLabel>
           </div>
-          <button type="button" onClick={logout} className={s.logout}>
-            <LogOut size={18} /> Sign out
-          </button>
-        </div>
-      </aside>
+
+          <nav className={s.nav}>
+            <NavLink to="/admin/settings" className={linkCls}>
+              <span className={s.iconBox}>
+                <Settings className={s.icon} />
+              </span>
+              <NavLabel>Settings</NavLabel>
+            </NavLink>
+            <NavLink to="/admin/users" className={linkCls}>
+              <span className={s.iconBox}>
+                <Users className={s.icon} />
+              </span>
+              <NavLabel>Users</NavLabel>
+            </NavLink>
+            <NavLink to="/admin/approvals" className={linkCls}>
+              <span className={s.iconBox}>
+                <CheckSquare className={s.icon} />
+                {pendingCount > 0 && <span className={s.counter}>{pendingCount}</span>}
+              </span>
+              <NavLabel>Approvals</NavLabel>
+            </NavLink>
+          </nav>
+
+          <div className={s.account}>
+            <div className={s.user}>
+              <span className={s.iconBox}>
+                <span className={s.avatar} aria-hidden="true">
+                  {user?.name?.charAt(0).toUpperCase()}
+                </span>
+              </span>
+              <NavLabel>
+                <span className={s.userName}>{user?.name}</span>
+                <span className={s.userLogin}>{user?.login}</span>
+              </NavLabel>
+            </div>
+            <button type="button" onClick={logout} className={`${s.link} ${s.logout}`}>
+              <span className={s.iconBox}>
+                <LogOut className={s.icon} />
+              </span>
+              <NavLabel>Sign out</NavLabel>
+            </button>
+          </div>
+        </aside>
+      </div>
 
       <div className={s.content}>
         <header className={s.topbar}>
