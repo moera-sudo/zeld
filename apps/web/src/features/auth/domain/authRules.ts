@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import { Role } from '../../../shared/domain/types';
 
 export function getHomePathByRole(role: Role): string {

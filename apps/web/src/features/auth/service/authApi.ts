@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import { AuthUser } from '../../../shared/domain/types';
 import { HttpClient } from '../../../shared/http/httpClient';
 import { AuthGateway, SystemBootStatus } from '../application/ports';

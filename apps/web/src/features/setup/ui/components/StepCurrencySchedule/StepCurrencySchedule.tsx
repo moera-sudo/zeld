@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Setup step 4: salary currency, rate source, time zone and payday.
 import React, { useState } from 'react';
 import { CurrencyCode, RateSource } from '../../../../../shared/domain/types';
 import { Notice } from '../../../../../shared/ui/Notice/Notice';

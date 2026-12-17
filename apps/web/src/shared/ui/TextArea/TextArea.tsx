@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Labeled multi-line text input styled like the shared text field.
 import React, { useId } from 'react';
 import s from './TextArea.module.css';
 

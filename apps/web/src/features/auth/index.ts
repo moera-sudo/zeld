@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 export { LoginPage } from './ui/pages/LoginPage/LoginPage';
 export { useAuthStore } from './ui/store/authStore';
 export { useLogin, useLogout, useSystemBootStatus } from './ui/hooks/useAuth';

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import type { SetupStep } from './components/SetupStepper/SetupStepper';
 
 export const SETUP_STEPS: SetupStep[] = [

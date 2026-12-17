@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import { AccountantUser, StaffInviteLink } from '../domain/userTypes';
 
 export interface UsersGateway {

@@ -1,0 +1,21 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.timer {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ok {
+  color: var(--success);
+}
+
+.soon {
+  color: var(--warning);
+}
+
+.expired {
+  color: var(--danger);
+}

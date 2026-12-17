@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import React, { useState } from 'react';
 import { Server } from 'lucide-react';
 import { useContainer } from '../../../../../app/di/ContainerContext';
@@ -6,7 +7,7 @@ import { Notice } from '../../../../../shared/ui/Notice/Notice';
 import { TextField } from '../../../../../shared/ui/TextField/TextField';
 import { LightwalletdCheckResult, SetupDraft } from '../../../domain/setupTypes';
 import { SETUP_TOTAL_STEPS } from '../../setupSteps';
-import { NetworkOption } from '../NetworkOption/NetworkOption';
+import { NetworkOption } from '../../../../../shared/ui/NetworkOption/NetworkOption';
 import { StepLayout } from '../StepLayout/StepLayout';
 import s from './StepNetwork.module.css';
 

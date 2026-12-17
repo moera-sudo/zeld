@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import React, { useState } from 'react';
 import { KeyRound, PlusCircle } from 'lucide-react';
 import { useContainer } from '../../../../../app/di/ContainerContext';
@@ -12,7 +13,7 @@ import {
   verifySeedCheckWords,
 } from '../../../domain/setupValidation';
 import { SETUP_TOTAL_STEPS } from '../../setupSteps';
-import { SeedGrid } from '../SeedGrid/SeedGrid';
+import { SeedGrid } from '../../../../../shared/ui/SeedGrid/SeedGrid';
 import { StepLayout } from '../StepLayout/StepLayout';
 import s from './StepWallet.module.css';
 

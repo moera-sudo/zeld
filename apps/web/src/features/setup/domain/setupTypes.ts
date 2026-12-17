@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import { CurrencyCode, NetworkType, RateSource } from '../../../shared/domain/types';
 
 export type WalletMode = 'create' | 'import';

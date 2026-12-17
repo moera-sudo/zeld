@@ -1,0 +1,36 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.center {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 16px;
+  background: var(--primary-bg);
+  font-family: var(--font-base);
+  color: var(--text);
+}
+
+.panel {
+  width: 100%;
+  max-width: 480px;
+}
+
+.denied {
+  color: var(--danger);
+}
+
+.text {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+.text b {
+  color: var(--text);
+}
+
+.actions {
+  display: flex;
+}

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import { AuthUser, DomainError } from '../../../shared/domain/types';
 import { AuthGateway, SystemBootStatus } from '../application/ports';
 import { LoginCredentials, LoginResult } from '../domain/authRules';

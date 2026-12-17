@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Labeled text input with hint, error and an optional right-side slot.
 import React, { useId } from 'react';
 import s from './TextField.module.css';
 

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import { CurrencyCode, NetworkType, RateSource } from '../../../shared/domain/types';
 import { Zatoshi } from '../../../shared/domain/money';
 

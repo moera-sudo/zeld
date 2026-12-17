@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 export type Zatoshi = bigint;
 
 const ZAT_PER_COIN = 100_000_000n;

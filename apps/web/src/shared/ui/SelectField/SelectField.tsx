@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Labeled native select styled like the shared text field.
 import React, { useId } from 'react';
 import { ChevronDown } from 'lucide-react';
 import s from './SelectField.module.css';

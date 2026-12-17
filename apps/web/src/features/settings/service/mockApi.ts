@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import { DomainError } from '../../../shared/domain/types';
 import { SettingsGateway } from '../application/ports';
 import { AdminSettings } from '../domain/settingsTypes';

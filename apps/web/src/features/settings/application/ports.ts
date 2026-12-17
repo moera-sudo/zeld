@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import { CurrencyCode, RateSource } from '../../../shared/domain/types';
 import { AdminSettings, NodeHealthCheck, RotateWalletInput } from '../domain/settingsTypes';
 

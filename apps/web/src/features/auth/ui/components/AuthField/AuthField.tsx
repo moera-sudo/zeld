@@ -1,5 +1,4 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Labeled text input for auth forms, compatible with react-hook-form register().
 import React from 'react';
 import s from './AuthField.module.css';
 

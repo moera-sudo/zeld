@@ -1,5 +1,4 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
-/* Styles for the shared pill button. */
 .button {
   display: inline-flex;
   align-items: center;
@@ -68,6 +67,15 @@
 .ghost:hover:not(:disabled) {
   color: var(--text);
   background: var(--surface-soft);
+}
+
+.danger {
+  color: var(--danger);
+  background: var(--danger-soft);
+}
+
+.danger:hover:not(:disabled) {
+  border-color: rgba(217, 83, 79, 0.35);
 }
 
 .spin {

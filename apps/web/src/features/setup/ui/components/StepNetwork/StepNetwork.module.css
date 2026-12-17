@@ -1,5 +1,4 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
-/* Styles for setup step 2. */
 .options {
   display: grid;
   grid-template-columns: 1fr 1fr;

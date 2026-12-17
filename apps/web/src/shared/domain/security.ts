@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 export const SEED_CHECK_INDICES = [3, 11, 19] as const;
 
 export function getPasswordStrength(password: string): {

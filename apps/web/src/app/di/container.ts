@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
 import { env } from '../../shared/config/env';
 import { createHttpClient } from '../../shared/http/httpClient';
 import { authApi, AuthGateway, authMock, makeLogin, useAuthStore } from '../../features/auth';
