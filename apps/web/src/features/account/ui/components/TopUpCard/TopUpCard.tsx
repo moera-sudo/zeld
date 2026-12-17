@@ -33,10 +33,7 @@ export const TopUpCard: React.FC = () => {
   const link = paymentLink.data ?? address?.paymentUri;
 
   return (
-    <Card
-      title="Top up"
-      description="Scan the code with any Zcash testnet wallet. Add an amount to fill it in for the sender."
-    >
+    <Card title="Top up">
       <form
         className={s.form}
         noValidate
@@ -56,7 +53,6 @@ export const TopUpCard: React.FC = () => {
           <TextField
             label="Memo (optional)"
             autoComplete="off"
-            hint="Visible only to the sender and the company"
             error={errors.memo?.message ?? serverErrors.memo}
             {...register('memo')}
           />
@@ -66,7 +62,7 @@ export const TopUpCard: React.FC = () => {
         )}
         <div className={s.footer}>
           <Button type="submit" variant="secondary" loading={paymentLink.isPending}>
-            Create payment request
+            Update QR
           </Button>
         </div>
       </form>

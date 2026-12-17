@@ -5,10 +5,7 @@ import { Card } from '../../../../../shared/ui/Card/Card';
 import { NetworkPanel } from '../NetworkPanel/NetworkPanel';
 
 export const TabNetwork: React.FC = () => (
-  <Card
-    title="Zcash network and lightwalletd"
-    description="Blockchain connection for scanning and sending. The lightwalletd address is set on the server."
-  >
+  <Card title="Network">
     <NetworkPanel />
   </Card>
 );

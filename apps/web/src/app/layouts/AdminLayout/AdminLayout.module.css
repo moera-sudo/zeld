@@ -10,6 +10,7 @@
   color: var(--text);
 }
 
+/* The slot takes the width in the flow, so the page moves together with the navigation */
 .sidebarSlot {
   position: sticky;
   top: 16px;
@@ -18,27 +19,24 @@
   width: var(--nav-width-collapsed);
   height: calc(100vh - 32px);
   height: calc(100dvh - 32px);
+  transition: width var(--duration-base) var(--ease-standard);
+}
+
+.expanded {
+  width: var(--nav-width-expanded);
 }
 
 .sidebar {
-  position: absolute;
-  inset: 0 auto 0 0;
   display: flex;
   flex-direction: column;
   gap: 24px;
+  height: 100%;
   padding: var(--nav-padding);
   overflow: hidden;
   color: var(--nav-text);
   background: var(--nav-bg);
   border-radius: var(--radius-xl);
   box-shadow: var(--shadow-card);
-  transition: box-shadow var(--duration-base) var(--ease-standard);
-}
-
-/* Delay only on open, so the rail does not flicker when the cursor just passes over it */
-.sidebar:hover {
-  box-shadow: var(--shadow-nav-expanded);
-  transition-delay: var(--nav-open-delay);
 }
 
 .iconBox {
@@ -58,6 +56,7 @@
 
 /* max-width animates the reveal, while the final width stays equal to the label's own content */
 .label {
+  min-width: 0;
   max-width: 0;
   overflow: hidden;
   opacity: 0;
@@ -66,29 +65,49 @@
     opacity var(--duration-fast) var(--ease-out);
 }
 
-.sidebar:hover .label {
-  max-width: calc(var(--nav-label-max-width) + var(--nav-label-gap) + var(--nav-label-end));
+.expanded .label {
+  max-width: var(--nav-width-expanded);
   opacity: 1;
-  transition-delay: var(--nav-open-delay);
 }
 
 .labelText {
   display: flex;
   flex-direction: column;
   padding: 0 var(--nav-label-end) 0 var(--nav-label-gap);
+  overflow: hidden;
   white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .brand {
   display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.expanded .brand {
+  flex-direction: row;
   align-items: center;
+  gap: 0;
+}
+
+.expanded .brand .label {
+  flex: 1;
+}
+
+.toggle {
+  width: auto;
+}
+
+/* The collapsed rail keeps only the logo and the toggle */
+.sidebarSlot:not(.expanded) .brand .label {
+  display: none;
 }
 
 .logo {
-  font-size: 26px;
-  font-weight: 700;
-  line-height: 1;
-  color: var(--highlight);
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
 }
 
 .brandName {
@@ -96,10 +115,6 @@
   font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--nav-text-active);
-}
-
-.brandRole {
-  font-size: 12px;
 }
 
 .nav {
@@ -112,12 +127,14 @@
 .link {
   display: flex;
   align-items: center;
+  width: 100%;
   height: var(--nav-item-size);
   padding: 0;
   font: inherit;
   font-size: 15px;
   font-weight: 500;
   color: var(--nav-text);
+  text-align: left;
   text-decoration: none;
   background: transparent;
   border: none;
@@ -188,17 +205,13 @@
 }
 
 .userName {
-  overflow: hidden;
   font-size: 14px;
   font-weight: 500;
-  text-overflow: ellipsis;
   color: var(--nav-text-active);
 }
 
-.userLogin {
-  overflow: hidden;
+.userRole {
   font-size: 12px;
-  text-overflow: ellipsis;
 }
 
 .logout:hover {
@@ -226,30 +239,22 @@
   box-shadow: var(--shadow-card);
 }
 
-.company {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
 .companyName {
-  font-size: 16px;
+  font-size: 20px;
   font-weight: 600;
+  letter-spacing: -0.02em;
 }
 
-.status {
-  display: inline-flex;
+.statusBar {
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
-  font-size: 13px;
-  color: var(--text-muted);
+  gap: 16px;
 }
 
-.statusDot {
-  width: 8px;
-  height: 8px;
-  background: var(--success);
-  border-radius: var(--radius-circle);
+.error {
+  font-size: 12px;
+  color: var(--danger);
 }
 
 .main {
@@ -268,25 +273,24 @@
     padding: 8px;
   }
 
-  .sidebarSlot {
+  .sidebarSlot,
+  .expanded {
     position: static;
     width: 100%;
     height: auto;
   }
 
-  .sidebar,
-  .sidebar:hover {
-    position: static;
+  .sidebar {
     flex-direction: row;
     align-items: center;
     gap: 8px;
-    width: 100%;
     padding: 8px;
     border-radius: var(--radius-lg);
-    box-shadow: var(--shadow-card);
   }
 
-  .label {
+  .label,
+  .toggle,
+  .user {
     display: none;
   }
 
@@ -305,32 +309,7 @@
     border-top: none;
   }
 
-  .user {
-    display: none;
-  }
-
   .main {
     padding: 8px 0 24px;
   }
-}
-
-.statusBar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 16px;
-}
-
-.statusOffline {
-  background: var(--danger);
-}
-
-.statusWarning {
-  background: var(--warning);
-}
-
-.error {
-  font-size: 12px;
-  white-space: normal;
-  color: var(--danger);
 }

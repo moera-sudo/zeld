@@ -21,8 +21,7 @@ export const RequireRole: React.FC<{ role: Role }> = ({ role }) => {
       <div className={s.center}>
         <Card
           className={s.panel}
-          title={<span className={s.denied}>403 — Access denied</span>}
-          description="Your role does not have access to this section."
+          title={<span className={s.denied}>Access denied</span>}
         >
           <div className={s.actions}>
             <Button

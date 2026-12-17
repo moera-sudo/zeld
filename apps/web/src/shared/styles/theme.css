@@ -54,8 +54,7 @@
   --nav-label-end: 20px;
   --nav-label-max-width: 180px;
   --nav-width-collapsed: calc(var(--nav-item-size) + var(--nav-padding) * 2);
-  --nav-open-delay: 80ms;
-  --shadow-nav-expanded: 0 24px 48px rgba(30, 25, 10, 0.22);
+  --nav-width-expanded: 248px;
 
   --font-base: 'Inter Tight', system-ui, -apple-system, sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -72,7 +71,6 @@
     --duration-fast: 0ms;
     --duration-base: 0ms;
     --duration-slow: 0ms;
-    --nav-open-delay: 0ms;
   }
 }
 

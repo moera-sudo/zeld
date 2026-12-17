@@ -3,7 +3,7 @@
 import React from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { CheckSquare, ScrollText, Send, Settings, UserRound, Users, Wallet } from 'lucide-react';
-import { AccountPage, WalletStatus } from '../../features/account';
+import { AccountPage, WalletIndicator } from '../../features/account';
 import { LoginPage } from '../../features/auth';
 import { EmployeePage } from '../../features/employee';
 import { InvitePage } from '../../features/invites';
@@ -14,32 +14,31 @@ import { AdminSettingsPage } from '../../features/settings';
 import { SetupNotice, SetupPage } from '../../features/setup';
 import { AdminUsersPage } from '../../features/users';
 import { AdminLayout, WorkspaceLink } from '../layouts/AdminLayout/AdminLayout';
-import { NetworkStatus } from '../layouts/AdminLayout/NetworkStatus';
 import { PublicLayout } from '../layouts/PublicLayout/PublicLayout';
 import { SessionGate } from '../providers/SessionGate';
 import { RequireCompletedSetup, RequireRole } from './guards';
 
-const ACCOUNT_PATH = '/app/account';
+const WALLET_PATH = '/app/wallet';
 const EMPLOYEE_LINKS: WorkspaceLink[] = [{ to: '/me', label: 'My account', icon: UserRound }];
 
 const AccountantWorkspace: React.FC = () => {
   const { data: periods } = usePayrollPeriods();
   const draftCount = periods?.filter((period) => period.status === 'draft').length;
   const links: WorkspaceLink[] = [
-    { to: ACCOUNT_PATH, label: 'Account', icon: Wallet },
-    { to: '/app/users', label: 'Users', icon: Users },
+    { to: WALLET_PATH, label: 'Wallet', icon: Wallet },
+    { to: '/app/employees', label: 'Employees', icon: Users },
     { to: '/app/payroll', label: 'Payroll', icon: CheckSquare, counter: draftCount },
     { to: '/app/payouts', label: 'Payouts', icon: Send },
     { to: '/app/journal', label: 'Journal', icon: ScrollText },
     { to: '/app/settings', label: 'Settings', icon: Settings },
   ];
-  const status = (
-    <>
-      <WalletStatus accountPath={ACCOUNT_PATH} />
-      <NetworkStatus />
-    </>
+  return (
+    <AdminLayout
+      role="Accountant"
+      links={links}
+      status={<WalletIndicator walletPath={WALLET_PATH} />}
+    />
   );
-  return <AdminLayout label="Accountant" links={links} status={status} />;
 };
 
 export const AppRouter: React.FC = () => (
@@ -55,10 +54,10 @@ export const AppRouter: React.FC = () => (
         <Route element={<RequireRole role="accountant" />}>
           <Route element={<RequireCompletedSetup />}>
             <Route path="/app" element={<AccountantWorkspace />}>
-              <Route index element={<Navigate to={ACCOUNT_PATH} replace />} />
-              <Route path="account" element={<AccountPage />} />
+              <Route index element={<Navigate to={WALLET_PATH} replace />} />
+              <Route path="wallet" element={<AccountPage />} />
               <Route
-                path="users"
+                path="employees"
                 element={<AdminUsersPage salaryEditor={SalarySettingsModal} />}
               />
               <Route path="payroll" element={<AdminApprovalsPage />} />
@@ -70,7 +69,7 @@ export const AppRouter: React.FC = () => (
         </Route>
 
         <Route element={<RequireRole role="employee" />}>
-          <Route path="/me" element={<AdminLayout label="Employee" links={EMPLOYEE_LINKS} />}>
+          <Route path="/me" element={<AdminLayout role="Employee" links={EMPLOYEE_LINKS} />}>
             <Route index element={<EmployeePage />} />
           </Route>
         </Route>

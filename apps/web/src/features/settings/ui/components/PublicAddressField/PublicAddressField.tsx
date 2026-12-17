@@ -88,7 +88,6 @@ export const PublicAddressField: React.FC<{
           value={value}
           disabled={isChecking}
           error={checkError ?? error}
-          hint="Employees open it from invitation links"
           onChange={(e) => handleChange(e.target.value)}
         />
         <Button variant="secondary" loading={isChecking} onClick={handleCheck} className={s.button}>

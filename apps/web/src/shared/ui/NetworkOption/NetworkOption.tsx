@@ -6,10 +6,9 @@ import s from './NetworkOption.module.css';
 
 export const NetworkOption: React.FC<{
   name: string;
-  description: string;
   selected?: boolean;
   locked?: boolean;
-}> = ({ name, description, selected = false, locked = false }) => (
+}> = ({ name, selected = false, locked = false }) => (
   <div
     className={`${s.option} ${selected ? s.selected : ''} ${locked ? s.locked : ''}`}
     aria-disabled={locked || undefined}
@@ -26,6 +25,5 @@ export const NetworkOption: React.FC<{
       )}
       {locked && <span className={s.chip}>Locked</span>}
     </div>
-    <p className={s.description}>{description}</p>
   </div>
 );

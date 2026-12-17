@@ -25,13 +25,10 @@ export const ConnectionStats: React.FC = () => {
         </Notice>
       )}
       {!error && data && !data.connected && (
-        <Notice tone="error" title="No connection to the Zcash network">
-          The wallet service works, but its lightwalletd server does not answer. Check the internet
-          connection of the server.
-        </Notice>
+        <Notice tone="error">No connection to the Zcash network</Notice>
       )}
       {isConnected && (
-        <Notice tone="success" title="Connection established">
+        <Notice tone="success" title="Connected">
           <span className={s.stats}>
             <span className={s.stat}>
               Network <b>{data.network}</b>

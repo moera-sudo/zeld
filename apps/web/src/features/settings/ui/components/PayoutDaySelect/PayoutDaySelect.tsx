@@ -10,7 +10,7 @@ export const PayoutDaySelect = React.forwardRef<
   HTMLSelectElement,
   Omit<SelectFieldProps, 'label' | 'children'>
 >((props, ref) => (
-  <SelectField ref={ref} label="Payout day" hint="Payouts start on this day of every month" {...props}>
+  <SelectField ref={ref} label="Payout day" {...props}>
     {DAYS.map((day) => (
       <option key={day} value={day}>
         {day}

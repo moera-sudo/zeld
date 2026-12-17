@@ -28,7 +28,7 @@ export const NewPeriodForm: React.FC = () => {
   const serverErrors = getFieldErrors(create.error);
 
   return (
-    <Card title="New period" description="Every active employee with a salary is included.">
+    <Card title="New period">
       <form
         className={s.form}
         noValidate

@@ -33,14 +33,13 @@ export const TabCurrencySchedule: React.FC<{ settings: CompanySettings }> = ({ s
   const serverErrors = getFieldErrors(update.error);
 
   return (
-    <Card title="Currency and schedule" description="When payouts start and how salaries are set.">
+    <Card title="Schedule">
       <form onSubmit={form.handleSubmit(save)} className={s.form} noValidate>
         <div className={s.grid}>
           <TextField
             label="Salary currency"
             value={settings.currency}
             disabled
-            hint="Fixed after the setup"
           />
           <PayoutDaySelect
             error={errors.payoutDay?.message ?? serverErrors.payout_day}

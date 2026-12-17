@@ -110,12 +110,11 @@ export const AdminUsersPage: React.FC<{
   return (
     <>
       <PageHeader
-        title="Users and access"
-        description="Manage the company's employees"
+        title="Employees"
         actions={
           <Button onClick={() => setModal({ kind: 'invite', user: null, invite: null })}>
             <UserPlus size={18} />
-            Create employee
+            Add employee
           </Button>
         }
       />
@@ -140,9 +139,7 @@ export const AdminUsersPage: React.FC<{
           <Card flush>
             {list.length === 0 ? (
               <p className={s.empty}>
-                {status
-                  ? 'No employees with this status.'
-                  : 'No employees yet. Click “Create employee” to send an invitation.'}
+                {status ? 'No employees with this status' : 'No employees yet'}
               </p>
             ) : (
               <Table>

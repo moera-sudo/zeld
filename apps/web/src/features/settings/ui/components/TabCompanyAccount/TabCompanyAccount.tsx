@@ -38,7 +38,7 @@ export const TabCompanyAccount: React.FC<{ settings: CompanySettings }> = ({ set
   const serverErrors = getFieldErrors(update.error);
 
   return (
-    <Card title="Company and accountant profile">
+    <Card title="Company">
       <form onSubmit={form.handleSubmit(save)} className={s.form} noValidate>
         <div className={s.grid}>
           <TextField
@@ -46,7 +46,7 @@ export const TabCompanyAccount: React.FC<{ settings: CompanySettings }> = ({ set
             error={errors.companyName?.message ?? serverErrors.company_name}
             {...form.register('companyName')}
           />
-          <TextField label="Login" value={login ?? ''} disabled hint="The login cannot be changed" />
+          <TextField label="Login" value={login ?? ''} disabled />
         </div>
         <Controller
           name="publicUrl"

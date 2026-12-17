@@ -75,7 +75,7 @@ const SalaryForm: React.FC<{
         type="number"
         min={1}
         max={MAX_PRIORITY}
-        hint="1 is paid first when the balance does not cover the whole payroll"
+        hint="1 is paid first"
         error={errors.priority?.message ?? serverErrors.priority}
         {...register('priority', { valueAsNumber: true })}
       />
@@ -125,7 +125,6 @@ export const SalarySettingsModal: React.FC<{
       open
       onClose={onClose}
       title={`Salary: ${employee.name}`}
-      subtitle="The fiat amount is converted to TAZ at the rate of the payout moment."
       size="md"
     >
       <QueryState query={company} errorTitle="Company settings are not loaded" placeholder={<Loader />}>

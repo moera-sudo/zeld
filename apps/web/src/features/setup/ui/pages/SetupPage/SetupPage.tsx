@@ -20,6 +20,7 @@ import { StepWallet } from '../../components/StepWallet/StepWallet';
 import { useSetupAction } from '../../hooks/useSetupAction';
 import { useSetupStatus } from '../../hooks/useSetupStatus';
 import { SETUP_STEPS } from '../../setupSteps';
+import logo from '../../../../../public/logo-128.png';
 import s from './SetupPage.module.css';
 
 // These errors are shown next to their fields
@@ -93,6 +94,7 @@ export const SetupPage: React.FC = () => {
     <div className={s.window}>
       <aside className={s.sidebar}>
         <div className={s.brand}>
+          <img src={logo} alt="" className={s.logo} />
           <span className={s.brandName}>Zeld</span>
           <span className={s.brandLabel}>First launch</span>
         </div>

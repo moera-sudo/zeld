@@ -13,9 +13,9 @@ import s from './AdminSettingsPage.module.css';
 type SettingsTab = 'company' | 'network' | 'currency';
 
 const TABS: { id: SettingsTab; label: string; icon: React.ReactNode }[] = [
-  { id: 'company', label: 'Company and account', icon: <Building2 size={16} /> },
-  { id: 'network', label: 'Network and lightwalletd', icon: <Globe size={16} /> },
-  { id: 'currency', label: 'Currency and schedule', icon: <Coins size={16} /> },
+  { id: 'company', label: 'Company', icon: <Building2 size={16} /> },
+  { id: 'network', label: 'Network', icon: <Globe size={16} /> },
+  { id: 'currency', label: 'Schedule', icon: <Coins size={16} /> },
 ];
 
 export const AdminSettingsPage: React.FC = () => {
@@ -24,7 +24,7 @@ export const AdminSettingsPage: React.FC = () => {
 
   return (
     <>
-      <PageHeader title="System settings" description="Company, Zcash network and payout schedule" />
+      <PageHeader title="Settings" />
 
       <div className={s.tabs} role="tablist" aria-label="Settings sections">
         {TABS.map((item) => (

@@ -46,26 +46,19 @@ export const InviteUserModal: React.FC<{
     <Modal
       open
       onClose={onClose}
-      title={invite && user ? `Invitation: ${user.name}` : 'Create employee'}
-      subtitle={
-        invite?.purpose === 'password_reset'
-          ? 'The one-time link lets the employee set a new password.'
-          : 'The one-time link lets the employee set their own login and password.'
+      title={
+        invite && user
+          ? `${invite.purpose === 'password_reset' ? 'Password reset' : 'Invitation'}: ${user.name}`
+          : 'Add employee'
       }
     >
       {!invite || !user ? (
         <UserProfileForm
           initial={user ?? undefined}
-          submitLabel="Create invitation link"
+          submitLabel="Create link"
           isSaving={isPending}
           error={createUser.error ?? createInvite.error}
-          notice={
-            user ? (
-              <Notice tone="warning">The employee is added, but the link is not created yet.</Notice>
-            ) : (
-              <Notice tone="info">The employee will see only their own data.</Notice>
-            )
-          }
+          notice={user && <Notice tone="warning">The employee is added, the link is not.</Notice>}
           onSubmit={handleCreate}
           onCancel={onClose}
         />
@@ -76,7 +69,7 @@ export const InviteUserModal: React.FC<{
             label="Invitation link"
             caption={
               <div className={s.expires}>
-                <span>Link expires in:</span>
+                <span>Expires in</span>
                 <CountdownTimer
                   expiresAtIso={invite.expiresAt}
                   onExpire={() => setExpiredUrl(invite.url)}
@@ -85,7 +78,7 @@ export const InviteUserModal: React.FC<{
             }
           />
           {expiredUrl === invite.url && (
-            <Notice tone="warning">The link has expired. Generate a new one.</Notice>
+            <Notice tone="warning">The link has expired.</Notice>
           )}
           {createInvite.error && <Notice tone="error">{getErrorMessage(createInvite.error)}</Notice>}
           <ModalFooter align="between">

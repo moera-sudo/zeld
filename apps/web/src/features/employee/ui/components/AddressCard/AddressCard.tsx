@@ -56,7 +56,7 @@ const NewAddressForm: React.FC<{ isReplacing: boolean }> = ({ isReplacing }) => 
           label={isReplacing ? 'New Unified Address' : 'Unified Address'}
           autoComplete="off"
           spellCheck={false}
-          hint="Only a shielded testnet address with an Orchard receiver (utest1…)"
+          placeholder="utest1…"
           error={errors.address?.message ?? fieldError}
           {...register('address')}
         />
@@ -66,7 +66,7 @@ const NewAddressForm: React.FC<{ isReplacing: boolean }> = ({ isReplacing }) => 
       </form>
       {isReplacing && (
         <Notice tone="warning">
-          Payouts stop until the new address is confirmed with the code from the test transfer.
+          Payouts pause until the new address is confirmed.
         </Notice>
       )}
       {add.error && !fieldError && <Notice tone="error">{getErrorMessage(add.error)}</Notice>}
@@ -89,9 +89,8 @@ const ConfirmCodeForm: React.FC<{ address: PayoutAddress }> = ({ address }) => {
 
   return (
     <>
-      <Notice tone="info" title="Check your wallet">
-        A small test transfer with a 6-digit code in the memo is on its way. Enter the code to
-        confirm that the address is yours. Attempts left: {address.attemptsLeft}.
+      <Notice tone="info">
+        Enter the 6-digit code from the test transfer memo. Attempts left: {address.attemptsLeft}.
       </Notice>
       <form
         className={s.form}
@@ -126,7 +125,6 @@ export const AddressCard: React.FC<{ address: PayoutAddress | null }> = ({ addre
   return (
     <Card
       title="Payout address"
-      description="Salary is sent only to a confirmed shielded address."
       actions={status && <Badge tone={status.tone}>{status.label}</Badge>}
     >
       <div className={s.body}>

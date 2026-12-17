@@ -75,7 +75,7 @@ export const PayoutsPage: React.FC = () => {
 
   return (
     <>
-      <PageHeader title="Payouts" description="Shielded transfers to employees and their state" />
+      <PageHeader title="Payouts" />
       <div className={s.filters}>
         <SelectField
           label="Status"
@@ -92,15 +92,13 @@ export const PayoutsPage: React.FC = () => {
         <EmployeeSelect value={employeeId} onChange={setEmployeeId} />
       </div>
       {payouts.data?.some((payout) => payout.status === 'unknown') && (
-        <Notice tone="warning" title="Some outcomes are unknown">
-          These payouts are not sent again until the wallet proves the previous transaction expired.
-        </Notice>
+        <Notice tone="warning">Some payouts have an unknown outcome and wait for the wallet.</Notice>
       )}
       <QueryState query={payouts} errorTitle="Payouts are not loaded">
         {(list) => (
           <Card flush>
             {list.length === 0 ? (
-              <p className={s.empty}>No payouts yet. They appear after a payroll is sent.</p>
+              <p className={s.empty}>No payouts yet</p>
             ) : (
               <Table>
                 <thead>

@@ -13,16 +13,8 @@ export const NetworkPanel: React.FC = () => {
   return (
     <>
       <div className={s.options}>
-        <NetworkOption
-          name="Testnet (TAZ)"
-          description="Zcash test chain for safely testing payouts and reports."
-          selected={network === 'testnet'}
-        />
-        <NetworkOption
-          name="Mainnet (ZEC)"
-          description="Disabled until an independent security audit is passed."
-          locked
-        />
+        <NetworkOption name="Testnet (TAZ)" selected={network === 'testnet'} />
+        <NetworkOption name="Mainnet (ZEC)" locked />
       </div>
       <ConnectionStats />
     </>

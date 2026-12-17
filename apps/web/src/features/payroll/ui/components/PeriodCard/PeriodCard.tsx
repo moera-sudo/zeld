@@ -3,7 +3,7 @@
 import React, { useState } from 'react';
 import { ChevronDown, ChevronUp, Send, ShieldCheck } from 'lucide-react';
 import { getErrorMessage } from '../../../../../shared/domain/errors';
-import { formatDate, formatDateTime } from '../../../../../shared/lib/format';
+import { formatDate } from '../../../../../shared/lib/format';
 import { Badge, BadgeTone } from '../../../../../shared/ui/Badge/Badge';
 import { Button } from '../../../../../shared/ui/Button/Button';
 import { Card } from '../../../../../shared/ui/Card/Card';
@@ -22,14 +22,6 @@ const STATUS: Record<PeriodStatus, { label: string; tone: BadgeTone }> = {
   partial: { label: 'Partially paid', tone: 'danger' },
 };
 
-const describe = (period: PayrollPeriod): string => {
-  const parts = [`Created ${formatDateTime(period.createdAt)}`];
-  if (period.approvedAt) parts.push(`approved ${formatDateTime(period.approvedAt)}`);
-  if (period.completedAt) parts.push(`finished ${formatDateTime(period.completedAt)}`);
-  if (period.excludedPayeeCount > 0) parts.push(`${period.excludedPayeeCount} excluded`);
-  return parts.join(' • ');
-};
-
 export const PeriodCard: React.FC<{ period: PayrollPeriod }> = ({ period }) => {
   const [isOpen, setIsOpen] = useState(period.status === 'draft');
   const preview = usePeriodPreview(period.id, isOpen);
@@ -46,7 +38,9 @@ export const PeriodCard: React.FC<{ period: PayrollPeriod }> = ({ period }) => {
           <Badge tone={status.tone}>{status.label}</Badge>
         </span>
       }
-      description={describe(period)}
+      description={
+        period.excludedPayeeCount > 0 ? `${period.excludedPayeeCount} excluded` : undefined
+      }
       actions={
         <>
           <Button variant="ghost" onClick={() => setIsOpen((value) => !value)}>
@@ -69,16 +63,8 @@ export const PeriodCard: React.FC<{ period: PayrollPeriod }> = ({ period }) => {
       }
     >
       <div className={s.body}>
-        {period.status === 'draft' && (
-          <Notice tone="info">
-            The draft uses the live rate. Approving fixes the rate and the amounts and needs your
-            password.
-          </Notice>
-        )}
         {period.status === 'partial' && (
-          <Notice tone="warning" title="Some payouts are not sent">
-            Check them on the Payouts page and retry after topping up the wallet.
-          </Notice>
+          <Notice tone="warning">Some payouts failed, retry them on the Payouts page.</Notice>
         )}
         {error && <Notice tone="error">{getErrorMessage(error)}</Notice>}
         {isOpen && (

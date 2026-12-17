@@ -14,16 +14,13 @@ export const AdminApprovalsPage: React.FC = () => {
 
   return (
     <>
-      <PageHeader
-        title="Payroll"
-        description="Review the calculation, approve it with your password and send the payouts"
-      />
+      <PageHeader title="Payroll" />
       <NewPeriodForm />
       <QueryState query={periods} errorTitle="Payroll periods are not loaded">
         {(list) =>
           list.length === 0 ? (
             <Card>
-              <p className={s.empty}>No payroll periods yet. Create the first draft above.</p>
+              <p className={s.empty}>No periods yet</p>
             </Card>
           ) : (
             list.map((period) => <PeriodCard key={period.id} period={period} />)

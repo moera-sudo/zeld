@@ -13,7 +13,7 @@ export const EmployeePage: React.FC = () => {
 
   return (
     <>
-      <PageHeader title="My account" description="Your profile and where your salary is sent" />
+      <PageHeader title="My account" />
       <QueryState query={profile} errorTitle="The profile is not loaded">
         {(data) => <ProfileCard profile={data} />}
       </QueryState>

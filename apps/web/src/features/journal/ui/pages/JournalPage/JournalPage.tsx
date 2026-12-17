@@ -35,7 +35,6 @@ export const JournalPage: React.FC = () => {
     <>
       <PageHeader
         title="Journal"
-        description="Every action in the company, newest first"
         actions={
           <Button
             variant="secondary"
