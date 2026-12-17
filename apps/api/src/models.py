@@ -3,6 +3,7 @@ from src.config.database import Base
 from src.features.auth.models import CompanyMember, LoginThrottle, RefreshSession, User
 from src.features.invites.models import Invite
 from src.features.journal.models import JournalEntry
+from src.features.payouts.models import Payout
 from src.features.payroll.models import SalarySetting
 from src.features.setup.models import SetupCode
 from src.features.team.models import Company, Employee, EmployeeAddress
@@ -17,6 +18,7 @@ __all__ = [
     "Invite",
     "JournalEntry",
     "LoginThrottle",
+    "Payout",
     "RefreshSession",
     "SalarySetting",
     "SetupCode",

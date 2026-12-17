@@ -1,0 +1,5 @@
+info:
+  name: Payouts
+  type: folder
+  seq: 12
+docs: "Accountant only. Payouts are created by the payroll, so on a fresh installation the list is empty."

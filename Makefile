@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 .DEFAULT_GOAL := help
 API := apps/api
+WALLET := apps/wallet
 
 include .env
 
@@ -22,7 +23,7 @@ API_ENV = DATABASE_URL="$(DB_URL)"
 NEXT_MIGRATION = $(shell printf '%04d' $$(ls $(API)/migrations/versions/*.py | wc -l))
 
 .PHONY: help env up down logs db api-dev migrate migration test bruno lint fmt \
-	setup-code reset-accountant-password
+	setup-code reset-accountant-password wallet-dev wallet-build wallet-test wallet-lint test-testnet
 
 help: ## Show available commands
 	@grep -hE '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | expand -t 28
@@ -72,3 +73,19 @@ lint: ## Check code style
 
 fmt: ## Format code and fix simple issues
 	@cd $(API) && uv run ruff check --fix . && uv run ruff format .
+
+wallet-dev: env ## Run the real wallet on testnet locally, data is kept in apps/wallet/data
+	@set -a && . ./.env && set +a && cd $(WALLET) && cargo run --release
+
+wallet-build: ## Build the wallet
+	@cd $(WALLET) && cargo build --release --locked
+
+wallet-test: ## Run wallet unit tests
+	@cd $(WALLET) && cargo test --locked
+
+wallet-lint: ## Check wallet code style
+	@cd $(WALLET) && cargo fmt --check && cargo clippy --all-targets --locked -- -D warnings
+
+test-testnet: ## Pay on testnet through the running wallet: make test-testnet account=<uuid>
+	@set -a && . ./.env && set +a && cd $(API) && TESTNET_ACCOUNT_ID="$(account)" \
+		uv run pytest --noconftest tests/wallet/testnet_check.py -v

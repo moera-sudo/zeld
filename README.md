@@ -64,7 +64,18 @@ Lost the code? Run `make setup-code`, or `make setup-code DB=docker` when the da
 - Both options use port 8000, so run one at a time or change `API_PORT` in `.env`.
 - The local and the Docker database are separate, each one needs its own setup.
 - All settings are described in `.env.example`.
-- The wallet is simulated for now (`WALLET_BACKEND=mock`), no real transactions are sent.
+- By default the wallet is simulated (`WALLET_BACKEND=mock`), no real transactions are sent.
+
+### Real wallet on testnet
+
+1. In `.env` set `WALLET_BACKEND=http` and `COMPOSE_PROFILES=wallet`.
+2. Run `make up`. The first build of the wallet takes several minutes. Without Docker run `make wallet-dev` in one
+   terminal and `make api-dev` in another, this needs Rust, `cmake` and `clang`.
+3. Use an installation without a company: a wallet created by the mock does not exist in the real one.
+4. Top up the address from `GET /api/account/address` with test coins, e.g. from https://fauzec.com.
+
+After every restart the wallet is locked until the accountant enters the wallet password. The volume `wallet-data`
+(locally `apps/wallet/data`) holds the encrypted seed and the record of payments. Never delete it while it has money.
 
 ## 6. Testing
 
@@ -72,6 +83,9 @@ Lost the code? Run `make setup-code`, or `make setup-code DB=docker` when the da
 make test              # your own PostgreSQL
 make test DB=docker    # PostgreSQL in Docker
 make lint              # code style
+make wallet-test       # wallet, unit tests
+make wallet-lint       # wallet, code style
+make test-testnet account=<uuid>   # real payments through the running, unlocked and funded wallet
 ```
 
 Tests use a separate `zeld_test` database, which is created automatically. All tests must pass.

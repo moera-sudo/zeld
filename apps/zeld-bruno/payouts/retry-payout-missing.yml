@@ -1,0 +1,18 @@
+info:
+  name: "Retry payout: missing"
+  type: http
+  seq: 4
+http:
+  method: POST
+  url: "{{baseUrl}}/api/payouts/00000000-0000-4000-8000-000000000000/retry"
+  auth:
+    type: bearer
+    token: "{{accountantToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "404"
+    - expression: res.body.code
+      operator: eq
+      value: payout_not_found

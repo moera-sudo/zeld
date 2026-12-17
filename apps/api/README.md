@@ -57,6 +57,33 @@ Pay only `active` employees and only to `team_service.get_verified_address(db, e
 
 With the mock wallet `GET /api/dev/wallet/sent` shows the test transfer with the code.
 
+## Paying
+
+Never call `wallet.send` from a feature, use `src/features/payouts/service.py`. One pay period (or bonus) gives one
+payout per employee, however many times the functions are called.
+
+```python
+await payouts_service.reconcile(
+    db, wallet, company_id
+)  # first find out what happened to the old ones
+payout = await payouts_service.prepare(db, company_id, data)  # PayoutData, the caller commits
+await db.commit()
+payout = await payouts_service.execute(db, wallet, company_id, payout.id)
+```
+
+| Status | What the queue does |
+|---|---|
+| `sent`, `confirmed` | Goes to the next employee |
+| `pending` with `insufficient_funds`, `funds_pending` | Stops, lower priorities wait |
+| `pending` with `wallet_locked`, `wallet_syncing`, `wallet_unavailable` | Stops until the next run |
+| `pending` with `transaction_expired` | Calls `execute` again |
+| `unknown`, `sending` | Skips the employee, the amount is in `get_reserved_amount` |
+| `failed` | Skips the employee, the accountant has to look |
+
+`execute` raises `EmployeeNotPayableError` for an employee who is paused or has no confirmed address, and
+`PayoutAddressChangedError` when the first attempt was made with another address: skip the employee in both cases.
+`prepare` raises `PayoutFrozenError` when the data has changed after a possible sending: keep the old data.
+
 ## Rules for features
 
 - Services commit explicitly, `journal_service.add_entry` adds an entry to the same transaction.

@@ -30,9 +30,7 @@ def _validate_dates(date_from: date | None, date_to: date | None) -> None:
     response_model=JournalPage,
     summary="List company journal entries",
     description="Accountant only. Filters by date and employee; newest entries come first.",
-    responses=error_responses(
-        *access_errors, EmployeeNotFoundError, InvalidJournalFilterError
-    ),
+    responses=error_responses(*access_errors, EmployeeNotFoundError, InvalidJournalFilterError),
 )
 async def list_journal(
     date_from: date | None = Query(default=None),

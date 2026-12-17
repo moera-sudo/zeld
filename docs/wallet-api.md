@@ -2,7 +2,8 @@
 
 The API talks to the wallet only through `WalletClient` (`apps/api/src/wallet/client.py`).
 `WALLET_BACKEND=mock` simulates the chain in memory, `http` calls the `zeld-wallet` service.
-The same test suite, `apps/api/tests/wallet/test_contract.py`, runs against both.
+`apps/api/tests/wallet/test_contract.py` checks the mock directly and through HTTP. `make test-testnet` checks the
+real service, where blocks and deposits cannot be simulated.
 
 A wallet whose seed phrase is not confirmed has no address and can be replaced by another `POST /v1/wallet` or
 `/v1/wallet/import`. After the confirmation both return `wallet_already_exists`.
@@ -60,6 +61,35 @@ Errors are `{"code": "...", "message": "..."}`; codes are listed in `apps/api/sr
 | `POST /v1/addresses/validate` | `address` | `valid`, `network`, `has_orchard` |
 
 `apps/api/tests/wallet/fake_server.py` is a runnable reference of this table.
+
+## Inside zeld-wallet
+
+Source: `apps/wallet`, one module for each job.
+
+| Module | Job |
+|---|---|
+| `api.rs` | HTTP endpoints and the token check |
+| `setup.rs` | Creation, seed confirmation and import |
+| `wallet.rs` | State of the service: unlocking, status and reading |
+| `keystore.rs` | Seed phrase encrypted with the wallet password (age, scrypt) |
+| `address.rs` | Checks of recipient addresses |
+| `payment.rs` | The order of steps that protects from double sending |
+| `recovery.rs` | What happens to payments after a crash, repeated delivery |
+| `proposal.rs` | Choice of notes and the fee |
+| `transaction.rs` | Signs and stores transactions with the Zcash library |
+| `store.rs` | Record of payments and their attempts, `zeld.sqlite` |
+| `chain_db.rs` | Database of the Zcash library, `wallet.sqlite` |
+| `sync.rs`, `block_cache.rs` | Background synchronization |
+| `network.rs` | lightwalletd requests, refuses any network except testnet |
+
+`payment.rs` and `recovery.rs` do not depend on the Zcash library or the network. They use the `Ledger` and `Network`
+traits, so `payment_tests.rs` checks crashes, expiry and repeats with simulated ones.
+
+How a payment survives a crash: the record is saved before the transaction is created. After a restart the service
+looks for a created transaction without a record. If there is one, it belongs to the interrupted payment and is
+delivered. If there is none, the key becomes free and the payment can be repeated.
+
+`wallet.sqlite` is not encrypted. Whoever reads it sees the payment history, but cannot spend money.
 
 ## Mock wallet
 

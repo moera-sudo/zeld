@@ -92,7 +92,7 @@ async def test_csv_stream_escapes_formula_cells(
         "entity_id",
         "details",
     ]
-    assert rows[1][3] == "'=HYPERLINK(\"x\")"
+    assert rows[1][3] == '\'=HYPERLINK("x")'
     assert rows[1][6] == "{}"
 
 

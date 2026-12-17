@@ -26,6 +26,7 @@ services:
       # Inside Docker the database is reached by the service name
       DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-123}@db:5432/zeld
       WALLET_MOCK_STATE_FILE: /data/mock-wallet.json
+      WALLET_URL: http://wallet:8080
     volumes:
       - api-data:/data
     ports:
@@ -43,6 +44,27 @@ services:
       timeout: 3s
       retries: 20
 
+  # Started only with COMPOSE_PROFILES=wallet, the mock does not need it.
+  # **Important: no ports here, only the API may reach the wallet
+  wallet:
+    build: apps/wallet
+    profiles: [wallet]
+    environment:
+      WALLET_TOKEN: ${WALLET_TOKEN:-}
+      LIGHTWALLETD_URL: ${LIGHTWALLETD_URL:-}
+      WALLET_TRUSTED_CONFIRMATIONS: ${WALLET_TRUSTED_CONFIRMATIONS:-}
+      WALLET_UNTRUSTED_CONFIRMATIONS: ${WALLET_UNTRUSTED_CONFIRMATIONS:-}
+      WALLET_TARGET_NOTES: ${WALLET_TARGET_NOTES:-}
+      WALLET_MIN_NOTE_ZAT: ${WALLET_MIN_NOTE_ZAT:-}
+      WALLET_SYNC_SECONDS: ${WALLET_SYNC_SECONDS:-}
+    volumes:
+      - wallet-data:/data
+    # A payment that is being created is finished before the service stops
+    stop_grace_period: 60s
+    restart: unless-stopped
+
 volumes:
   api-data:
   db-data:
+  # !Critically dangerous: the encrypted seed and the record of payments, never delete it
+  wallet-data:

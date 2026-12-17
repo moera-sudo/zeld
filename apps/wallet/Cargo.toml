@@ -1,0 +1,62 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+[package]
+name = "zeld-wallet"
+version = "0.1.0"
+edition = "2024"
+license = "AGPL-3.0-or-later"
+publish = false
+
+[dependencies]
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "query", "tokio"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal", "sync", "time"] }
+tonic = { version = "0.14", features = ["tls-ring", "tls-webpki-roots"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+# Seed phrase and secrets
+age = "0.12"
+bip0039 = { version = "0.14", features = ["std"] }
+rand = { version = "0.10", default-features = false, features = ["sys_rng"] }
+secrecy = { version = "0.8", features = ["serde"] }
+zeroize = "1"
+
+# The versions of rusqlite and uuid must match zcash_client_sqlite
+rusqlite = "0.37"
+uuid = { version = "1", features = ["serde", "v4"] }
+
+# Zcash, the exact revision is set below
+zcash_address = "=0.15.0-pre.0"
+zcash_client_backend = { version = "0.25", features = ["lightwalletd-tonic-tls-webpki-roots", "orchard", "sync"] }
+zcash_client_sqlite = { version = "0.23", features = ["orchard"] }
+zcash_keys = { version = "=0.18.0-pre.0", features = ["orchard", "sapling"] }
+zcash_primitives = "=0.32.0-pre.0"
+zcash_proofs = { version = "=0.32.0-pre.0", features = ["bundled-prover"] }
+zcash_protocol = "=0.12.0-pre.1"
+zip321 = "0.10"
+
+[profile.release]
+strip = true
+
+# Proofs and scanning are too slow without optimization, even in tests
+[profile.dev.package."*"]
+opt-level = 3
+
+# NU8 is active on testnet, but the crates with its support are not published yet.
+# This is the revision tested by zcash-devtool
+[patch.crates-io]
+equihash = { git = "https://github.com/zcash/librustzcash.git", rev = "5cb957bc6fef32b598d94a0736d990c6788935c6" }
+pczt = { git = "https://github.com/zcash/librustzcash.git", rev = "5cb957bc6fef32b598d94a0736d990c6788935c6" }
+zcash_address = { git = "https://github.com/zcash/librustzcash.git", rev = "5cb957bc6fef32b598d94a0736d990c6788935c6" }
+zcash_client_backend = { git = "https://github.com/zcash/librustzcash.git", rev = "5cb957bc6fef32b598d94a0736d990c6788935c6" }
+zcash_client_sqlite = { git = "https://github.com/zcash/librustzcash.git", rev = "5cb957bc6fef32b598d94a0736d990c6788935c6" }
+zcash_encoding = { git = "https://github.com/zcash/librustzcash.git", rev = "5cb957bc6fef32b598d94a0736d990c6788935c6" }
+zcash_keys = { git = "https://github.com/zcash/librustzcash.git", rev = "5cb957bc6fef32b598d94a0736d990c6788935c6" }
+zcash_pool_migration = { git = "https://github.com/zcash/librustzcash.git", rev = "5cb957bc6fef32b598d94a0736d990c6788935c6" }
+zcash_primitives = { git = "https://github.com/zcash/librustzcash.git", rev = "5cb957bc6fef32b598d94a0736d990c6788935c6" }
+zcash_proofs = { git = "https://github.com/zcash/librustzcash.git", rev = "5cb957bc6fef32b598d94a0736d990c6788935c6" }
+zcash_protocol = { git = "https://github.com/zcash/librustzcash.git", rev = "5cb957bc6fef32b598d94a0736d990c6788935c6" }
+zcash_transparent = { git = "https://github.com/zcash/librustzcash.git", rev = "5cb957bc6fef32b598d94a0736d990c6788935c6" }
+zip321 = { git = "https://github.com/zcash/librustzcash.git", rev = "5cb957bc6fef32b598d94a0736d990c6788935c6" }
