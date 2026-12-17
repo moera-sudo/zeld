@@ -7,8 +7,8 @@ const delay = (ms = 350) => new Promise((r) => setTimeout(r, ms));
 let mockPeriods: PayrollPeriod[] = [
   {
     id: 'per-2026-12',
-    title: 'Декабрь 2026 (1–31 дек)',
-    preparedBy: 'Айгуль Серикова (Бухгалтер)',
+    title: 'December 2026 (Dec 1–31)',
+    preparedBy: 'Aigul Serikova (Accountant)',
     submittedAt: '2026-12-16T15:10:00Z',
     status: 'pending_approval',
     policy: 'full-by-priority',
@@ -18,10 +18,10 @@ let mockPeriods: PayrollPeriod[] = [
     lines: [
       {
         id: 'l-1',
-        employeeNick: 'Айгерим',
+        employeeNick: 'Aigerim',
         znsName: 'aigerim.zec',
         priority: 1,
-        payoutWindow: '25 дек, 10:00',
+        payoutWindow: 'Dec 25, 10:00',
         fiatSalary: 15000,
         fiatCurrency: 'USD',
         amount: 5_000_000_000n, // 50.00 TAZ
@@ -29,10 +29,10 @@ let mockPeriods: PayrollPeriod[] = [
       },
       {
         id: 'l-2',
-        employeeNick: 'Тимур',
+        employeeNick: 'Timur',
         znsName: 'timur.zec',
         priority: 2,
-        payoutWindow: '25 дек, 10:00',
+        payoutWindow: 'Dec 25, 10:00',
         fiatSalary: 7500,
         fiatCurrency: 'USD',
         amount: 2_500_000_000n, // 25.00 TAZ
@@ -40,10 +40,10 @@ let mockPeriods: PayrollPeriod[] = [
       },
       {
         id: 'l-3',
-        employeeNick: 'Данияр',
+        employeeNick: 'Daniyar',
         znsName: 'daniyar.zec',
         priority: 3,
-        payoutWindow: '25 дек, 10:00',
+        payoutWindow: 'Dec 25, 10:00',
         fiatSalary: 7500,
         fiatCurrency: 'USD',
         amount: 2_500_000_000n, // 25.00 TAZ
@@ -61,7 +61,7 @@ export const payrollApprovalMock = (): PayrollApprovalGateway => ({
   approvePeriod: async (periodId, password) => {
     await delay(450);
     if (password !== 'AdminPassword123!') {
-      throw new DomainError('INVALID_PASSWORD', 'Неверный пароль — ключ трат не разблокирован');
+      throw new DomainError('INVALID_PASSWORD', 'Incorrect password — spending key not unlocked');
     }
     mockPeriods = mockPeriods.map((p) =>
       p.id === periodId ? { ...p, status: 'approved', adminComment: undefined } : p,

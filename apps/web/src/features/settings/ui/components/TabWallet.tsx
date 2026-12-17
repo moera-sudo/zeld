@@ -47,17 +47,17 @@ export const TabWallet: React.FC<{ settings: AdminSettings }> = ({ settings }) =
     setFormErr(null);
     if (mode === 'create') {
       if (words.length !== 24) {
-        setFormErr('Сначала сгенерируйте новую seed-фразу');
+        setFormErr('Generate a new seed phrase first');
         return;
       }
       if (!verifySeedCheckWords(words, { w3, w11, w19 })) {
-        setFormErr('Контрольные слова №3, №11 или №19 не совпадают');
+        setFormErr('Check words #3, #11 or #19 do not match');
         return;
       }
     } else {
       const check = validateImportSecret(importSecret);
       if (!check.valid) {
-        setFormErr(check.reason ?? 'Неверный ключ');
+        setFormErr(check.reason ?? 'Invalid key');
         return;
       }
     }
@@ -77,7 +77,7 @@ export const TabWallet: React.FC<{ settings: AdminSettings }> = ({ settings }) =
     setW3('');
     setW11('');
     setW19('');
-    setSuccessMsg('Кошелёк компании обновлён и зашифрован вашим паролем.');
+    setSuccessMsg('Company wallet updated and encrypted with your password.');
   };
 
   return (
@@ -85,9 +85,9 @@ export const TabWallet: React.FC<{ settings: AdminSettings }> = ({ settings }) =
       <Card className="space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h3 className="text-base font-semibold text-white">Текущий shielded-кошелёк</h3>
+            <h3 className="text-base font-semibold text-white">Current shielded wallet</h3>
             <p className="text-xs text-gray-400">
-              Seed-фраза после создания не хранится в открытом виде и больше не показывается.
+              After creation the seed phrase is never stored in plaintext and is not shown again.
             </p>
           </div>
           <TazAmount
@@ -99,7 +99,7 @@ export const TabWallet: React.FC<{ settings: AdminSettings }> = ({ settings }) =
 
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#1f2d45] bg-[#0b111c] p-4">
           <div>
-            <div className="mb-1 text-xs text-gray-400">Unified-адрес для пополнений</div>
+            <div className="mb-1 text-xs text-gray-400">Unified address for top-ups</div>
             <AddressChip address={settings.walletAddress} znsName={settings.znsName} />
           </div>
           <Button
@@ -110,7 +110,7 @@ export const TabWallet: React.FC<{ settings: AdminSettings }> = ({ settings }) =
               setSuccessMsg(null);
             }}
           >
-            {showReplace ? 'Скрыть замену кошелька' : 'Создать или импортировать новый'}
+            {showReplace ? 'Hide wallet replacement' : 'Create or import a new one'}
           </Button>
         </div>
 
@@ -119,9 +119,9 @@ export const TabWallet: React.FC<{ settings: AdminSettings }> = ({ settings }) =
 
       {showReplace && (
         <Card className="space-y-4 border-amber-500/30">
-          <Banner tone="warning" title="Замена кошелька компании">
-            Убедитесь, что сделали резервную копию текущего кошелька или вывели с него средства
-            до замены ключа.
+          <Banner tone="warning" title="Replacing the company wallet">
+            Make sure you have backed up the current wallet or withdrawn its funds
+            before replacing the key.
           </Banner>
 
           <div className="grid grid-cols-2 gap-2 rounded-xl border border-[#1f2d45] bg-[#0b111c] p-1">
@@ -132,7 +132,7 @@ export const TabWallet: React.FC<{ settings: AdminSettings }> = ({ settings }) =
                 mode === 'create' ? 'bg-[#182235] text-white' : 'text-gray-400'
               }`}
             >
-              <PlusCircle className="h-4 w-4 text-emerald-400" /> Создать (24 слова)
+              <PlusCircle className="h-4 w-4 text-emerald-400" /> Create (24 words)
             </button>
             <button
               type="button"
@@ -141,7 +141,7 @@ export const TabWallet: React.FC<{ settings: AdminSettings }> = ({ settings }) =
                 mode === 'import' ? 'bg-[#182235] text-white' : 'text-gray-400'
               }`}
             >
-              <KeyRound className="h-4 w-4 text-blue-400" /> Импортировать
+              <KeyRound className="h-4 w-4 text-blue-400" /> Import
             </button>
           </div>
 
@@ -149,7 +149,7 @@ export const TabWallet: React.FC<{ settings: AdminSettings }> = ({ settings }) =
             <div className="space-y-4">
               {words.length === 0 ? (
                 <Button type="button" loading={generating} onClick={handleGenerate}>
-                  Сгенерировать 24 слова
+                  Generate 24 words
                 </Button>
               ) : (
                 <>
@@ -161,7 +161,7 @@ export const TabWallet: React.FC<{ settings: AdminSettings }> = ({ settings }) =
                       onClick={() => setReveal((v) => !v)}
                     >
                       {reveal ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                      {reveal ? 'Скрыть' : 'Показать'}
+                      {reveal ? 'Hide' : 'Show'}
                     </Button>
                     <Button
                       type="button"
@@ -169,7 +169,7 @@ export const TabWallet: React.FC<{ settings: AdminSettings }> = ({ settings }) =
                       className="text-xs"
                       onClick={() => navigator.clipboard.writeText(words.join(' '))}
                     >
-                      <Copy className="h-3.5 w-3.5" /> Копировать
+                      <Copy className="h-3.5 w-3.5" /> Copy
                     </Button>
                   </div>
 
@@ -184,17 +184,17 @@ export const TabWallet: React.FC<{ settings: AdminSettings }> = ({ settings }) =
 
                   <div className="grid gap-3 sm:grid-cols-3">
                     <Input
-                      label={`Слово №${SEED_CHECK_INDICES[0]}`}
+                      label={`Word #${SEED_CHECK_INDICES[0]}`}
                       value={w3}
                       onChange={(e) => setW3(e.target.value)}
                     />
                     <Input
-                      label={`Слово №${SEED_CHECK_INDICES[1]}`}
+                      label={`Word #${SEED_CHECK_INDICES[1]}`}
                       value={w11}
                       onChange={(e) => setW11(e.target.value)}
                     />
                     <Input
-                      label={`Слово №${SEED_CHECK_INDICES[2]}`}
+                      label={`Word #${SEED_CHECK_INDICES[2]}`}
                       value={w19}
                       onChange={(e) => setW19(e.target.value)}
                     />
@@ -207,7 +207,7 @@ export const TabWallet: React.FC<{ settings: AdminSettings }> = ({ settings }) =
               rows={4}
               value={importSecret}
               onChange={(e) => setImportSecret(e.target.value)}
-              placeholder="Вставьте 24 слова seed-фразы или spending key..."
+              placeholder="Paste a 24-word seed phrase or spending key..."
               className="w-full rounded-xl border border-[#25354f] bg-[#0b111c] p-3 font-mono text-sm text-white focus:border-emerald-500/70 focus:outline-none"
             />
           )}
@@ -217,7 +217,7 @@ export const TabWallet: React.FC<{ settings: AdminSettings }> = ({ settings }) =
           <div className="flex justify-end">
             <Button type="button" variant="danger" onClick={handlePrepareRotate}>
               <ShieldAlert className="h-4 w-4" />
-              Применить новый кошелёк
+              Apply new wallet
             </Button>
           </div>
         </Card>
@@ -226,9 +226,9 @@ export const TabWallet: React.FC<{ settings: AdminSettings }> = ({ settings }) =
       <PasswordPromptModal
         open={promptOpen}
         onClose={() => setPromptOpen(false)}
-        title="Подтверждение замены кошелька"
-        actionSummary={`Заменить текущий кошелёк компании (${settings.znsName ?? settings.walletAddress.slice(0, 12)}) на новый ключ.`}
-        confirmLabel="Зашифровать и сохранить"
+        title="Confirm wallet replacement"
+        actionSummary={`Replace the current company wallet (${settings.znsName ?? settings.walletAddress.slice(0, 12)}) with a new key.`}
+        confirmLabel="Encrypt and save"
         onConfirm={handleConfirmRotate}
       />
     </div>

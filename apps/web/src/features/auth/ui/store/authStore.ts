@@ -4,7 +4,7 @@ import { AuthUser } from '../../../../shared/domain/types';
 interface AuthState {
   user: AuthUser | null;
   accessToken: string | null;
-  // Пароль и seed не кладём в localStorage — только в оперативной памяти
+  // **Important: never put the password or seed in localStorage — memory only
   setSession: (user: AuthUser, token: string) => void;
   clearSession: () => void;
 }

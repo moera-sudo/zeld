@@ -8,7 +8,7 @@ import {
 } from '../domain/setupTypes';
 
 export const setupApi = (http: HttpClient): SetupGateway => ({
-  // TODO: сверить эндпоинты с бэкендом
+  // TODO: confirm endpoints with the backend
   checkLightwalletd: (url: string) =>
     http.post<LightwalletdCheckResult>('/setup/check-lightwalletd', { url }),
 

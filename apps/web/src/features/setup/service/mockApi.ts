@@ -26,7 +26,7 @@ export const setupMock = (): SetupGateway => ({
         latencyMs: 0,
         chain: 'test',
         blockHeight: 0,
-        error: 'Таймаут соединения с gRPC сервером lightwalletd',
+        error: 'Connection to the lightwalletd gRPC server timed out',
       };
     }
     return {
@@ -49,7 +49,7 @@ export const setupMock = (): SetupGateway => ({
 
   completeSetup: async (draft: SetupDraft): Promise<CompleteSetupResult> => {
     await delay(600);
-    if (!draft.adminLogin) throw new DomainError('INVALID_DATA', 'Не указан логин');
+    if (!draft.adminLogin) throw new DomainError('INVALID_DATA', 'Login is missing');
     setMockSystemInitialized(true);
     return {
       companyName: draft.companyName,
@@ -62,7 +62,7 @@ export const setupMock = (): SetupGateway => ({
 
   downloadBackup: async (password: string): Promise<Blob> => {
     await delay(300);
-    if (!password) throw new DomainError('PASSWORD_REQUIRED', 'Нужен пароль для бэкапа');
+    if (!password) throw new DomainError('PASSWORD_REQUIRED', 'A backup password is required');
     const mockPayload = {
       format: 'zeldbackup-v1',
       network: 'testnet',

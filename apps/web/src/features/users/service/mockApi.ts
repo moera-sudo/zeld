@@ -6,7 +6,7 @@ const delay = (ms = 300) => new Promise((r) => setTimeout(r, ms));
 let mockUsers: AccountantUser[] = [
   {
     id: 'acc-1',
-    name: 'Айгуль Серикова',
+    name: 'Aigul Serikova',
     login: 'accountant',
     role: 'accountant',
     status: 'active',
@@ -14,7 +14,7 @@ let mockUsers: AccountantUser[] = [
   },
   {
     id: 'acc-2',
-    name: 'Дамир Касымов',
+    name: 'Damir Kassymov',
     role: 'accountant',
     status: 'invited',
     createdAt: '2026-12-15T14:20:00Z',
@@ -59,7 +59,7 @@ export const usersMock = (): UsersGateway => ({
     mockUsers = mockUsers.map((u) =>
       u.id === userId ? { ...u, status: 'invited' } : u,
     );
-    return makeInvite(userId, target?.name ?? 'Бухгалтер');
+    return makeInvite(userId, target?.name ?? 'Accountant');
   },
 
   setDisabled: async (userId, disabled) => {

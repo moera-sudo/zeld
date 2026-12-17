@@ -20,72 +20,72 @@ export const StepCurrencySchedule: React.FC<{
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-lg font-semibold text-white">4. Валюта, курс и расписание</h2>
+        <h2 className="text-lg font-semibold text-white">4. Currency, rate and schedule</h2>
         <p className="text-sm text-gray-400">
-          Правила расчёта окладов и автоматического окна выплат.
+          Rules for salary calculation and the automatic payout window.
         </p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <label className="block text-sm font-medium text-gray-200">Валюта окладов</label>
+          <label className="block text-sm font-medium text-gray-200">Salary currency</label>
           <select
             value={salaryCurrency}
             onChange={(e) => setSalaryCurrency(e.target.value as CurrencyCode)}
             className={selectCls}
           >
-            <option value="USD">USD (доллар США)</option>
-            <option value="KZT">KZT (казахстанский тенге)</option>
-            <option value="ZEC">ZEC / TAZ (в монете напрямую)</option>
+            <option value="USD">USD (US dollar)</option>
+            <option value="KZT">KZT (Kazakhstani tenge)</option>
+            <option value="ZEC">ZEC / TAZ (directly in coin)</option>
           </select>
         </div>
 
         <div className="space-y-1.5">
-          <label className="block text-sm font-medium text-gray-200">Источник курса</label>
+          <label className="block text-sm font-medium text-gray-200">Rate source</label>
           <select
             value={rateSource}
             onChange={(e) => setRateSource(e.target.value as RateSource)}
             className={selectCls}
           >
-            <option value="coingecko">CoinGecko (авто-котировка)</option>
-            <option value="manual">Вручную при одобрении ведомости</option>
+            <option value="coingecko">CoinGecko (auto quote)</option>
+            <option value="manual">Manual, on payroll approval</option>
           </select>
         </div>
 
         <div className="space-y-1.5">
-          <label className="block text-sm font-medium text-gray-200">Часовой пояс компании</label>
+          <label className="block text-sm font-medium text-gray-200">Company time zone</label>
           <select
             value={timezone}
             onChange={(e) => setTimezone(e.target.value)}
             className={selectCls}
           >
-            <option value="Asia/Almaty">UTC+5 (Астана / Алматы)</option>
+            <option value="Asia/Almaty">UTC+5 (Astana / Almaty)</option>
             <option value="UTC">UTC+0</option>
             <option value="Europe/Moscow">UTC+3</option>
           </select>
         </div>
 
         <div className="space-y-1.5">
-          <label className="block text-sm font-medium text-gray-200">День выплаты</label>
+          <label className="block text-sm font-medium text-gray-200">Payday</label>
           <select
             value={paydayRule}
             onChange={(e) => setPaydayRule(e.target.value as SetupDraft['paydayRule'])}
             className={selectCls}
           >
-            <option value="day_25_10_00">25 число месяца, 10:00</option>
-            <option value="last_business_day">Последний рабочий день, 10:00</option>
+            <option value="day_25_10_00">25th of the month, 10:00</option>
+            <option value="last_business_day">Last business day, 10:00</option>
           </select>
         </div>
       </div>
 
       <Banner tone="info">
-        Фиатный курс фиксируется в момент отправки выплаты и навсегда записывается в расчётный лист
-        и метаданные ведомости.
+        The fiat rate is locked when a payout is sent and permanently recorded in the payslip
+        and payroll metadata.
       </Banner>
 
       <div className="flex justify-between pt-2">
         <Button type="button" variant="ghost" onClick={onBack} disabled={saving}>
-          Назад
+          Back
         </Button>
         <Button
           type="button"
@@ -99,7 +99,7 @@ export const StepCurrencySchedule: React.FC<{
             })
           }
         >
-          Создать систему и перейти к бэкапу
+          Create system and continue to backup
         </Button>
       </div>
     </div>

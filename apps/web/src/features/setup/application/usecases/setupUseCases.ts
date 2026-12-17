@@ -6,20 +6,20 @@ import { SetupGateway } from '../ports';
 export const makeCheckLightwalletd = (gw: SetupGateway) => async (url: string) => {
   const clean = url.trim();
   if (!clean.startsWith('https://') && !clean.startsWith('http://')) {
-    throw new DomainError('INVALID_URL', 'Адрес должен начинаться с https:// или http://');
+    throw new DomainError('INVALID_URL', 'The address must start with https:// or http://');
   }
   return gw.checkLightwalletd(clean);
 };
 
 export const makeCompleteSetup = (gw: SetupGateway) => async (draft: SetupDraft) => {
   if (draft.network === 'mainnet') {
-    throw new DomainError('MAINNET_BLOCKED', 'Mainnet заблокирован до прохождения аудита');
+    throw new DomainError('MAINNET_BLOCKED', 'Mainnet is locked until the audit is passed');
   }
   if (!draft.lightwalletdVerified) {
-    throw new DomainError('NODE_NOT_VERIFIED', 'Сначала проверьте подключение к lightwalletd');
+    throw new DomainError('NODE_NOT_VERIFIED', 'Test the lightwalletd connection first');
   }
   if (draft.walletMode === 'create' && !draft.walletVerifiedWords) {
-    throw new DomainError('SEED_NOT_VERIFIED', 'Подтвердите контрольные слова №3, №11, №19');
+    throw new DomainError('SEED_NOT_VERIFIED', 'Confirm check words #3, #11, #19');
   }
   return gw.completeSetup(draft);
 };

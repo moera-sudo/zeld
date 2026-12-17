@@ -29,7 +29,7 @@ export function createHttpClient(getToken: () => string | null): HttpClient {
       }
       throw new DomainError(
         errBody.code ?? `HTTP_${res.status}`,
-        errBody.detail ?? `Ошибка запроса (${res.status})`,
+        errBody.detail ?? `Request failed (${res.status})`,
       );
     }
 
@@ -53,7 +53,7 @@ export function createHttpClient(getToken: () => string | null): HttpClient {
         },
         body: body !== undefined ? JSON.stringify(body) : undefined,
       });
-      if (!res.ok) throw new DomainError(`HTTP_${res.status}`, 'Ошибка загрузки файла');
+      if (!res.ok) throw new DomainError(`HTTP_${res.status}`, 'File download failed');
       return res.blob();
     },
   };

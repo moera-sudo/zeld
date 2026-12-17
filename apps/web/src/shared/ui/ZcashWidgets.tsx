@@ -35,7 +35,7 @@ export const AddressChip: React.FC<{
     <button
       type="button"
       onClick={copy}
-      title={`Скопировать: ${address}`}
+      title={`Copy: ${address}`}
       className="inline-flex items-center gap-1.5 rounded-lg border border-[#25354f] bg-[#0b111c] px-2.5 py-1 text-xs text-gray-200 transition hover:border-emerald-500/40"
     >
       {znsName ? (
@@ -89,7 +89,7 @@ export const CountdownTimer: React.FC<{
       }`}
     >
       <Clock className="h-3.5 w-3.5" />
-      {secLeft === 0 ? 'Истекла' : `${mins}:${secs}`}
+      {secLeft === 0 ? 'Expired' : `${mins}:${secs}`}
     </span>
   );
 };

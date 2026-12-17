@@ -2,7 +2,7 @@ import { AuthUser, DomainError } from '../../../shared/domain/types';
 import { AuthGateway, SystemBootStatus } from '../application/ports';
 import { LoginCredentials, LoginResult } from '../domain/authRules';
 
-// Временное состояние мока (синхронизируется с setupMock через sessionStorage только для демо)
+// Temporary mock state (synced with setupMock via sessionStorage, demo only)
 const INIT_KEY = 'zeld_mock_initialized';
 
 export const setMockSystemInitialized = (val: boolean) => {
@@ -19,7 +19,7 @@ const MOCK_USERS: Record<string, { password: string; user: AuthUser }> = {
     user: {
       id: 'u-admin',
       login: 'admin',
-      name: 'Алихан (Админ)',
+      name: 'Alikhan (Admin)',
       role: 'admin',
       companyName: 'Acme Crypto KZ',
     },
@@ -29,7 +29,7 @@ const MOCK_USERS: Record<string, { password: string; user: AuthUser }> = {
     user: {
       id: 'u-acc',
       login: 'accountant',
-      name: 'Айгуль (Бухгалтер)',
+      name: 'Aigul (Accountant)',
       role: 'accountant',
       companyName: 'Acme Crypto KZ',
     },
@@ -39,7 +39,7 @@ const MOCK_USERS: Record<string, { password: string; user: AuthUser }> = {
     user: {
       id: 'u-emp',
       login: 'employee',
-      name: 'Тимур (Сотрудник)',
+      name: 'Timur (Employee)',
       role: 'employee',
       companyName: 'Acme Crypto KZ',
     },
@@ -64,7 +64,7 @@ export const authMock = (): AuthGateway => ({
       const sec = Math.ceil((lockedUntil - Date.now()) / 1000);
       throw new DomainError(
         'ACCOUNT_LOCKED',
-        `Слишком много неудачных попыток. Повторите через ${sec} сек.`,
+        `Too many failed attempts. Try again in ${sec} s.`,
       );
     }
 
@@ -76,12 +76,12 @@ export const authMock = (): AuthGateway => ({
         failedAttempts = 0;
         throw new DomainError(
           'ACCOUNT_LOCKED',
-          'Вход временно заблокирован на 30 секунд после серии неверных попыток.',
+          'Sign-in is locked for 30 seconds after several failed attempts.',
         );
       }
       throw new DomainError(
         'INVALID_CREDENTIALS',
-        `Неверный логин или пароль (осталось попыток: ${4 - failedAttempts})`,
+        `Incorrect login or password (attempts left: ${4 - failedAttempts})`,
       );
     }
 
@@ -99,7 +99,7 @@ export const authMock = (): AuthGateway => ({
   },
 
   getMe: async () => {
-    if (!currentMockUser) throw new DomainError('UNAUTHORIZED', 'Требуется вход');
+    if (!currentMockUser) throw new DomainError('UNAUTHORIZED', 'Sign-in required');
     return currentMockUser;
   },
 });

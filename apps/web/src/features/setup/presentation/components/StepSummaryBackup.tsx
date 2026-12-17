@@ -32,18 +32,18 @@ export const StepSummaryBackup: React.FC<{
   };
 
   const checklist = [
-    `Компания «${result.companyName}» и администратор ${draft.adminLogin} созданы`,
-    `Сеть ${draft.network.toUpperCase()} и lightwalletd подключены`,
-    'Shielded-кошелёк инициализирован и зашифрован вашим паролем',
-    `Оклады в ${draft.salaryCurrency}, источник курса: ${draft.rateSource}`,
+    `Company “${result.companyName}” and administrator ${draft.adminLogin} created`,
+    `${draft.network.toUpperCase()} network and lightwalletd connected`,
+    'Shielded wallet initialized and encrypted with your password',
+    `Salaries in ${draft.salaryCurrency}, rate source: ${draft.rateSource}`,
   ];
 
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-lg font-semibold text-white">5. Итог и резервная копия</h2>
+        <h2 className="text-lg font-semibold text-white">5. Summary and backup</h2>
         <p className="text-sm text-gray-400">
-          Система готова к работе. Скачайте резервную копию зашифрованного ключа, чтобы продолжить.
+          The system is ready. Download a backup of the encrypted key to continue.
         </p>
       </div>
 
@@ -60,10 +60,10 @@ export const StepSummaryBackup: React.FC<{
         <div className="flex items-start gap-2.5">
           <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-amber-400" />
           <div className="text-sm text-amber-100">
-            <div className="font-semibold">Обязательная резервная копия (.zeldbackup)</div>
+            <div className="font-semibold">Required backup (.zeldbackup)</div>
             <p className="mt-0.5 text-xs text-amber-200/80">
-              Без этого файла и вашего пароля восстановить средства при падении сервера будет
-              невозможно. Кнопка «Открыть Zeld» разблокируется после скачивания.
+              Without this file and your password, funds cannot be recovered if the server fails.
+              The “Open Zeld” button unlocks after the download.
             </p>
           </div>
         </div>
@@ -75,19 +75,19 @@ export const StepSummaryBackup: React.FC<{
           onClick={handleDownload}
         >
           <Download className="h-4 w-4" />
-          Скачать .zeldbackup
+          Download .zeldbackup
         </Button>
       </div>
 
       {draft.backupDownloaded && (
         <Banner tone="success">
-          Резервная копия скачана. Теперь вы можете перейти ко входу в систему.
+          Backup downloaded. You can now sign in.
         </Banner>
       )}
 
       <div className="flex justify-end pt-2">
         <Button type="button" disabled={!draft.backupDownloaded} onClick={onFinish}>
-          Открыть Zeld
+          Open Zeld
         </Button>
       </div>
     </div>

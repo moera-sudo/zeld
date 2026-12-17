@@ -6,7 +6,7 @@ const delay = (ms = 350) => new Promise((r) => setTimeout(r, ms));
 
 let mockSettings: AdminSettings = {
   companyName: 'Acme Crypto KZ',
-  adminName: 'Алихан',
+  adminName: 'Alikhan',
   adminLogin: 'admin',
   network: 'testnet',
   lightwalletdUrl: 'https://testnet.zec.rocks:443',
@@ -40,10 +40,10 @@ export const settingsMock = (): SettingsGateway => ({
   changePassword: async ({ currentPassword, newPassword }) => {
     await delay(400);
     if (currentPassword !== 'AdminPassword123!') {
-      throw new DomainError('INVALID_PASSWORD', 'Текущий пароль указан неверно');
+      throw new DomainError('INVALID_PASSWORD', 'The current password is incorrect');
     }
     if (newPassword.length < 10) {
-      throw new DomainError('WEAK_PASSWORD', 'Новый пароль короче 10 символов');
+      throw new DomainError('WEAK_PASSWORD', 'The new password is shorter than 10 characters');
     }
   },
   updateNetwork: async (url) => {
@@ -53,7 +53,7 @@ export const settingsMock = (): SettingsGateway => ({
   checkLightwalletd: async (url) => {
     await delay(450);
     if (url.includes('fail')) {
-      return { ok: false, latencyMs: 0, chain: 'test', blockHeight: 0, error: 'Узел недоступен' };
+      return { ok: false, latencyMs: 0, chain: 'test', blockHeight: 0, error: 'Node unavailable' };
     }
     return { ok: true, latencyMs: 138, chain: 'test', blockHeight: 3_185_110 };
   },
@@ -68,7 +68,7 @@ export const settingsMock = (): SettingsGateway => ({
   rotateWallet: async (input) => {
     await delay(450);
     if (input.currentPassword !== 'AdminPassword123!') {
-      throw new DomainError('INVALID_PASSWORD', 'Неверный текущий пароль администратора');
+      throw new DomainError('INVALID_PASSWORD', 'Incorrect current administrator password');
     }
     const nextAddr =
       input.mode === 'create'
@@ -84,7 +84,7 @@ export const settingsMock = (): SettingsGateway => ({
   downloadBackup: async (password) => {
     await delay(300);
     if (password !== 'AdminPassword123!') {
-      throw new DomainError('INVALID_PASSWORD', 'Неверный пароль — ключ не расшифрован');
+      throw new DomainError('INVALID_PASSWORD', 'Incorrect password — key not decrypted');
     }
     return new Blob(
       [
@@ -106,10 +106,10 @@ export const settingsMock = (): SettingsGateway => ({
   restoreFromBackup: async (file, password) => {
     await delay(500);
     if (!file.name.endsWith('.zeldbackup') && !file.name.endsWith('.json')) {
-      throw new DomainError('INVALID_FILE', 'Ожидается файл формата .zeldbackup');
+      throw new DomainError('INVALID_FILE', 'Expected a .zeldbackup file');
     }
     if (password !== 'AdminPassword123!') {
-      throw new DomainError('INVALID_PASSWORD', 'Неверный пароль от резервной копии');
+      throw new DomainError('INVALID_PASSWORD', 'Incorrect backup password');
     }
   },
 });

@@ -27,15 +27,15 @@ export const TabCurrencySchedule: React.FC<{ settings: AdminSettings }> = ({ set
     <Card>
       <form onSubmit={handleSave} className="space-y-5">
         <div>
-          <h3 className="text-base font-semibold text-white">Валюта, курс и расписание</h3>
+          <h3 className="text-base font-semibold text-white">Currency, rate and schedule</h3>
           <p className="text-xs text-gray-400">
-            Курс фиксируется в момент отправки выплаты и пишется в расчётный лист.
+            The rate is locked when a payout is sent and recorded in the payslip.
           </p>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
-            <label className="block text-sm font-medium text-gray-200">Валюта окладов</label>
+            <label className="block text-sm font-medium text-gray-200">Salary currency</label>
             <select
               value={salaryCurrency}
               onChange={(e) => setSalaryCurrency(e.target.value as CurrencyCode)}
@@ -48,48 +48,48 @@ export const TabCurrencySchedule: React.FC<{ settings: AdminSettings }> = ({ set
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-sm font-medium text-gray-200">Источник курса</label>
+            <label className="block text-sm font-medium text-gray-200">Rate source</label>
             <select
               value={rateSource}
               onChange={(e) => setRateSource(e.target.value as RateSource)}
               className={selectCls}
             >
               <option value="coingecko">CoinGecko</option>
-              <option value="manual">Вручную</option>
+              <option value="manual">Manual</option>
             </select>
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-sm font-medium text-gray-200">Часовой пояс</label>
+            <label className="block text-sm font-medium text-gray-200">Time zone</label>
             <select
               value={timezone}
               onChange={(e) => setTimezone(e.target.value)}
               className={selectCls}
             >
-              <option value="Asia/Almaty">UTC+5 (Астана / Алматы)</option>
+              <option value="Asia/Almaty">UTC+5 (Astana / Almaty)</option>
               <option value="UTC">UTC+0</option>
               <option value="Europe/Moscow">UTC+3</option>
             </select>
           </div>
 
           <div className="space-y-1.5">
-            <label className="block text-sm font-medium text-gray-200">День выплаты</label>
+            <label className="block text-sm font-medium text-gray-200">Payday</label>
             <select
               value={paydayRule}
               onChange={(e) => setPaydayRule(e.target.value as AdminSettings['paydayRule'])}
               className={selectCls}
             >
-              <option value="day_25_10_00">25 число, 10:00</option>
-              <option value="last_business_day">Последний рабочий день, 10:00</option>
+              <option value="day_25_10_00">25th of the month, 10:00</option>
+              <option value="last_business_day">Last business day, 10:00</option>
             </select>
           </div>
         </div>
 
-        {saved && <Banner tone="success">Расписание и параметры курса обновлены.</Banner>}
+        {saved && <Banner tone="success">Schedule and rate settings updated.</Banner>}
 
         <div className="flex justify-end">
           <Button type="submit" loading={updateSchedule.isPending}>
-            Сохранить расписание
+            Save schedule
           </Button>
         </div>
       </form>

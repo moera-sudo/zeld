@@ -7,7 +7,7 @@ export const makeLogin =
   async (creds: LoginCredentials): Promise<LoginResult> => {
     const cleanLogin = creds.login.trim();
     if (!cleanLogin || !creds.password) {
-      throw new DomainError('VALIDATION_ERROR', 'Введите логин и пароль');
+      throw new DomainError('VALIDATION_ERROR', 'Enter your login and password');
     }
     return gateway.login({ login: cleanLogin, password: creds.password });
   };

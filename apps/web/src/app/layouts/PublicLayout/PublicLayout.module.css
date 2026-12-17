@@ -1,0 +1,56 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* Styles for the header-less public layout. */
+.root {
+  position: relative;
+  min-height: 100vh;
+  min-height: 100dvh;
+  overflow: hidden;
+  background: var(--primary-bg);
+  font-family: var(--font-base);
+  color: var(--text);
+}
+
+/* Soft yellow glows so the page feels seamless, not boxed */
+.root::before,
+.root::after {
+  content: '';
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(90px);
+  pointer-events: none;
+}
+
+.root::before {
+  top: -160px;
+  left: -120px;
+  width: 520px;
+  height: 520px;
+  background: var(--highlight-soft);
+  opacity: 0.55;
+}
+
+.root::after {
+  right: -140px;
+  bottom: -180px;
+  width: 560px;
+  height: 560px;
+  background: var(--highlight);
+  opacity: 0.25;
+}
+
+.main {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 24px;
+}
+
+@media (max-width: 480px) {
+  .main {
+    padding: 16px;
+  }
+}

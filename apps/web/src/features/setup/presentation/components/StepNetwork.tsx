@@ -25,10 +25,10 @@ export const StepNetwork: React.FC<{
     try {
       const res = await checkLightwalletdUseCase(url);
       setResult(res);
-      if (!res.ok) setErr(res.error ?? 'Узел не отвечает');
+      if (!res.ok) setErr(res.error ?? 'Node is not responding');
     } catch (e) {
       setResult(null);
-      setErr(e instanceof Error ? e.message : 'Ошибка проверки');
+      setErr(e instanceof Error ? e.message : 'Check failed');
     } finally {
       setChecking(false);
     }
@@ -37,9 +37,9 @@ export const StepNetwork: React.FC<{
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-lg font-semibold text-white">2. Сеть Zcash и lightwalletd</h2>
+        <h2 className="text-lg font-semibold text-white">2. Zcash network and lightwalletd</h2>
         <p className="text-sm text-gray-400">
-          Выберите сеть и проверьте доступность сервера синхронизации.
+          Choose a network and check that the sync server is reachable.
         </p>
       </div>
 
@@ -47,10 +47,10 @@ export const StepNetwork: React.FC<{
         <div className="rounded-xl border-2 border-emerald-500/60 bg-emerald-500/5 p-4">
           <div className="flex items-center justify-between">
             <span className="font-semibold text-white">Testnet (TAZ)</span>
-            <Badge tone="emerald">Доступно</Badge>
+            <Badge tone="emerald">Available</Badge>
           </div>
           <p className="mt-1.5 text-xs text-gray-400">
-            Тестовая цепочка Zcash для безопасной проверки выплат и отчётов.
+            Zcash test chain for safely testing payouts and reports.
           </p>
         </div>
 
@@ -62,10 +62,10 @@ export const StepNetwork: React.FC<{
             <span className="flex items-center gap-1.5 font-semibold text-gray-300">
               <Lock className="h-3.5 w-3.5" /> Mainnet (ZEC)
             </span>
-            <Badge tone="amber">Заблокирован</Badge>
+            <Badge tone="amber">Locked</Badge>
           </div>
           <p className="mt-1.5 text-xs text-gray-400">
-            Отключено до прохождения независимого аудита безопасности.
+            Disabled until an independent security audit is passed.
           </p>
         </div>
       </div>
@@ -74,7 +74,7 @@ export const StepNetwork: React.FC<{
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
           <div className="flex-1">
             <Input
-              label="Адрес сервера lightwalletd"
+              label="lightwalletd server address"
               value={url}
               onChange={(e) => {
                 setUrl(e.target.value);
@@ -90,27 +90,27 @@ export const StepNetwork: React.FC<{
             onClick={handleCheck}
           >
             <Server className="h-4 w-4" />
-            Проверить
+            Test
           </Button>
         </div>
 
         {err && (
-          <Banner tone="error" title="Проверка не пройдена">
+          <Banner tone="error" title="Check failed">
             {err}
           </Banner>
         )}
 
         {result?.ok && (
-          <Banner tone="success" title="Соединение установлено">
+          <Banner tone="success" title="Connection established">
             <div className="flex flex-wrap items-center gap-4 pt-1">
               <span className="inline-flex items-center gap-1">
-                <CheckCircle2 className="h-3.5 w-3.5" /> Сеть: <b>{result.chain}</b>
+                <CheckCircle2 className="h-3.5 w-3.5" /> Network: <b>{result.chain}</b>
               </span>
               <span>
-                Отклик: <b>{result.latencyMs} мс</b>
+                Latency: <b>{result.latencyMs} ms</b>
               </span>
               <span>
-                Высота блока: <b>{result.blockHeight.toLocaleString()}</b>
+                Block height: <b>{result.blockHeight.toLocaleString()}</b>
               </span>
             </div>
           </Banner>
@@ -119,7 +119,7 @@ export const StepNetwork: React.FC<{
 
       <div className="flex justify-between pt-2">
         <Button type="button" variant="ghost" onClick={onBack}>
-          Назад
+          Back
         </Button>
         <Button
           type="button"
@@ -132,7 +132,7 @@ export const StepNetwork: React.FC<{
             })
           }
         >
-          Далее: Кошелёк
+          Next: Wallet
         </Button>
       </div>
     </div>

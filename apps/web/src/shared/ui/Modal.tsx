@@ -57,7 +57,7 @@ export const PasswordPromptModal: React.FC<{
   onClose,
   title,
   actionSummary,
-  confirmLabel = 'Подтвердить',
+  confirmLabel = 'Confirm',
   onConfirm,
 }) => {
   const [password, setPassword] = useState('');
@@ -66,7 +66,7 @@ export const PasswordPromptModal: React.FC<{
 
   useEffect(() => {
     if (!open) {
-      // Пароль затирается сразу при закрытии окна
+      // Password is wiped as soon as the dialog closes
       setPassword('');
       setError(null);
       setLoading(false);
@@ -76,7 +76,7 @@ export const PasswordPromptModal: React.FC<{
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!password) {
-      setError('Введите пароль администратора');
+      setError('Enter the administrator password');
       return;
     }
     setLoading(true);
@@ -86,7 +86,7 @@ export const PasswordPromptModal: React.FC<{
       setPassword('');
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Неверный пароль');
+      setError(err instanceof Error ? err.message : 'Incorrect password');
     } finally {
       setLoading(false);
     }
@@ -97,7 +97,7 @@ export const PasswordPromptModal: React.FC<{
       open={open}
       onClose={onClose}
       title={title}
-      subtitle="Действие затрагивает ключи или отправку средств"
+      subtitle="This action affects keys or sending funds"
       maxWidthClass="max-w-md"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
@@ -108,7 +108,7 @@ export const PasswordPromptModal: React.FC<{
         {error && <Banner tone="error">{error}</Banner>}
 
         <Input
-          label="Пароль от ключа трат"
+          label="Spending key password"
           type="password"
           autoFocus
           placeholder="••••••••••••"
@@ -117,12 +117,12 @@ export const PasswordPromptModal: React.FC<{
             setPassword(e.target.value);
             setError(null);
           }}
-          hint="Пароль используется только в памяти для этого запроса и нигде не сохраняется."
+          hint="The password is used in memory for this request only and is never stored."
         />
 
         <div className="flex justify-end gap-2 pt-2">
           <Button type="button" variant="ghost" onClick={onClose} disabled={loading}>
-            Отмена
+            Cancel
           </Button>
           <Button type="submit" loading={loading}>
             <Lock className="h-4 w-4" />

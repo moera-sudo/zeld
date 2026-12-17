@@ -10,11 +10,11 @@ import { TabNetwork } from '../components/TabNetwork';
 import { TabWallet } from '../components/TabWallet';
 
 const TABS: { id: SettingsTab; label: string; icon: React.ReactNode }[] = [
-  { id: 'company', label: 'Компания и аккаунт', icon: <Building2 className="h-4 w-4" /> },
-  { id: 'network', label: 'Сеть и lightwalletd', icon: <Globe className="h-4 w-4" /> },
-  { id: 'wallet', label: 'Кошелёк', icon: <Wallet className="h-4 w-4" /> },
-  { id: 'currency', label: 'Валюта и расписание', icon: <Coins className="h-4 w-4" /> },
-  { id: 'backup', label: 'Бэкап и восстановление', icon: <HardDriveDownload className="h-4 w-4" /> },
+  { id: 'company', label: 'Company and account', icon: <Building2 className="h-4 w-4" /> },
+  { id: 'network', label: 'Network and lightwalletd', icon: <Globe className="h-4 w-4" /> },
+  { id: 'wallet', label: 'Wallet', icon: <Wallet className="h-4 w-4" /> },
+  { id: 'currency', label: 'Currency and schedule', icon: <Coins className="h-4 w-4" /> },
+  { id: 'backup', label: 'Backup and restore', icon: <HardDriveDownload className="h-4 w-4" /> },
 ];
 
 export const AdminSettingsPage: React.FC = () => {
@@ -26,15 +26,15 @@ export const AdminSettingsPage: React.FC = () => {
   }
 
   if (error || !settings) {
-    return <Banner tone="error">Не удалось загрузить настройки сервера.</Banner>;
+    return <Banner tone="error">Failed to load server settings.</Banner>;
   }
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold text-white">Настройки системы</h1>
+        <h1 className="text-2xl font-semibold text-white">System settings</h1>
         <p className="text-sm text-gray-400">
-          Конфигурация компании, узла Zcash, ключа трат и резервных копий
+          Company, Zcash node, spending key and backup configuration
         </p>
       </div>
 

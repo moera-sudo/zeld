@@ -6,11 +6,11 @@ export function getPasswordStrength(password: string): {
 } {
   let score = 0;
   if (password.length >= 10) score += 1;
-  if (/[A-ZА-Я]/.test(password) && /[a-zа-я]/.test(password)) score += 1;
+  if (/\p{Lu}/u.test(password) && /\p{Ll}/u.test(password)) score += 1;
   if (/\d/.test(password)) score += 1;
-  if (/[^a-zA-Z0-9а-яА-Я]/.test(password)) score += 1;
+  if (/[^\p{L}\d]/u.test(password)) score += 1;
 
-  const labels = ['Очень слабый', 'Слабый', 'Средний', 'Надёжный', 'Отличный'];
+  const labels = ['Very weak', 'Weak', 'Fair', 'Strong', 'Excellent'];
   return { score: score as 0 | 1 | 2 | 3 | 4, label: labels[score] };
 }
 
@@ -28,7 +28,7 @@ export function verifySeedCheckWords(
 
 export function validateImportSecret(secret: string): { valid: boolean; reason?: string } {
   const clean = secret.trim();
-  if (!clean) return { valid: false, reason: 'Вставьте 24 слова или spending key' };
+  if (!clean) return { valid: false, reason: 'Paste 24 words or a spending key' };
   const words = clean.split(/\s+/);
   if (words.length === 24) return { valid: true };
   if (clean.length > 40 && words.length === 1 && !clean.startsWith('zxviews')) {
@@ -36,6 +36,6 @@ export function validateImportSecret(secret: string): { valid: boolean; reason?:
   }
   return {
     valid: false,
-    reason: 'Ожидается 24 слова seed-фразы или валидный spending key',
+    reason: 'Expected a 24-word seed phrase or a valid spending key',
   };
 }

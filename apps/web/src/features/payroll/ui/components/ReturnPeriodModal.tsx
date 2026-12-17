@@ -21,7 +21,7 @@ export const ReturnPeriodModal: React.FC<{
       setComment('');
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Ошибка отправки');
+      setError(err instanceof Error ? err.message : 'Failed to send');
     } finally {
       setLoading(false);
     }
@@ -31,14 +31,14 @@ export const ReturnPeriodModal: React.FC<{
     <Modal
       open={open}
       onClose={onClose}
-      title="Вернуть ведомость бухгалтеру"
+      title="Return payroll to the accountant"
       subtitle={periodTitle}
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && <Banner tone="error">{error}</Banner>}
         <div className="space-y-1.5">
           <label className="block text-sm font-medium text-gray-200">
-            Комментарий для бухгалтера
+            Comment for the accountant
           </label>
           <textarea
             rows={4}
@@ -47,16 +47,16 @@ export const ReturnPeriodModal: React.FC<{
               setComment(e.target.value);
               setError(null);
             }}
-            placeholder="Например: проверьте оклад Тимура и пересчитайте курс на сегодня..."
+            placeholder="For example: check Timur's salary and recalculate with today's rate..."
             className="w-full rounded-xl border border-[#25354f] bg-[#0b111c] p-3 text-sm text-white placeholder-gray-500 focus:border-emerald-500/70 focus:outline-none"
           />
         </div>
         <div className="flex justify-end gap-2">
           <Button type="button" variant="ghost" onClick={onClose} disabled={loading}>
-            Отмена
+            Cancel
           </Button>
           <Button type="submit" variant="danger" loading={loading}>
-            Вернуть на доработку
+            Return for revision
           </Button>
         </div>
       </form>

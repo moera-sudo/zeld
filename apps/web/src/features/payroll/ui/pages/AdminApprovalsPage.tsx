@@ -10,12 +10,12 @@ import { ReturnPeriodModal } from '../components/ReturnPeriodModal';
 import { useApprovalActions, usePayrollApprovals } from '../hooks/usePayrollApprovals';
 
 const STATUS_MAP: Record<PeriodStatus, { label: string; tone: 'amber' | 'emerald' | 'rose' | 'neutral' }> = {
-  draft: { label: 'Черновик', tone: 'neutral' },
-  pending_approval: { label: 'Ожидает одобрения', tone: 'amber' },
-  approved: { label: 'Одобрена', tone: 'emerald' },
-  returned: { label: 'Возвращена бухгалтеру', tone: 'rose' },
-  executing: { label: 'Выполняется', tone: 'amber' },
-  paid: { label: 'Выплачена', tone: 'emerald' },
+  draft: { label: 'Draft', tone: 'neutral' },
+  pending_approval: { label: 'Pending approval', tone: 'amber' },
+  approved: { label: 'Approved', tone: 'emerald' },
+  returned: { label: 'Returned to accountant', tone: 'rose' },
+  executing: { label: 'In progress', tone: 'amber' },
+  paid: { label: 'Paid', tone: 'emerald' },
 };
 
 export const AdminApprovalsPage: React.FC = () => {
@@ -30,7 +30,7 @@ export const AdminApprovalsPage: React.FC = () => {
   }
 
   if (error) {
-    return <Banner tone="error">Не удалось загрузить ведомости на одобрение.</Banner>;
+    return <Banner tone="error">Failed to load payrolls for approval.</Banner>;
   }
 
   const approveTarget = periods?.find((p) => p.id === approveTargetId) ?? null;
@@ -39,15 +39,15 @@ export const AdminApprovalsPage: React.FC = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold text-white">Одобрение ведомостей</h1>
+        <h1 className="text-2xl font-semibold text-white">Payroll approvals</h1>
         <p className="text-sm text-gray-400">
-          Проверьте расчёт бухгалтера и подтвердите запуск выплат мастер-паролем (Вариант A)
+          Review the accountant's calculation and confirm payouts with the master password (Option A)
         </p>
       </div>
 
       {!periods || periods.length === 0 ? (
         <Card className="p-10 text-center text-sm text-gray-400">
-          Нет ведомостей, ожидающих одобрения.
+          No payrolls awaiting approval.
         </Card>
       ) : (
         periods.map((period) => {
@@ -64,10 +64,10 @@ export const AdminApprovalsPage: React.FC = () => {
                     <Badge tone={badge.tone}>{badge.label}</Badge>
                   </div>
                   <p className="mt-1 text-xs text-gray-400">
-                    Подготовил: <span className="text-gray-200">{period.preparedBy}</span> • Курс: 1
-                    ZEC = ${period.usdPerZec} ({period.rateSource}) • Политика при нехватке:{' '}
+                    Prepared by: <span className="text-gray-200">{period.preparedBy}</span> • Rate: 1
+                    ZEC = ${period.usdPerZec} ({period.rateSource}) • Shortfall policy:{' '}
                     <span className="text-gray-200">
-                      {period.policy === 'full-by-priority' ? 'Целиком по приоритету' : 'Частично'}
+                      {period.policy === 'full-by-priority' ? 'Full, by priority' : 'Partial'}
                     </span>
                   </p>
                 </div>
@@ -79,38 +79,38 @@ export const AdminApprovalsPage: React.FC = () => {
                       onClick={() => setReturnTargetId(period.id)}
                     >
                       <RotateCcw className="h-4 w-4" />
-                      Вернуть бухгалтеру
+                      Return to accountant
                     </Button>
                     <Button onClick={() => setApproveTargetId(period.id)}>
                       <ShieldCheck className="h-4 w-4" />
-                      Одобрить ведомость
+                      Approve payroll
                     </Button>
                   </div>
                 )}
               </div>
 
-              {/* 4 карточки сводки */}
+              {/* 4 summary cards */}
               <div className="grid gap-3 sm:grid-cols-4">
                 <div className="rounded-xl border border-[#1f2d45] bg-[#0b111c] p-3.5">
-                  <div className="text-xs text-gray-400">Нужно по ведомости</div>
+                  <div className="text-xs text-gray-400">Required by payroll</div>
                   <div className="mt-1 text-base font-semibold">
                     <TazAmount amount={calc.totalNeeded} usdPerZec={period.usdPerZec} />
                   </div>
                 </div>
                 <div className="rounded-xl border border-[#1f2d45] bg-[#0b111c] p-3.5">
-                  <div className="text-xs text-gray-400">На счёте (shielded)</div>
+                  <div className="text-xs text-gray-400">In account (shielded)</div>
                   <div className="mt-1 text-base font-semibold">
                     <TazAmount amount={period.accountBalance} />
                   </div>
                 </div>
                 <div className="rounded-xl border border-[#1f2d45] bg-[#0b111c] p-3.5">
-                  <div className="text-xs text-gray-400">Уйдёт сразу</div>
+                  <div className="text-xs text-gray-400">Sent now</div>
                   <div className="mt-1 font-mono text-base font-semibold text-emerald-400">
                     {formatCoins(calc.totalNow)} TAZ
                   </div>
                 </div>
                 <div className="rounded-xl border border-[#1f2d45] bg-[#0b111c] p-3.5">
-                  <div className="text-xs text-gray-400">Ждёт пополнения</div>
+                  <div className="text-xs text-gray-400">Awaiting top-up</div>
                   <div className="mt-1 font-mono text-base font-semibold text-amber-400">
                     {formatCoins(calc.totalLater)} TAZ
                   </div>
@@ -118,37 +118,37 @@ export const AdminApprovalsPage: React.FC = () => {
               </div>
 
               {calc.shortage > 0n && isPending && (
-                <Banner tone="warning" title="Неполное покрытие баланса">
-                  Не хватает {formatCoins(calc.shortage)} TAZ. При одобрении суммы из колонки
-                  «Сейчас» уйдут по расписанию, а остаток — автоматически после пополнения и 10
-                  подтверждений.
+                <Banner tone="warning" title="Balance does not fully cover payroll">
+                  Short by {formatCoins(calc.shortage)} TAZ. On approval, the amounts in the
+                  “Now” column are sent on schedule, and the rest automatically after a top-up and 10
+                  confirmations.
                 </Banner>
               )}
 
               {period.status === 'approved' && (
-                <Banner tone="success" title="Ведомость одобрена">
-                  Сервер подпишет и отправит выплаты по расписанию с хешем расчётного листа в memo.
+                <Banner tone="success" title="Payroll approved">
+                  The server will sign and send payouts on schedule with the payslip hash in the memo.
                 </Banner>
               )}
 
               {period.status === 'returned' && period.adminComment && (
-                <Banner tone="error" title="Возвращено бухгалтеру">
-                  Комментарий: {period.adminComment}
+                <Banner tone="error" title="Returned to accountant">
+                  Comment: {period.adminComment}
                 </Banner>
               )}
 
-              {/* Таблица строк */}
+              {/* Lines table */}
               <div className="overflow-x-auto rounded-xl border border-[#1f2d45]">
                 <table className="w-full text-left text-sm">
                   <thead className="border-b border-[#1f2d45] bg-[#0e1522] text-xs uppercase text-gray-400">
                     <tr>
-                      <th className="px-4 py-3">Приор.</th>
-                      <th className="px-4 py-3">Сотрудник</th>
-                      <th className="px-4 py-3">Оклад</th>
-                      <th className="px-4 py-3">Всего TAZ</th>
-                      <th className="px-4 py-3">Сейчас</th>
-                      <th className="px-4 py-3">Потом</th>
-                      <th className="px-4 py-3">Окно</th>
+                      <th className="px-4 py-3">Prio.</th>
+                      <th className="px-4 py-3">Employee</th>
+                      <th className="px-4 py-3">Salary</th>
+                      <th className="px-4 py-3">Total TAZ</th>
+                      <th className="px-4 py-3">Now</th>
+                      <th className="px-4 py-3">Later</th>
+                      <th className="px-4 py-3">Window</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#1f2d45]">
@@ -193,15 +193,15 @@ export const AdminApprovalsPage: React.FC = () => {
         <PasswordPromptModal
           open={Boolean(approveTarget)}
           onClose={() => setApproveTargetId(null)}
-          title="Одобрение ведомости"
-          actionSummary={`Одобрить «${approveTarget.title}» (${approveTarget.lines.length} получателей, всего ${formatCoins(
+          title="Approve payroll"
+          actionSummary={`Approve “${approveTarget.title}” (${approveTarget.lines.length} recipients, total ${formatCoins(
             allocatePayrollLines(
               approveTarget.lines,
               approveTarget.accountBalance,
               approveTarget.policy,
             ).totalNeeded,
           )} TAZ).`}
-          confirmLabel="Подтвердить и одобрить"
+          confirmLabel="Confirm and approve"
           onConfirm={(password) => approve.mutateAsync({ id: approveTarget.id, password })}
         />
       )}

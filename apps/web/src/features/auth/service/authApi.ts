@@ -4,7 +4,7 @@ import { AuthGateway, SystemBootStatus } from '../application/ports';
 import { LoginCredentials, LoginResult } from '../domain/authRules';
 
 export const authApi = (http: HttpClient): AuthGateway => ({
-  // TODO: сверить точный путь с FastAPI
+  // TODO: confirm the exact path with FastAPI
   getSystemStatus: () => http.get<SystemBootStatus>('/system/status'),
 
   login: (creds: LoginCredentials) =>

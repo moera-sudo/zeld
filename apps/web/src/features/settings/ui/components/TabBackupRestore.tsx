@@ -31,11 +31,11 @@ export const TabBackupRestore: React.FC<{ settings: AdminSettings }> = ({ settin
   const handleRestore = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!file) {
-      setRestoreMsg({ tone: 'error', text: 'Выберите файл .zeldbackup' });
+      setRestoreMsg({ tone: 'error', text: 'Choose a .zeldbackup file' });
       return;
     }
     if (!restorePassword) {
-      setRestoreMsg({ tone: 'error', text: 'Введите пароль от резервной копии' });
+      setRestoreMsg({ tone: 'error', text: 'Enter the backup password' });
       return;
     }
     setRestoring(true);
@@ -46,12 +46,12 @@ export const TabBackupRestore: React.FC<{ settings: AdminSettings }> = ({ settin
       setFile(null);
       setRestoreMsg({
         tone: 'success',
-        text: 'Ключ и конфигурация успешно восстановлены из резервной копии.',
+        text: 'Key and configuration restored from the backup.',
       });
     } catch (err) {
       setRestoreMsg({
         tone: 'error',
-        text: err instanceof Error ? err.message : 'Ошибка восстановления',
+        text: err instanceof Error ? err.message : 'Restore failed',
       });
     } finally {
       setRestoring(false);
@@ -62,17 +62,17 @@ export const TabBackupRestore: React.FC<{ settings: AdminSettings }> = ({ settin
     <div className="space-y-6">
       <Card className="space-y-4">
         <div>
-          <h3 className="text-base font-semibold text-white">Скачать резервную копию</h3>
+          <h3 className="text-base font-semibold text-white">Download backup</h3>
           <p className="text-xs text-gray-400">
-            Файл .zeldbackup содержит зашифрованный ключ трат и настройки компании. Для выгрузки
-            требуется пароль администратора.
+            The .zeldbackup file contains the encrypted spending key and company settings. Downloading it
+            requires the administrator password.
           </p>
         </div>
 
         <div>
           <Button type="button" variant="secondary" onClick={() => setDownloadPromptOpen(true)}>
             <Download className="h-4 w-4" />
-            Скачать .zeldbackup
+            Download .zeldbackup
           </Button>
         </div>
       </Card>
@@ -80,17 +80,17 @@ export const TabBackupRestore: React.FC<{ settings: AdminSettings }> = ({ settin
       <Card>
         <form onSubmit={handleRestore} className="space-y-4">
           <div>
-            <h3 className="text-base font-semibold text-white">Восстановление из копии</h3>
+            <h3 className="text-base font-semibold text-white">Restore from backup</h3>
             <p className="text-xs text-gray-400">
-              Загрузите ранее сохранённый файл .zeldbackup и введите пароль, которым он был
-              зашифрован.
+              Upload a previously saved .zeldbackup file and enter the password it was
+              encrypted with.
             </p>
           </div>
 
           {restoreMsg && <Banner tone={restoreMsg.tone}>{restoreMsg.text}</Banner>}
 
           <div className="space-y-1.5">
-            <label className="block text-sm font-medium text-gray-200">Файл резервной копии</label>
+            <label className="block text-sm font-medium text-gray-200">Backup file</label>
             <input
               type="file"
               accept=".zeldbackup,.json"
@@ -100,7 +100,7 @@ export const TabBackupRestore: React.FC<{ settings: AdminSettings }> = ({ settin
           </div>
 
           <Input
-            label="Пароль от бэкапа"
+            label="Backup password"
             type="password"
             value={restorePassword}
             onChange={(e) => setRestorePassword(e.target.value)}
@@ -110,7 +110,7 @@ export const TabBackupRestore: React.FC<{ settings: AdminSettings }> = ({ settin
           <div className="flex justify-end">
             <Button type="submit" variant="danger" loading={restoring}>
               <Upload className="h-4 w-4" />
-              Восстановить из .zeldbackup
+              Restore from .zeldbackup
             </Button>
           </div>
         </form>
@@ -119,9 +119,9 @@ export const TabBackupRestore: React.FC<{ settings: AdminSettings }> = ({ settin
       <PasswordPromptModal
         open={downloadPromptOpen}
         onClose={() => setDownloadPromptOpen(false)}
-        title="Выгрузка резервной копии"
-        actionSummary={`Скачать зашифрованный .zeldbackup для компании «${settings.companyName}».`}
-        confirmLabel="Скачать бэкап"
+        title="Backup download"
+        actionSummary={`Download the encrypted .zeldbackup for “${settings.companyName}”.`}
+        confirmLabel="Download backup"
         onConfirm={handleDownloadBackup}
       />
     </div>

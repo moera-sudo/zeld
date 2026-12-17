@@ -1,0 +1,70 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* Styles for the labeled auth input. */
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.label {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.wrap {
+  position: relative;
+}
+
+.input {
+  width: 100%;
+  height: 48px;
+  padding: 0 16px;
+  font: inherit;
+  font-size: 15px;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  outline: none;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+
+.input::placeholder {
+  color: #bdb8ad;
+}
+
+.input:hover {
+  border-color: #d8d1c2;
+}
+
+.input:focus {
+  border-color: var(--highlight-strong);
+  box-shadow: 0 0 0 3px rgba(246, 201, 107, 0.35);
+}
+
+.withSlot {
+  padding-right: 46px;
+}
+
+.invalid,
+.invalid:hover {
+  border-color: var(--danger);
+}
+
+.invalid:focus {
+  box-shadow: 0 0 0 3px rgba(217, 83, 79, 0.18);
+}
+
+.slot {
+  position: absolute;
+  top: 0;
+  right: 6px;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+}
+
+.error {
+  font-size: 12px;
+  color: var(--danger);
+}

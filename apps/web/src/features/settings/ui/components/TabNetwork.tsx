@@ -34,17 +34,17 @@ export const TabNetwork: React.FC<{ settings: AdminSettings }> = ({ settings }) 
   return (
     <Card className="space-y-5">
       <div>
-        <h3 className="text-base font-semibold text-white">Сеть Zcash и lightwalletd</h3>
-        <p className="text-xs text-gray-400">Параметры подключения к блокчейну для сканирования и отправки.</p>
+        <h3 className="text-base font-semibold text-white">Zcash network and lightwalletd</h3>
+        <p className="text-xs text-gray-400">Blockchain connection settings for scanning and sending.</p>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="rounded-xl border-2 border-emerald-500/50 bg-emerald-500/5 p-4">
           <div className="flex items-center justify-between">
             <span className="font-semibold text-white">Testnet (TAZ)</span>
-            <Badge tone="emerald">Активна</Badge>
+            <Badge tone="emerald">Active</Badge>
           </div>
-          <p className="mt-1 text-xs text-gray-400">Безопасная тестовая сеть для демонстрации и отладки.</p>
+          <p className="mt-1 text-xs text-gray-400">Safe test network for demos and debugging.</p>
         </div>
 
         <div className="cursor-not-allowed rounded-xl border border-[#1f2d45] bg-[#0b111c]/60 p-4 opacity-60">
@@ -52,16 +52,16 @@ export const TabNetwork: React.FC<{ settings: AdminSettings }> = ({ settings }) 
             <span className="flex items-center gap-1.5 font-semibold text-gray-300">
               <Lock className="h-3.5 w-3.5" /> Mainnet (ZEC)
             </span>
-            <Badge tone="amber">Заблокирован</Badge>
+            <Badge tone="amber">Locked</Badge>
           </div>
-          <p className="mt-1 text-xs text-gray-400">Отключён до прохождения внешнего аудита кода.</p>
+          <p className="mt-1 text-xs text-gray-400">Disabled until an external code audit is passed.</p>
         </div>
       </div>
 
       <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
         <div className="flex-1">
           <Input
-            label="Адрес lightwalletd"
+            label="lightwalletd address"
             value={url}
             onChange={(e) => {
               setUrl(e.target.value);
@@ -72,29 +72,29 @@ export const TabNetwork: React.FC<{ settings: AdminSettings }> = ({ settings }) 
         </div>
         <Button type="button" variant="secondary" loading={checking} onClick={handleCheck}>
           <Server className="h-4 w-4" />
-          Проверить соединение
+          Test connection
         </Button>
       </div>
 
       {checkRes && !checkRes.ok && (
-        <Banner tone="error" title="Узел не отвечает">
+        <Banner tone="error" title="Node is not responding">
           {checkRes.error}
         </Banner>
       )}
 
       {checkRes?.ok && (
-        <Banner tone="success" title="Узел отвечает">
+        <Banner tone="success" title="Node is responding">
           <div className="flex flex-wrap gap-4 pt-1">
             <span className="inline-flex items-center gap-1">
-              <CheckCircle2 className="h-3.5 w-3.5" /> Сеть: <b>{checkRes.chain}</b>
+              <CheckCircle2 className="h-3.5 w-3.5" /> Network: <b>{checkRes.chain}</b>
             </span>
-            <span>Время ответа: <b>{checkRes.latencyMs} мс</b></span>
-            <span>Высота: <b>{checkRes.blockHeight.toLocaleString()}</b></span>
+            <span>Response time: <b>{checkRes.latencyMs} ms</b></span>
+            <span>Height: <b>{checkRes.blockHeight.toLocaleString()}</b></span>
           </div>
         </Banner>
       )}
 
-      {saved && <Banner tone="success">Адрес lightwalletd сохранён.</Banner>}
+      {saved && <Banner tone="success">lightwalletd address saved.</Banner>}
 
       <div className="flex justify-end">
         <Button
@@ -103,7 +103,7 @@ export const TabNetwork: React.FC<{ settings: AdminSettings }> = ({ settings }) 
           loading={updateNetwork.isPending}
           onClick={handleSave}
         >
-          Сохранить узел
+          Save node
         </Button>
       </div>
     </Card>

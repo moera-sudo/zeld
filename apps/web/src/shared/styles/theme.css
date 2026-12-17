@@ -1,30 +1,47 @@
-@import url('https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,100..900;1,100..900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300..700&display=swap');
 
 :root {
   /* Colors */
-  --primary-bg: #dfe8ec;          /* главный фон страницы */
-  --surface: #FFFFFF;             /* карточки, окна, обычные кнопки, поля */
-  --accent: #000000;              /* активные вкладки, бордеры, обводки */
-  --text-on-accent: #FFFFFF;      /* текст на чёрном */
-  --highlight: #5592fb;           /* важные кнопки, CTA */
-  --text-on-highlight: #fcfcfc;   /* текст на жёлтом */
-  --text: #000000;
-  --text-muted: #63676d;          /* второстепенный текст, подписи, уведомления */
-  --notice-bg: #d5dbe3;           /* уведомления: чуть темнее основного фона */
+  --primary-bg: #f3f1ec;          /* cream page background */
+  --surface: #ffffff;             /* cards, windows, inputs */
+  --surface-soft: #f7f4ec;        /* inner tiles inside cards */
+  --surface-muted: #ece7dc;       /* chips, active nav item */
+  --accent: #1e1e1e;              /* dark cards, focus outline */
+  --text-on-accent: #ffffff;
+  --highlight: #f6c96b;           /* yellow CTA */
+  --highlight-hover: #f2bc4e;
+  --highlight-strong: #e0a93a;    /* yellow on white (icons, strokes) */
+  --highlight-soft: #fbe7b5;      /* glows, gradients */
+  --text-on-highlight: #1a1a1a;
+  --text: #1a1a1a;
+  --text-muted: #8a867e;
+  --border: #e6e1d6;
+  --notice-bg: #f7f4ec;
+  --danger: #d9534f;
 
   /* Radius */
-  --radius-sm: 8px;               /* мелочь: бейджи, чекбоксы */
-  --radius-md: 12px;              /* поля, плашки, небольшие блоки */
-  --radius-lg: 20px;              /* карточки, блоки внутри окна */
-  --radius-xl: 28px;              /* большие окна, модалки */
-  --radius-full: 9999px;          /* кнопки-таблетки */
-  --radius-circle: 50%;           /* круглые аватарки, иконки */
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 24px;
+  --radius-xl: 32px;
+  --radius-full: 9999px;
+  --radius-circle: 50%;
+
+  /* Shadow */
+  --shadow-card: 0 1px 2px rgba(30, 25, 10, 0.04), 0 12px 32px rgba(30, 25, 10, 0.06);
 
   /* Font */
-  --font-base: 'Exo 2', system-ui, -apple-system, sans-serif;
+  --font-base: 'Inter Tight', system-ui, -apple-system, sans-serif;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
 body {
+  margin: 0;
   background-color: var(--primary-bg);
   color: var(--text);
   font-family: var(--font-base);

@@ -78,6 +78,6 @@ export const settingsApi = (http: HttpClient): SettingsGateway => ({
       headers: token ? { Authorization: `Bearer ${token}` } : undefined,
       body: fd,
     });
-    if (!res.ok) throw new DomainError('RESTORE_FAILED', 'Не удалось восстановить из бэкапа');
+    if (!res.ok) throw new DomainError('RESTORE_FAILED', 'Failed to restore from backup');
   },
 });

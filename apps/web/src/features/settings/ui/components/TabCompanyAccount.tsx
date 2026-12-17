@@ -29,11 +29,11 @@ export const TabCompanyAccount: React.FC<{ settings: AdminSettings }> = ({ setti
     e.preventDefault();
     setPassMsg(null);
     if (newPassword.length < 10) {
-      setPassMsg({ tone: 'error', text: 'Новый пароль должен содержать минимум 10 символов' });
+      setPassMsg({ tone: 'error', text: 'The new password must be at least 10 characters' });
       return;
     }
     if (newPassword !== confirmPassword) {
-      setPassMsg({ tone: 'error', text: 'Пароли не совпадают' });
+      setPassMsg({ tone: 'error', text: 'Passwords do not match' });
       return;
     }
     try {
@@ -43,12 +43,12 @@ export const TabCompanyAccount: React.FC<{ settings: AdminSettings }> = ({ setti
       setConfirmPassword('');
       setPassMsg({
         tone: 'success',
-        text: 'Пароль обновлён, ключ трат перешифрован на сервере.',
+        text: 'Password updated; the spending key was re-encrypted on the server.',
       });
     } catch (err) {
       setPassMsg({
         tone: 'error',
-        text: err instanceof Error ? err.message : 'Ошибка смены пароля',
+        text: err instanceof Error ? err.message : 'Failed to change password',
       });
     }
   };
@@ -57,25 +57,25 @@ export const TabCompanyAccount: React.FC<{ settings: AdminSettings }> = ({ setti
     <div className="space-y-6">
       <Card>
         <form onSubmit={saveProfile} className="space-y-4">
-          <h3 className="text-base font-semibold text-white">Профиль компании и администратора</h3>
+          <h3 className="text-base font-semibold text-white">Company and administrator profile</h3>
           <div className="grid gap-4 sm:grid-cols-2">
             <Input
-              label="Название компании"
+              label="Company name"
               value={companyName}
               onChange={(e) => setCompanyName(e.target.value)}
             />
             <Input
-              label="Имя администратора"
+              label="Administrator name"
               value={adminName}
               onChange={(e) => setAdminName(e.target.value)}
             />
           </div>
-          <Input label="Логин" value={settings.adminLogin} disabled hint="Логин изменить нельзя" />
+          <Input label="Login" value={settings.adminLogin} disabled hint="The login cannot be changed" />
 
-          {profileSaved && <Banner tone="success">Данные компании сохранены.</Banner>}
+          {profileSaved && <Banner tone="success">Company details saved.</Banner>}
           <div className="flex justify-end">
             <Button type="submit" loading={updateCompany.isPending}>
-              Сохранить изменения
+              Save changes
             </Button>
           </div>
         </form>
@@ -84,31 +84,31 @@ export const TabCompanyAccount: React.FC<{ settings: AdminSettings }> = ({ setti
       <Card>
         <form onSubmit={handlePasswordSubmit} className="space-y-4">
           <div>
-            <h3 className="text-base font-semibold text-white">Смена мастер-пароля</h3>
+            <h3 className="text-base font-semibold text-white">Change master password</h3>
             <p className="text-xs text-gray-400">
-              Этим паролем шифруется ключ трат (Argon2id + XChaCha20-Poly1305). При смене пароля
-              ключ перешифровывается автоматически.
+              This password encrypts the spending key (Argon2id + XChaCha20-Poly1305). When you change it,
+              the key is re-encrypted automatically.
             </p>
           </div>
 
           {passMsg && <Banner tone={passMsg.tone}>{passMsg.text}</Banner>}
 
           <Input
-            label="Текущий пароль"
+            label="Current password"
             type="password"
             value={currentPassword}
             onChange={(e) => setCurrentPassword(e.target.value)}
           />
           <div className="grid gap-4 sm:grid-cols-2">
             <Input
-              label="Новый пароль"
+              label="New password"
               type="password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
-              hint={newPassword ? `Надёжность: ${strength.label}` : undefined}
+              hint={newPassword ? `Strength: ${strength.label}` : undefined}
             />
             <Input
-              label="Подтверждение нового пароля"
+              label="Confirm new password"
               type="password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
@@ -117,7 +117,7 @@ export const TabCompanyAccount: React.FC<{ settings: AdminSettings }> = ({ setti
 
           <div className="flex justify-end">
             <Button type="submit" variant="secondary" loading={changePassword.isPending}>
-              Обновить пароль и перешифровать ключ
+              Update password and re-encrypt key
             </Button>
           </div>
         </form>

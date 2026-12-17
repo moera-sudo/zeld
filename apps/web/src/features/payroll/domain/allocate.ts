@@ -24,7 +24,7 @@ export interface PayrollLine {
 
 export interface PayrollPeriod {
   id: string;
-  title: string; // напр. "Декабрь 2026 (1–31 дек)"
+  title: string; // e.g. "December 2026 (Dec 1–31)"
   preparedBy: string;
   submittedAt: string;
   status: PeriodStatus;

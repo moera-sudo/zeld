@@ -8,7 +8,7 @@ import { AdminUsersPage } from '../../features/users';
 import { Role } from '../../shared/domain/types';
 import { Button, Card } from '../../shared/ui/primitives';
 import { AdminLayout } from '../layouts/AdminLayout';
-import { PublicLayout } from '../layouts/PublicLayout';
+import { PublicLayout } from '../layouts/PublicLayout/PublicLayout';
 
 const RoleGuard: React.FC<{ allow: Role[]; children: React.ReactNode }> = ({
   allow,
@@ -20,8 +20,8 @@ const RoleGuard: React.FC<{ allow: Role[]; children: React.ReactNode }> = ({
     return (
       <div className="flex min-h-screen items-center justify-center p-4">
         <Card className="max-w-sm space-y-3 text-center">
-          <div className="text-lg font-semibold text-rose-400">403 — Нет доступа</div>
-          <p className="text-sm text-gray-400">У вашей роли нет прав на этот раздел.</p>
+          <div className="text-lg font-semibold text-rose-400">403 — Access denied</div>
+          <p className="text-sm text-gray-400">Your role does not have access to this section.</p>
         </Card>
       </div>
     );
@@ -37,11 +37,11 @@ const RoleStubPage: React.FC<{ title: string }> = ({ title }) => {
       <Card className="space-y-4">
         <h1 className="text-xl font-semibold text-white">{title}</h1>
         <p className="text-sm text-gray-400">
-          Вы вошли как <b className="text-white">{user?.name}</b> ({user?.role}) — компания{' '}
+          Signed in as <b className="text-white">{user?.name}</b> ({user?.role}) — company{' '}
           {user?.companyName}.
         </p>
         <Button variant="secondary" onClick={logout}>
-          Выйти
+          Sign out
         </Button>
       </Card>
     </div>
@@ -56,7 +56,7 @@ export const AppRouter: React.FC = () => (
         <Route path="/login" element={<LoginPage />} />
       </Route>
 
-      {/* Контур Администратора */}
+      {/* Administrator area */}
       <Route
         path="/admin"
         element={
@@ -71,12 +71,12 @@ export const AppRouter: React.FC = () => (
         <Route path="approvals" element={<AdminApprovalsPage />} />
       </Route>
 
-      {/* Заглушки Бухгалтера и Сотрудника — следующие этапы */}
+      {/* Accountant and Employee stubs — upcoming stages */}
       <Route
         path="/app"
         element={
           <RoleGuard allow={['accountant']}>
-            <RoleStubPage title="Кабинет Бухгалтера — Обзор" />
+            <RoleStubPage title="Accountant workspace — Overview" />
           </RoleGuard>
         }
       />
@@ -84,7 +84,7 @@ export const AppRouter: React.FC = () => (
         path="/me"
         element={
           <RoleGuard allow={['employee']}>
-            <RoleStubPage title="Кабинет Сотрудника — Мои выплаты" />
+            <RoleStubPage title="Employee workspace — My payouts" />
           </RoleGuard>
         }
       />

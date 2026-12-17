@@ -10,7 +10,7 @@ export const Stepper: React.FC<{ steps: Step[]; currentStep: number }> = ({
   steps,
   currentStep,
 }) => (
-  <nav aria-label="Прогресс настройки" className="mb-8">
+  <nav aria-label="Setup progress" className="mb-8">
     <ol className="grid grid-cols-5 gap-2">
       {steps.map((step) => {
         const done = step.id < currentStep;

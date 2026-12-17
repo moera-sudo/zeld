@@ -7,9 +7,9 @@ import { InviteAccountantModal } from '../components/InviteAccountantModal';
 import { useAccountants, useUsersMutations } from '../hooks/useUsers';
 
 const STATUS_BADGE: Record<StaffStatus, { label: string; tone: 'emerald' | 'amber' | 'rose' }> = {
-  active: { label: 'Активен', tone: 'emerald' },
-  invited: { label: 'Ожидает входа', tone: 'amber' },
-  disabled: { label: 'Отключён', tone: 'rose' },
+  active: { label: 'Active', tone: 'emerald' },
+  invited: { label: 'Awaiting sign-in', tone: 'amber' },
+  disabled: { label: 'Disabled', tone: 'rose' },
 };
 
 export const AdminUsersPage: React.FC = () => {
@@ -29,9 +29,9 @@ export const AdminUsersPage: React.FC = () => {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold text-white">Пользователи и доступ</h1>
+          <h1 className="text-2xl font-semibold text-white">Users and access</h1>
           <p className="text-sm text-gray-400">
-            Управление учётными записями бухгалтеров компании
+            Manage the company's accountant accounts
           </p>
         </div>
         <Button
@@ -41,30 +41,30 @@ export const AdminUsersPage: React.FC = () => {
           }}
         >
           <UserPlus className="h-4 w-4" />
-          Создать бухгалтера
+          Create accountant
         </Button>
       </div>
 
-      {error && <Banner tone="error">Не удалось загрузить список пользователей.</Banner>}
+      {error && <Banner tone="error">Failed to load the user list.</Banner>}
 
       <Card className="overflow-hidden p-0">
         {isLoading ? (
           <div className="h-40 animate-pulse bg-[#111927]" />
         ) : !users || users.length === 0 ? (
           <div className="p-10 text-center text-sm text-gray-400">
-            Бухгалтеры ещё не созданы. Нажмите «Создать бухгалтера», чтобы отправить приглашение.
+            No accountants yet. Click “Create accountant” to send an invitation.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-[#1f2d45] bg-[#0e1522] text-xs uppercase text-gray-400">
                 <tr>
-                  <th className="px-5 py-3.5">Имя</th>
-                  <th className="px-5 py-3.5">Логин</th>
-                  <th className="px-5 py-3.5">Роль</th>
-                  <th className="px-5 py-3.5">Статус</th>
-                  <th className="px-5 py-3.5">Создан</th>
-                  <th className="px-5 py-3.5 text-right">Действия</th>
+                  <th className="px-5 py-3.5">Name</th>
+                  <th className="px-5 py-3.5">Login</th>
+                  <th className="px-5 py-3.5">Role</th>
+                  <th className="px-5 py-3.5">Status</th>
+                  <th className="px-5 py-3.5">Created</th>
+                  <th className="px-5 py-3.5 text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#1f2d45]">
@@ -76,12 +76,12 @@ export const AdminUsersPage: React.FC = () => {
                       <td className="px-5 py-4 font-mono text-xs text-gray-300">
                         {u.login ?? '—'}
                       </td>
-                      <td className="px-5 py-4 text-gray-300">Бухгалтер</td>
+                      <td className="px-5 py-4 text-gray-300">Accountant</td>
                       <td className="px-5 py-4">
                         <Badge tone={st.tone}>{st.label}</Badge>
                       </td>
                       <td className="px-5 py-4 text-xs text-gray-400">
-                        {new Date(u.createdAt).toLocaleDateString('ru-RU')}
+                        {new Date(u.createdAt).toLocaleDateString('en-US')}
                       </td>
                       <td className="px-5 py-4">
                         <div className="flex justify-end gap-2">
@@ -91,7 +91,7 @@ export const AdminUsersPage: React.FC = () => {
                             onClick={() => handleReset(u.id)}
                           >
                             <KeyRound className="h-3.5 w-3.5" />
-                            Сбросить доступ
+                            Reset access
                           </Button>
                           <Button
                             variant={u.status === 'disabled' ? 'secondary' : 'danger'}
@@ -104,7 +104,7 @@ export const AdminUsersPage: React.FC = () => {
                             }
                           >
                             <Power className="h-3.5 w-3.5" />
-                            {u.status === 'disabled' ? 'Включить' : 'Отключить'}
+                            {u.status === 'disabled' ? 'Enable' : 'Disable'}
                           </Button>
                         </div>
                       </td>

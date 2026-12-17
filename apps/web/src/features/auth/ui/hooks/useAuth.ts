@@ -22,7 +22,7 @@ export const useLogin = () => {
   return useMutation({
     mutationFn: (creds: LoginCredentials) => loginUseCase(creds),
     onSuccess: (res) => {
-      // Изоляция кэша при входе/смене пользователя
+      // Isolate the cache on sign-in or user switch
       qc.clear();
       setSession(res.user, res.accessToken);
       navigate(getHomePathByRole(res.user.role), { replace: true });

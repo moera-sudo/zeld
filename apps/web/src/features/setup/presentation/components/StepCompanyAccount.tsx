@@ -54,34 +54,34 @@ export const StepCompanyAccount: React.FC<{
   return (
     <form onSubmit={handleSubmit(submit)} className="space-y-5">
       <div>
-        <h2 className="text-lg font-semibold text-white">1. Компания и администратор</h2>
+        <h2 className="text-lg font-semibold text-white">1. Company and administrator</h2>
         <p className="text-sm text-gray-400">
-          Создайте учётную запись владельца сервера и задайте мастер-пароль.
+          Create the server owner's account and set a master password.
         </p>
       </div>
 
-      <Banner tone="info" title="Зачем нужен надёжный пароль">
-        Этим паролем на сервере шифруется ключ трат (Argon2id + XChaCha20-Poly1305). Без него
-        невозможно одобрить выплаты или восстановить доступ.
+      <Banner tone="info" title="Why a strong password matters">
+        This password encrypts the spending key on the server (Argon2id + XChaCha20-Poly1305). Without it
+        you cannot approve payouts or restore access.
       </Banner>
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Input
-          label="Название компании"
+          label="Company name"
           placeholder="Acme Crypto"
           error={errors.companyName?.message}
           {...register('companyName')}
         />
         <Input
-          label="Имя администратора"
-          placeholder="Алихан"
+          label="Administrator name"
+          placeholder="Alikhan"
           error={errors.adminName?.message}
           {...register('adminName')}
         />
       </div>
 
       <Input
-        label="Логин администратора"
+        label="Administrator login"
         placeholder="admin"
         error={errors.adminLogin?.message}
         {...register('adminLogin')}
@@ -90,9 +90,9 @@ export const StepCompanyAccount: React.FC<{
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Input
-            label="Пароль"
+            label="Password"
             type={showPass ? 'text' : 'password'}
-            placeholder="Минимум 10 символов"
+            placeholder="At least 10 characters"
             error={errors.password?.message}
             rightSlot={
               <button
@@ -118,13 +118,13 @@ export const StepCompanyAccount: React.FC<{
                   />
                 ))}
               </div>
-              <p className="text-xs text-gray-400">Надёжность: {strength.label}</p>
+              <p className="text-xs text-gray-400">Strength: {strength.label}</p>
             </div>
           )}
         </div>
 
         <Input
-          label="Повторите пароль"
+          label="Repeat password"
           type={showPass ? 'text' : 'password'}
           placeholder="••••••••••"
           error={errors.confirmPassword?.message}
@@ -133,7 +133,7 @@ export const StepCompanyAccount: React.FC<{
       </div>
 
       <div className="flex justify-end pt-2">
-        <Button type="submit">Далее: Сеть и узел</Button>
+        <Button type="submit">Next: Network and node</Button>
       </div>
     </form>
   );

@@ -18,7 +18,7 @@ export const InviteAccountantModal: React.FC<{
   const [expired, setExpired] = useState(false);
   const [copied, setCopied] = useState(false);
 
-  // Синхронизируем при открытии для "Сброса доступа"
+  // Sync on open for "Reset access"
   React.useEffect(() => {
     if (open) {
       setInvite(initialInvite);
@@ -53,28 +53,28 @@ export const InviteAccountantModal: React.FC<{
     <Modal
       open={open}
       onClose={onClose}
-      title={invite ? `Приглашение: ${invite.name}` : 'Создать бухгалтера'}
-      subtitle="Одноразовая ссылка действует 5 минут. Бухгалтер сам задаст логин и пароль."
+      title={invite ? `Invitation: ${invite.name}` : 'Create accountant'}
+      subtitle="The one-time link is valid for 5 minutes. The accountant sets their own login and password."
     >
       {!invite ? (
         <form onSubmit={handleCreate} className="space-y-4">
           <Input
-            label="Имя бухгалтера"
-            placeholder="Например: Айгуль Серикова"
+            label="Accountant name"
+            placeholder="For example: Aigul Serikova"
             value={name}
             onChange={(e) => setName(e.target.value)}
             autoFocus
           />
           <Banner tone="info">
-            Бухгалтер сможет готовить ведомости и приглашать сотрудников, но не получит доступ к
-            ключу трат (в режиме разделения обязанностей).
+            The accountant can prepare payrolls and invite employees but will not get access to the
+            spending key (in separation-of-duties mode).
           </Banner>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" onClick={onClose}>
-              Отмена
+              Cancel
             </Button>
             <Button type="submit" disabled={!name.trim()} loading={createInvite.isPending}>
-              Создать ссылку-приглашение
+              Create invitation link
             </Button>
           </div>
         </form>
@@ -85,7 +85,7 @@ export const InviteAccountantModal: React.FC<{
               <QRCodeSVG value={invite.inviteUrl} size={156} />
             </div>
             <div className="flex items-center gap-2 text-xs text-gray-400">
-              <span>Ссылка сгорит через:</span>
+              <span>Link expires in:</span>
               <CountdownTimer
                 expiresAtIso={invite.expiresAt}
                 onExpire={() => setExpired(true)}
@@ -101,12 +101,12 @@ export const InviteAccountantModal: React.FC<{
             />
             <Button type="button" variant="secondary" onClick={handleCopy}>
               {copied ? <Check className="h-4 w-4 text-emerald-400" /> : <Copy className="h-4 w-4" />}
-              {copied ? 'Скопировано' : 'Копировать'}
+              {copied ? 'Copied' : 'Copy'}
             </Button>
           </div>
 
           {expired && (
-            <Banner tone="warning">Срок действия ссылки истёк. Сгенерируйте новую.</Banner>
+            <Banner tone="warning">The link has expired. Generate a new one.</Banner>
           )}
 
           <div className="flex justify-between pt-2">
@@ -117,10 +117,10 @@ export const InviteAccountantModal: React.FC<{
               onClick={handleRegenerate}
             >
               <RefreshCw className="h-4 w-4" />
-              Новая ссылка
+              New link
             </Button>
             <Button type="button" onClick={onClose}>
-              Готово
+              Done
             </Button>
           </div>
         </div>

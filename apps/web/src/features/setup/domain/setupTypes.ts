@@ -11,33 +11,33 @@ export interface LightwalletdCheckResult {
 }
 
 export interface GeneratedWalletPreview {
-  words: string[]; // 24 слова (показываются только при создании, не сохраняются в localStorage)
+  words: string[]; // 24 words (shown only on creation, never saved to localStorage)
   unifiedAddress: string;
   znsName?: string;
 }
 
 export interface SetupDraft {
-  // Шаг 1
+  // Step 1
   companyName: string;
   adminName: string;
   adminLogin: string;
   password: string;
-  // Шаг 2
+  // Step 2
   network: NetworkType;
   lightwalletdUrl: string;
   lightwalletdVerified: boolean;
-  // Шаг 3
+  // Step 3
   walletMode: WalletMode;
   generatedWords: string[];
-  importSecret: string; // seed или spending key при импорте
+  importSecret: string; // seed or spending key on import
   walletAddress: string;
   walletVerifiedWords: boolean;
-  // Шаг 4
+  // Step 4
   salaryCurrency: CurrencyCode;
   rateSource: RateSource;
   timezone: string;
   paydayRule: 'day_25_10_00' | 'last_business_day';
-  // Шаг 5
+  // Step 5
   backupDownloaded: boolean;
 }
 

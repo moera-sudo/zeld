@@ -22,13 +22,13 @@ export const StepWallet: React.FC<{
   const [revealSeed, setRevealSeed] = useState(false);
   const [generating, setGenerating] = useState(false);
 
-  // Проверка слов №3, №11, №19
+  // Check words #3, #11, #19
   const [w3, setW3] = useState('');
   const [w11, setW11] = useState('');
   const [w19, setW19] = useState('');
   const [seedError, setSeedError] = useState<string | null>(null);
 
-  // Режим импорта
+  // Import mode
   const [importSecret, setImportSecret] = useState(draft.importSecret);
   const [importError, setImportError] = useState<string | null>(null);
 
@@ -53,11 +53,11 @@ export const StepWallet: React.FC<{
   const handleContinue = () => {
     if (mode === 'create') {
       if (words.length !== 24) {
-        setSeedError('Сначала сгенерируйте кошелёк');
+        setSeedError('Generate the wallet first');
         return;
       }
       if (!verifySeedCheckWords(words, { w3, w11, w19 })) {
-        setSeedError('Контрольные слова не совпадают. Сверьтесь с записанной фразой.');
+        setSeedError('Check words do not match. Compare with the phrase you wrote down.');
         return;
       }
       onNext({
@@ -72,7 +72,7 @@ export const StepWallet: React.FC<{
 
     const check = validateImportSecret(importSecret);
     if (!check.valid) {
-      setImportError(check.reason ?? 'Неверный формат ключа');
+      setImportError(check.reason ?? 'Invalid key format');
       return;
     }
     onNext({
@@ -86,13 +86,13 @@ export const StepWallet: React.FC<{
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-lg font-semibold text-white">3. Кошелёк компании</h2>
+        <h2 className="text-lg font-semibold text-white">3. Company wallet</h2>
         <p className="text-sm text-gray-400">
-          Создайте новый shielded-кошелёк или импортируйте существующий.
+          Create a new shielded wallet or import an existing one.
         </p>
       </div>
 
-      {/* Переключатель режима */}
+      {/* Mode switch */}
       <div className="grid grid-cols-2 gap-2 rounded-xl border border-[#1f2d45] bg-[#0b111c] p-1">
         <button
           type="button"
@@ -104,7 +104,7 @@ export const StepWallet: React.FC<{
           }`}
         >
           <PlusCircle className="h-4 w-4 text-emerald-400" />
-          Создать новый
+          Create new
         </button>
         <button
           type="button"
@@ -116,7 +116,7 @@ export const StepWallet: React.FC<{
           }`}
         >
           <KeyRound className="h-4 w-4 text-blue-400" />
-          Импортировать
+          Import
         </button>
       </div>
 
@@ -125,18 +125,18 @@ export const StepWallet: React.FC<{
           {words.length === 0 ? (
             <div className="rounded-xl border border-dashed border-[#273854] bg-[#0b111c]/60 p-6 text-center space-y-3">
               <p className="text-sm text-gray-300">
-                Сервер сгенерирует 24 слова seed-фразы и сразу зашифрует spending key вашим
-                паролем. После завершения мастера seed-фраза больше никогда не будет показана.
+                The server will generate a 24-word seed phrase and immediately encrypt the spending key with your
+                password. Once the wizard is finished, the seed phrase will never be shown again.
               </p>
               <Button type="button" loading={generating} onClick={handleGenerate}>
-                Сгенерировать 24 слова
+                Generate 24 words
               </Button>
             </div>
           ) : (
             <>
               <div className="flex items-center justify-between">
                 <span className="text-sm font-medium text-gray-200">
-                  Запишите seed-фразу на бумаге (24 слова):
+                  Write the seed phrase down on paper (24 words):
                 </span>
                 <div className="flex gap-2">
                   <Button
@@ -146,7 +146,7 @@ export const StepWallet: React.FC<{
                     onClick={() => setRevealSeed((v) => !v)}
                   >
                     {revealSeed ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
-                    {revealSeed ? 'Скрыть' : 'Показать'}
+                    {revealSeed ? 'Hide' : 'Show'}
                   </Button>
                   <Button
                     type="button"
@@ -155,7 +155,7 @@ export const StepWallet: React.FC<{
                     onClick={handleCopySeed}
                   >
                     <Copy className="h-3.5 w-3.5" />
-                    Копировать
+                    Copy
                   </Button>
                 </div>
               </div>
@@ -176,12 +176,12 @@ export const StepWallet: React.FC<{
 
               <div className="space-y-3 rounded-xl border border-[#1f2d45] bg-[#0e1522] p-4">
                 <div className="text-sm font-medium text-white">
-                  Проверка сохранения: введите слова №{SEED_CHECK_INDICES.join(', №')}
+                  Backup check: enter words #{SEED_CHECK_INDICES.join(', #')}
                 </div>
                 <div className="grid gap-3 sm:grid-cols-3">
                   <Input
-                    label="Слово №3"
-                    placeholder="слово #3"
+                    label="Word #3"
+                    placeholder="word #3"
                     value={w3}
                     onChange={(e) => {
                       setW3(e.target.value);
@@ -189,8 +189,8 @@ export const StepWallet: React.FC<{
                     }}
                   />
                   <Input
-                    label="Слово №11"
-                    placeholder="слово #11"
+                    label="Word #11"
+                    placeholder="word #11"
                     value={w11}
                     onChange={(e) => {
                       setW11(e.target.value);
@@ -198,8 +198,8 @@ export const StepWallet: React.FC<{
                     }}
                   />
                   <Input
-                    label="Слово №19"
-                    placeholder="слово #19"
+                    label="Word #19"
+                    placeholder="word #19"
                     value={w19}
                     onChange={(e) => {
                       setW19(e.target.value);
@@ -215,7 +215,7 @@ export const StepWallet: React.FC<{
       ) : (
         <div className="space-y-3">
           <label className="block text-sm font-medium text-gray-200">
-            Seed-фраза (24 слова через пробел) или Unified Spending Key
+            Seed phrase (24 space-separated words) or Unified Spending Key
           </label>
           <textarea
             rows={4}
@@ -229,17 +229,17 @@ export const StepWallet: React.FC<{
           />
           {importError && <p className="text-xs text-rose-400">{importError}</p>}
           <Banner tone="warning">
-            Ключ шифруется вашим паролем администратора и хранится только на этом сервере.
+            The key is encrypted with your administrator password and stored only on this server.
           </Banner>
         </div>
       )}
 
       <div className="flex justify-between pt-2">
         <Button type="button" variant="ghost" onClick={onBack}>
-          Назад
+          Back
         </Button>
         <Button type="button" onClick={handleContinue}>
-          Далее: Валюта и расписание
+          Next: Currency and schedule
         </Button>
       </div>
     </div>

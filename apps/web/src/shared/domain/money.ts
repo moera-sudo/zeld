@@ -25,7 +25,7 @@ export function formatCoins(z: Zatoshi, decimals: 2 | 4 | 8 = 2): string {
 
 export function zatoshiToUsd(z: Zatoshi, usdPerZec: number): string {
   const coins = Number(z) / 100_000_000;
-  return (coins * usdPerZec).toLocaleString('ru-RU', {
+  return (coins * usdPerZec).toLocaleString('en-US', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
