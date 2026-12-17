@@ -99,9 +99,8 @@
   background: var(--highlight);
   border: none;
   border-radius: var(--radius-full);
-  box-shadow: 0 6px 18px rgba(246, 201, 107, 0.45);
   cursor: pointer;
-  transition: background 0.15s, transform 0.15s, box-shadow 0.15s;
+  transition: background 0.15s, transform 0.15s;
 }
 
 .submit:hover {
@@ -110,7 +109,6 @@
 
 .submit:active {
   transform: translateY(1px);
-  box-shadow: 0 3px 10px rgba(246, 201, 107, 0.4);
 }
 
 .submit:focus-visible {

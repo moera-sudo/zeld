@@ -1,25 +1,19 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { ShieldCheck } from 'lucide-react';
-import { useContainer } from '../../../../app/di/ContainerContext';
-import { Banner, Card } from '../../../../shared/ui/primitives';
-import { Stepper } from '../../../../shared/ui/Stepper';
-import { useSystemBootStatus } from '../../../auth';
-import { CompleteSetupResult, SetupDraft } from '../../domain/setupTypes';
-import { StepCompanyAccount } from '../components/StepCompanyAccount';
-import { StepCurrencySchedule } from '../components/StepCurrencySchedule';
-import { StepNetwork } from '../components/StepNetwork';
-import { StepSummaryBackup } from '../components/StepSummaryBackup';
-import { StepWallet } from '../components/StepWallet';
-
-const STEPS = [
-  { id: 1, title: 'Company' },
-  { id: 2, title: 'Network' },
-  { id: 3, title: 'Wallet' },
-  { id: 4, title: 'Currency' },
-  { id: 5, title: 'Backup' },
-];
+import { useContainer } from '../../../../../app/di/ContainerContext';
+import { Button } from '../../../../../shared/ui/Button/Button';
+import { Notice } from '../../../../../shared/ui/Notice/Notice';
+import { useSystemBootStatus } from '../../../../auth';
+import { CompleteSetupResult, SetupDraft } from '../../../domain/setupTypes';
+import { SetupStepper } from '../../components/SetupStepper/SetupStepper';
+import { StepCompanyAccount } from '../../components/StepCompanyAccount/StepCompanyAccount';
+import { StepCurrencySchedule } from '../../components/StepCurrencySchedule/StepCurrencySchedule';
+import { StepNetwork } from '../../components/StepNetwork/StepNetwork';
+import { StepSummaryBackup } from '../../components/StepSummaryBackup/StepSummaryBackup';
+import { StepWallet } from '../../components/StepWallet/StepWallet';
+import { SETUP_STEPS } from '../../setupSteps';
+import s from './SetupPage.module.css';
 
 const INITIAL_DRAFT: SetupDraft = {
   companyName: '',
@@ -56,17 +50,13 @@ export const SetupPage: React.FC = () => {
   // If the system is already set up and we are not on the final backup step 5, close /setup
   if (bootStatus?.initialized && step < 5) {
     return (
-      <div className="mx-auto max-w-md space-y-4">
-        <Banner tone="warning" title="Setup wizard closed">
-          The system is already initialized. Settings are available only to the administrator after signing in.
-        </Banner>
-        <button
-          type="button"
-          onClick={() => navigate('/login', { replace: true })}
-          className="text-sm font-medium text-emerald-400 underline"
-        >
-          Go to the sign-in page
-        </button>
+      <div className={s.closed}>
+        <h1 className={s.closedTitle}>Setup is already complete</h1>
+        <Notice tone="warning" title="Setup wizard closed">
+          The system is already initialized. Settings are available only to the administrator
+          after signing in.
+        </Notice>
+        <Button onClick={() => navigate('/login', { replace: true })}>Go to sign-in</Button>
       </div>
     );
   }
@@ -94,46 +84,30 @@ export const SetupPage: React.FC = () => {
   };
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6">
-      <div className="flex items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-500/30 bg-emerald-500/10 text-emerald-400">
-          <ShieldCheck className="h-5 w-5" />
+    <div className={s.window}>
+      <aside className={s.sidebar}>
+        <div className={s.brand}>
+          <span className={s.brandName}>Zeld</span>
+          <span className={s.brandLabel}>First launch</span>
         </div>
-        <div>
-          <h1 className="text-xl font-semibold text-white">Zeld first launch</h1>
-          <p className="text-xs text-gray-400">
-            Set up your company's private payroll infrastructure
-          </p>
-        </div>
-      </div>
+        <SetupStepper steps={SETUP_STEPS} currentStep={step} />
+      </aside>
 
-      <Card>
-        <Stepper steps={STEPS} currentStep={step} />
-
+      <section className={s.content}>
         {submitError && (
-          <div className="mb-4">
-            <Banner tone="error" title="Initialization error">
+          <div className={s.error}>
+            <Notice tone="error" title="Initialization error">
               {submitError}
-            </Banner>
+            </Notice>
           </div>
         )}
 
-        {step === 1 && (
-          <StepCompanyAccount draft={draft} onNext={(p) => updateAndGo(p, 2)} />
-        )}
+        {step === 1 && <StepCompanyAccount draft={draft} onNext={(p) => updateAndGo(p, 2)} />}
         {step === 2 && (
-          <StepNetwork
-            draft={draft}
-            onBack={() => setStep(1)}
-            onNext={(p) => updateAndGo(p, 3)}
-          />
+          <StepNetwork draft={draft} onBack={() => setStep(1)} onNext={(p) => updateAndGo(p, 3)} />
         )}
         {step === 3 && (
-          <StepWallet
-            draft={draft}
-            onBack={() => setStep(2)}
-            onNext={(p) => updateAndGo(p, 4)}
-          />
+          <StepWallet draft={draft} onBack={() => setStep(2)} onNext={(p) => updateAndGo(p, 4)} />
         )}
         {step === 4 && (
           <StepCurrencySchedule
@@ -151,7 +125,7 @@ export const SetupPage: React.FC = () => {
             onFinish={() => navigate('/login', { replace: true })}
           />
         )}
-      </Card>
+      </section>
     </div>
   );
 };

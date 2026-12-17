@@ -12,12 +12,19 @@
   --highlight-hover: #f2bc4e;
   --highlight-strong: #e0a93a;    /* yellow on white (icons, strokes) */
   --highlight-soft: #fbe7b5;      /* glows, gradients */
-  --text-on-highlight: #1a1a1a;
+  --text-on-highlight: #ffffff;
   --text: #1a1a1a;
   --text-muted: #8a867e;
   --border: #e6e1d6;
   --notice-bg: #f7f4ec;
   --danger: #d9534f;
+  --danger-soft: #fbecea;
+  --success: #3d8b57;
+  --success-soft: #e9f4ec;
+  --warning: #b7791f;
+  --warning-soft: #fdf3dc;
+  --info: #5b6b7f;
+  --info-soft: #f1efe9;
 
   /* Radius */
   --radius-sm: 10px;
