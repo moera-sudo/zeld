@@ -1,4 +1,18 @@
 name: local
 variables:
   - name: baseUrl
-    value: http://127.0.0.1:8000
+    value: "http://127.0.0.1:8000"
+  - name: setupCode
+    value: ""
+  - name: publicUrl
+    value: "http://localhost:5173"
+  - name: accountantLogin
+    value: "accountant@example.com"
+  - name: accountantPassword
+    value: "accountant-password"
+  - name: walletPassword
+    value: "wallet-password"
+  - name: employeePassword
+    value: "employee-password"
+  - name: employeeAddress
+    value: "utest1qpzry9x8gf2tvdw0s3jn54khce6mua7lqpzry9x8gf2tvdw0s3jn54khce6mua7lqpzry9x8gf2tvdw0s3jn54khce6mua7lqpzry9x8gf2tvdw0s3jn54khce6mua7lqpzry9x8gf2tv"

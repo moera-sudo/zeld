@@ -1,0 +1,18 @@
+info:
+  name: "Get salary: not set"
+  type: http
+  seq: 1
+http:
+  method: GET
+  url: "{{baseUrl}}/api/payroll/employees/{{employeeId}}/salary-settings"
+  auth:
+    type: bearer
+    token: "{{accountantToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "404"
+    - expression: res.body.code
+      operator: eq
+      value: "salary_setting_not_found"

@@ -1,0 +1,18 @@
+info:
+  name: "Pause employee"
+  type: http
+  seq: 1
+http:
+  method: POST
+  url: "{{baseUrl}}/api/team/employees/{{employeeId}}/pause"
+  auth:
+    type: bearer
+    token: "{{accountantToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.status
+      operator: eq
+      value: "paused"

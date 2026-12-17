@@ -52,13 +52,32 @@ async def get_verified_address(db: AsyncSession, employee_id: uuid.UUID) -> Empl
     )
 
 
+def add_employee_entry(
+    db: AsyncSession,
+    employee: Employee,
+    action: str,
+    user_id: uuid.UUID | None = None,
+    details: dict[str, object] | None = None,
+) -> None:
+    """Journal entry about an employee, used by all features. Does not commit."""
+    journal_service.add_entry(
+        db,
+        employee.company_id,
+        action,
+        user_id=user_id,
+        entity="employee",
+        entity_id=employee.id,
+        details=details,
+    )
+
+
 async def create_employee(
     db: AsyncSession, auth: CurrentAuth, data: CreateEmployeeRequest
 ) -> Employee:
     employee = Employee(company_id=auth.company.id, **data.model_dump())
     db.add(employee)
     await db.flush()
-    _add_journal_entry(db, auth, employee, "employee.created")
+    add_employee_entry(db, employee, "employee.created", auth.user.id)
     await db.commit()
     return employee
 
@@ -73,7 +92,7 @@ async def update_employee(
         return employee
     for field, value in changes.items():
         setattr(employee, field, value)
-    _add_journal_entry(db, auth, employee, "employee.updated", {"fields": sorted(changes)})
+    add_employee_entry(db, employee, "employee.updated", auth.user.id, {"fields": sorted(changes)})
     await db.commit()
     return employee
 
@@ -84,7 +103,7 @@ async def pause_employee(db: AsyncSession, auth: CurrentAuth, employee_id: uuid.
     if employee.status is not EmployeeStatus.ACTIVE:
         raise EmployeeNotActiveError
     employee.status = EmployeeStatus.PAUSED
-    _add_journal_entry(db, auth, employee, "employee.paused")
+    add_employee_entry(db, employee, "employee.paused", auth.user.id)
     await db.commit()
     return employee
 
@@ -97,24 +116,6 @@ async def resume_employee(db: AsyncSession, auth: CurrentAuth, employee_id: uuid
     # The address may have been changed during the pause
     has_address = await get_verified_address(db, employee.id) is not None
     employee.status = EmployeeStatus.ACTIVE if has_address else EmployeeStatus.PENDING_VERIFICATION
-    _add_journal_entry(db, auth, employee, "employee.resumed")
+    add_employee_entry(db, employee, "employee.resumed", auth.user.id)
     await db.commit()
     return employee
-
-
-def _add_journal_entry(
-    db: AsyncSession,
-    auth: CurrentAuth,
-    employee: Employee,
-    action: str,
-    details: dict[str, object] | None = None,
-) -> None:
-    journal_service.add_entry(
-        db,
-        auth.company.id,
-        action,
-        user_id=auth.user.id,
-        entity="employee",
-        entity_id=employee.id,
-        details=details,
-    )

@@ -1,0 +1,5 @@
+info:
+  name: Payroll
+  type: folder
+  seq: 8
+docs: "Accountant only. Needs employeeId from the Team folder."

@@ -10,6 +10,7 @@ from src.features.dev_wallet.schemas import (
     FaultRequest,
     MineRequest,
     MineResponse,
+    SentPaymentResponse,
 )
 from src.wallet.exceptions import WalletNotInitializedError
 from src.wallet.mock import MockWalletClient
@@ -57,3 +58,24 @@ async def add_fault(
     payload: FaultRequest, wallet: MockWalletClient = Depends(get_mock_wallet)
 ) -> None:
     wallet.fail_next(payload.fault)
+
+
+@router.get(
+    "/sent",
+    response_model=list[SentPaymentResponse],
+    summary="List sent payments",
+    description=(
+        "Newest first. Replaces the wallet of the recipient: the code of an address check is in "
+        "the memo of the first item."
+    ),
+    responses=error_responses(NotFoundError),
+)
+async def list_sent_payments(
+    wallet: MockWalletClient = Depends(get_mock_wallet),
+) -> list[SentPaymentResponse]:
+    return [
+        SentPaymentResponse(
+            to=send.to, amount_zat=send.amount_zat, memo=send.memo, idempotency_key=key
+        )
+        for key, send in reversed(wallet.chain.state.sends.items())
+    ]

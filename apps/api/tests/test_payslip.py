@@ -51,13 +51,11 @@ def test_payslip_memo_fits_wallet_limit_and_wallet_request() -> None:
         to="utest1" + "q" * 40,
         amount_zat=proof.document.zec_amount_zatoshi,
         memo=proof.memo,
-        idempotency_key=f"payslip:{proof.document.payslip_id}",
+        idempotency_key=f"salary:{proof.document.employee_id}:2026-11",
     )
 
     assert len(request.memo.encode("utf-8")) <= MEMO_MAX_BYTES
-    assert request.memo == (
-        f"zeld:payslip:v1:{proof.document.payslip_id}:{proof.sha256}"
-    )
+    assert request.memo == (f"zeld:payslip:v1:{proof.document.payslip_id}:{proof.sha256}")
 
 
 def test_payslip_rejects_float_money_and_rates() -> None:
@@ -65,4 +63,3 @@ def test_payslip_rejects_float_money_and_rates() -> None:
         sample_payslip(salary_amount=1250.0)
     with pytest.raises(ValidationError):
         sample_payslip(rate_fiat_per_zec=625.0)
-

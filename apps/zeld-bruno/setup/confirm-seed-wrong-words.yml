@@ -1,0 +1,28 @@
+info:
+  name: "Confirm seed phrase: wrong words"
+  type: http
+  seq: 7
+http:
+  method: POST
+  url: "{{baseUrl}}/api/setup/wallet/confirm"
+  body:
+    type: json
+    data: |-
+      {
+        "words": {
+          "1": "wrong",
+          "12": "wrong",
+          "24": "wrong"
+        }
+      }
+  auth:
+    type: bearer
+    token: "{{accountantToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "422"
+    - expression: res.body.code
+      operator: eq
+      value: "wrong_seed_words"

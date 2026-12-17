@@ -1,0 +1,27 @@
+info:
+  name: "Confirm address"
+  type: http
+  seq: 10
+http:
+  method: POST
+  url: "{{baseUrl}}/api/employee/address/confirm"
+  body:
+    type: json
+    data: |-
+      {
+        "code": "{{addressCode}}"
+      }
+  auth:
+    type: bearer
+    token: "{{employeeToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.status
+      operator: eq
+      value: "verified"
+    - expression: res.body.attempts_left
+      operator: eq
+      value: "4"

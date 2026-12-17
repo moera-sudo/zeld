@@ -1,0 +1,28 @@
+info:
+  name: "Use link"
+  type: http
+  seq: 2
+http:
+  method: POST
+  url: "{{baseUrl}}/api/invites/start"
+  body:
+    type: json
+    data: |-
+      {
+        "token": "{{inviteToken}}"
+      }
+  auth: none
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("registrationToken", res.body.registration_token);
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.purpose
+      operator: eq
+      value: "registration"
+    - expression: res.body.company_name
+      operator: isDefined

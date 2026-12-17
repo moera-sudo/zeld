@@ -1,0 +1,18 @@
+info:
+  name: "Resume employee: not paused"
+  type: http
+  seq: 9
+http:
+  method: POST
+  url: "{{baseUrl}}/api/team/employees/{{employeeId}}/resume"
+  auth:
+    type: bearer
+    token: "{{accountantToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "409"
+    - expression: res.body.code
+      operator: eq
+      value: "employee_not_paused"

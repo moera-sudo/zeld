@@ -1,0 +1,18 @@
+info:
+  name: "Get employee: missing"
+  type: http
+  seq: 6
+http:
+  method: GET
+  url: "{{baseUrl}}/api/team/employees/00000000-0000-4000-8000-000000000000"
+  auth:
+    type: bearer
+    token: "{{accountantToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "404"
+    - expression: res.body.code
+      operator: eq
+      value: "employee_not_found"

@@ -1,0 +1,15 @@
+info:
+  name: "Lock wallet"
+  type: http
+  seq: 4
+http:
+  method: POST
+  url: "{{baseUrl}}/api/account/lock"
+  auth:
+    type: bearer
+    token: "{{accountantToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "204"

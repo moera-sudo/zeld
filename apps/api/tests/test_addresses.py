@@ -13,7 +13,8 @@ from src.features.auth.models import RefreshSession
 from src.features.journal.models import JournalEntry
 from src.features.team import service as team_service
 from src.features.team.models import EmployeeAddress
-from src.wallet.mock import BECH32_CHARS, MockWalletClient, random_address
+from src.wallet.mock import MockWalletClient
+from src.wallet.mock_chain import BECH32_CHARS, random_address
 from src.wallet.schemas import SendRequest, SendResult
 from tests.helpers import LOGIN, PASSWORD, add_employee, register_employee, sign_in
 
@@ -87,6 +88,10 @@ async def test_address_is_verified_by_code(
     assert (transfer.to, transfer.amount_zat) == (address, 1_000)
     assert transfer.idempotency_key.startswith("verify:")
     assert len(transfer.memo) == 6 and transfer.memo.isdigit()
+
+    # The mock shows the same transfer instead of a real wallet of the employee
+    sent = (await accountant.get("/api/dev/wallet/sent")).json()
+    assert [(item["to"], item["memo"]) for item in sent] == [(address, transfer.memo)]
 
     confirmed = await confirm(accountant, transfer.memo)
     assert (confirmed.status_code, confirmed.json()["status"]) == (200, "verified")

@@ -9,7 +9,8 @@ from pydantic import SecretStr, ValidationError
 from src.config.settings import Settings, WalletBackend
 from src.wallet.factory import open_wallet_client
 from src.wallet.http import HttpWalletClient
-from src.wallet.mock import MockWalletClient, random_address
+from src.wallet.mock import MockWalletClient
+from src.wallet.mock_chain import random_address
 from src.wallet.schemas import SendRequest
 from tests.wallet.conftest import PASSWORD
 

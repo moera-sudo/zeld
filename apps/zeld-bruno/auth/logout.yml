@@ -1,0 +1,13 @@
+info:
+  name: "Sign out"
+  type: http
+  seq: 8
+http:
+  method: POST
+  url: "{{baseUrl}}/api/auth/logout"
+  auth: none
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "204"

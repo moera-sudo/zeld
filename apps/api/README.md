@@ -55,11 +55,13 @@ A new address returns an `active` employee to `pending_verification`.
 
 Pay only `active` employees and only to `team_service.get_verified_address(db, employee.id)`.
 
-With the mock wallet the code of the test transfer is printed to the log when `LOG_LEVEL=DEBUG`.
+With the mock wallet `GET /api/dev/wallet/sent` shows the test transfer with the code.
 
 ## Rules for features
 
 - Services commit explicitly, `journal_service.add_entry` adds an entry to the same transaction.
+- `team_service.add_employee_entry` does the same for actions with an employee.
 - Domain errors subclass `AppError` and are listed in the endpoint with `error_responses(...)`.
 - Migrations: pull `main` first, then `make migration m="add payroll"` creates the next number, e.g. `0002_add_payroll.py`.
 - Tests: the `accountant` fixture is a client of a configured company, `tests/factories.py` creates employees.
+- A new endpoint gets a request in `apps/zeld-bruno`, check the collection with `make bruno`.

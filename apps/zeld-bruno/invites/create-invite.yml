@@ -1,0 +1,25 @@
+info:
+  name: "Create link"
+  type: http
+  seq: 1
+http:
+  method: POST
+  url: "{{baseUrl}}/api/team/employees/{{employeeId}}/invite"
+  auth:
+    type: bearer
+    token: "{{accountantToken}}"
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("inviteToken", res.body.url.split("#")[1]);
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "201"
+    - expression: res.body.purpose
+      operator: eq
+      value: "registration"
+    - expression: res.body.url
+      operator: contains
+      value: "/invite#"

@@ -1,0 +1,5 @@
+info:
+  name: Pausing payouts
+  type: folder
+  seq: 11
+docs: "Accountant only. Needs an employee with a confirmed address."

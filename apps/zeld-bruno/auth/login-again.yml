@@ -1,0 +1,26 @@
+info:
+  name: "Sign in again"
+  type: http
+  seq: 11
+http:
+  method: POST
+  url: "{{baseUrl}}/api/auth/login"
+  body:
+    type: json
+    data: |-
+      {
+        "login": "{{accountantLogin}}",
+        "password": "{{accountantPassword}}"
+      }
+  auth: none
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("accountantToken", res.body.access_token);
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.access_token
+      operator: isDefined

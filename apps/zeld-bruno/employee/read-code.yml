@@ -1,0 +1,22 @@
+info:
+  name: "Read the code from the memo"
+  type: http
+  seq: 8
+http:
+  method: GET
+  url: "{{baseUrl}}/api/dev/wallet/sent"
+  auth: none
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const code = res.body[0].memo;
+        bru.setVar("addressCode", code);
+        bru.setVar("wrongCode", code === "000000" ? "111111" : "000000");
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body[0].memo
+      operator: matches
+      value: "^[0-9]{6}$"

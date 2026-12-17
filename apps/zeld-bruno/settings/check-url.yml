@@ -1,0 +1,27 @@
+info:
+  name: "Check public address"
+  type: http
+  seq: 4
+http:
+  method: POST
+  url: "{{baseUrl}}/api/settings/check-url"
+  body:
+    type: json
+    data: |-
+      {
+        "public_url": "{{baseUrl}}"
+      }
+  auth:
+    type: bearer
+    token: "{{accountantToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.reachable
+      operator: eq
+      value: "true"
+    - expression: res.body.local_only
+      operator: eq
+      value: "true"

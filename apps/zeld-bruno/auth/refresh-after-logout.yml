@@ -1,0 +1,16 @@
+info:
+  name: "Refresh token: signed out"
+  type: http
+  seq: 10
+http:
+  method: POST
+  url: "{{baseUrl}}/api/auth/refresh"
+  auth: none
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "401"
+    - expression: res.body.code
+      operator: eq
+      value: "session_expired"

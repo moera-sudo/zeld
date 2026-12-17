@@ -1,0 +1,24 @@
+info:
+  name: "Add address: too soon"
+  type: http
+  seq: 7
+http:
+  method: POST
+  url: "{{baseUrl}}/api/employee/address"
+  body:
+    type: json
+    data: |-
+      {
+        "address": "{{employeeAddress}}"
+      }
+  auth:
+    type: bearer
+    token: "{{employeeToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "429"
+    - expression: res.body.code
+      operator: eq
+      value: "too_many_transfers"

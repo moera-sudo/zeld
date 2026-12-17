@@ -1,0 +1,19 @@
+info:
+  name: "Get settings"
+  type: http
+  seq: 1
+http:
+  method: GET
+  url: "{{baseUrl}}/api/settings"
+  auth:
+    type: bearer
+    token: "{{accountantToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.company_name
+      operator: isDefined
+    - expression: res.body.public_url
+      operator: isDefined

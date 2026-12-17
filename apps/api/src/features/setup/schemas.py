@@ -6,13 +6,11 @@ from pydantic import AfterValidator, BaseModel, Field, SecretStr, StringConstrai
 from src.features.auth.schemas import Login, NewPassword
 from src.features.setup.config import setup_settings
 from src.features.setup.constants import ConnectionProblem, SetupStep
-from src.features.setup.utils import check_timezone, normalize_public_url
+from src.features.setup.utils import normalize_public_url
 from src.features.team.constants import Currency
+from src.utils.timezones import Timezone
 
 CompanyName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
-Timezone = Annotated[
-    str, AfterValidator(check_timezone), Field(description="IANA name", examples=["Asia/Almaty"])
-]
 PublicUrl = Annotated[
     str,
     Field(

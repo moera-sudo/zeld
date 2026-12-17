@@ -1,0 +1,5 @@
+info:
+  name: Invites
+  type: folder
+  seq: 9
+docs: "Registration and password reset by a one-time link. Saves employeeToken for the next folder."

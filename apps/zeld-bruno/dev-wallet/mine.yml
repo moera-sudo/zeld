@@ -1,0 +1,22 @@
+info:
+  name: "Add blocks"
+  type: http
+  seq: 2
+http:
+  method: POST
+  url: "{{baseUrl}}/api/dev/wallet/mine"
+  body:
+    type: json
+    data: |-
+      {
+        "blocks": 10
+      }
+  auth: none
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.height
+      operator: gt
+      value: "0"

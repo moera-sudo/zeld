@@ -1,0 +1,24 @@
+info:
+  name: "Add address: another network"
+  type: http
+  seq: 5
+http:
+  method: POST
+  url: "{{baseUrl}}/api/employee/address"
+  body:
+    type: json
+    data: |-
+      {
+        "address": "t1StbPM4X3j4FGM57HpGnb9BMbS7C1nFW1r"
+      }
+  auth:
+    type: bearer
+    token: "{{employeeToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "422"
+    - expression: res.body.code
+      operator: eq
+      value: "wrong_network"

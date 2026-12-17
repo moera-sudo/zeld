@@ -1,10 +1,9 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Setup code, checks of the timezone and of the public address.
+# Setup code and checks of the public address.
 import ipaddress
 import secrets
 import ssl
 from urllib.parse import urlsplit
-from zoneinfo import available_timezones
 
 import httpx
 
@@ -24,12 +23,6 @@ def generate_setup_code() -> str:
 
 def normalize_setup_code(code: str) -> str:
     return "".join(code.split()).replace("-", "").upper()
-
-
-def check_timezone(value: str) -> str:
-    if value not in available_timezones():
-        raise ValueError("unknown timezone")
-    return value
 
 
 def normalize_public_url(value: str) -> str:

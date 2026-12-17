@@ -1,0 +1,31 @@
+info:
+  name: "Create wallet"
+  type: http
+  seq: 6
+http:
+  method: POST
+  url: "{{baseUrl}}/api/setup/wallet"
+  body:
+    type: json
+    data: |-
+      {
+        "password": "{{walletPassword}}"
+      }
+  auth:
+    type: bearer
+    token: "{{accountantToken}}"
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        const words = res.body.seed_phrase;
+        bru.setVar("word1", words[0]);
+        bru.setVar("word12", words[11]);
+        bru.setVar("word24", words[23]);
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "201"
+    - expression: res.body.seed_phrase
+      operator: length
+      value: "24"

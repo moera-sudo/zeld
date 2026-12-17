@@ -1,0 +1,30 @@
+info:
+  name: "Add employee"
+  type: http
+  seq: 1
+http:
+  method: POST
+  url: "{{baseUrl}}/api/team/employees"
+  body:
+    type: json
+    data: |-
+      {
+        "full_name": "Aigerim Sadykova",
+        "nickname": "Aika",
+        "job_title": "Designer"
+      }
+  auth:
+    type: bearer
+    token: "{{accountantToken}}"
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("employeeId", res.body.id);
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "201"
+    - expression: res.body.status
+      operator: eq
+      value: "invited"

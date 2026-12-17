@@ -1,0 +1,27 @@
+info:
+  name: "Create company: wrong code"
+  type: http
+  seq: 2
+http:
+  method: POST
+  url: "{{baseUrl}}/api/setup/company"
+  body:
+    type: json
+    data: |-
+      {
+        "setup_code": "AAAA-AAAA-AAAA-AAAA",
+        "company_name": "Acme",
+        "currency": "USD",
+        "timezone": "Asia/Almaty",
+        "login": "{{accountantLogin}}",
+        "password": "{{accountantPassword}}"
+      }
+  auth: none
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "403"
+    - expression: res.body.code
+      operator: eq
+      value: "wrong_setup_code"

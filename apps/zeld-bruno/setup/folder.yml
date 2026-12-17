@@ -1,0 +1,5 @@
+info:
+  name: Setup wizard
+  type: folder
+  seq: 2
+docs: "Works once, on an installation without a company. Set setupCode from the server console (make setup-code). On a configured installation skip this folder."

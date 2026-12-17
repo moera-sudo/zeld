@@ -1,0 +1,21 @@
+info:
+  name: "Get top-up address"
+  type: http
+  seq: 2
+http:
+  method: GET
+  url: "{{baseUrl}}/api/account/address"
+  auth:
+    type: bearer
+    token: "{{accountantToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.address
+      operator: startsWith
+      value: "utest1"
+    - expression: res.body.payment_uri
+      operator: startsWith
+      value: "zcash:utest1"

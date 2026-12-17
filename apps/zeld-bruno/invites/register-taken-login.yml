@@ -1,0 +1,24 @@
+info:
+  name: "Register: login is taken"
+  type: http
+  seq: 4
+http:
+  method: POST
+  url: "{{baseUrl}}/api/invites/register"
+  body:
+    type: json
+    data: |-
+      {
+        "registration_token": "{{registrationToken}}",
+        "login": "{{accountantLogin}}",
+        "password": "{{employeePassword}}"
+      }
+  auth: none
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "409"
+    - expression: res.body.code
+      operator: eq
+      value: "login_taken"

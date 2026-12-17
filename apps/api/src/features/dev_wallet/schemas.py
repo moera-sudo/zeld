@@ -22,5 +22,12 @@ class MineResponse(BaseModel):
     height: int = Field(description="New height of the simulated chain")
 
 
+class SentPaymentResponse(BaseModel):
+    to: str
+    amount_zat: int
+    memo: str
+    idempotency_key: str
+
+
 class FaultRequest(BaseModel):
     fault: MockFault = Field(description="Failure to simulate once")

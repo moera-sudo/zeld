@@ -1,0 +1,28 @@
+info:
+  name: "Complete setup"
+  type: http
+  seq: 10
+http:
+  method: POST
+  url: "{{baseUrl}}/api/setup/complete"
+  body:
+    type: json
+    data: |-
+      {
+        "public_url": "{{publicUrl}}",
+        "payout_day": 5
+      }
+  auth:
+    type: bearer
+    token: "{{accountantToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.company_name
+      operator: eq
+      value: "Acme"
+    - expression: res.body.payout_day
+      operator: eq
+      value: "5"

@@ -1,0 +1,5 @@
+info:
+  name: Mock wallet
+  type: folder
+  seq: 6
+docs: "Exists only with WALLET_BACKEND=mock."

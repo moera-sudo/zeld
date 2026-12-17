@@ -1,0 +1,19 @@
+info:
+  name: "Refresh token"
+  type: http
+  seq: 7
+http:
+  method: POST
+  url: "{{baseUrl}}/api/auth/refresh"
+  auth: none
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("accountantToken", res.body.access_token);
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.access_token
+      operator: isDefined

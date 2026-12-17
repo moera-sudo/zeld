@@ -1,0 +1,30 @@
+info:
+  name: "Register"
+  type: http
+  seq: 5
+http:
+  method: POST
+  url: "{{baseUrl}}/api/invites/register"
+  body:
+    type: json
+    data: |-
+      {
+        "registration_token": "{{registrationToken}}",
+        "login": "{{employeeLogin}}",
+        "password": "{{employeePassword}}"
+      }
+  auth: none
+runtime:
+  scripts:
+    - type: before-request
+      code: |-
+        bru.setVar("employeeLogin", `employee-${Date.now()}`);
+    - type: after-response
+      code: |-
+        bru.setVar("employeeToken", res.body.access_token);
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "201"
+    - expression: res.body.access_token
+      operator: isDefined

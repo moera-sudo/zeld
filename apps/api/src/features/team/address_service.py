@@ -11,7 +11,6 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.config.settings import get_settings
 from src.features.auth.service import CurrentAuth
-from src.features.journal import service as journal_service
 from src.features.team import service as team_service
 from src.features.team.config import team_settings
 from src.features.team.constants import AddressStatus, EmployeeStatus
@@ -69,7 +68,7 @@ async def request_check(
     # A pause made by the accountant stays until the accountant ends it
     if employee.status is EmployeeStatus.ACTIVE:
         employee.status = EmployeeStatus.PENDING_VERIFICATION
-    _add_journal_entry(db, auth, employee.id, "address.check_requested")
+    team_service.add_employee_entry(db, employee, "address.check_requested", auth.user.id)
     await db.flush()
 
     await _send_code(wallet, auth.company.wallet_account_id, new_address, code)
@@ -96,7 +95,7 @@ async def confirm_address(
         pending.attempts_left -= 1
         if pending.attempts_left <= 0:
             pending.status = AddressStatus.FAILED
-            _add_journal_entry(db, auth, employee.id, "address.check_failed")
+            team_service.add_employee_entry(db, employee, "address.check_failed", auth.user.id)
         await db.commit()
         raise WrongCodeError
 
@@ -104,7 +103,7 @@ async def confirm_address(
     pending.verified_at = datetime.now(UTC)
     if employee.status is EmployeeStatus.PENDING_VERIFICATION:
         employee.status = EmployeeStatus.ACTIVE
-    _add_journal_entry(db, auth, employee.id, "address.verified")
+    team_service.add_employee_entry(db, employee, "address.verified", auth.user.id)
     await db.commit()
     return pending
 
@@ -181,16 +180,3 @@ async def _send_code(
         logger.warning("Test transfer has an unknown outcome: check %s", address.id)
     if not get_settings().is_production:
         logger.debug("Address check %s: verification code %s", address.id, code)
-
-
-def _add_journal_entry(
-    db: AsyncSession, auth: CurrentAuth, employee_id: uuid.UUID, action: str
-) -> None:
-    journal_service.add_entry(
-        db,
-        auth.company.id,
-        action,
-        user_id=auth.user.id,
-        entity="employee",
-        entity_id=employee_id,
-    )

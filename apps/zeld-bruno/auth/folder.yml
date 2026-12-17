@@ -1,0 +1,5 @@
+info:
+  name: Authentication
+  type: folder
+  seq: 3
+docs: "Saves accountantToken for the next folders. The refresh token is in a cookie."

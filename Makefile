@@ -21,7 +21,7 @@ API_ENV = DATABASE_URL="$(DB_URL)"
 # 0000, 0001, ...: the number of existing migrations is the next free number
 NEXT_MIGRATION = $(shell printf '%04d' $$(ls $(API)/migrations/versions/*.py | wc -l))
 
-.PHONY: help env up down logs db api-dev migrate migration test lint fmt \
+.PHONY: help env up down logs db api-dev migrate migration test bruno lint fmt \
 	setup-code reset-accountant-password
 
 help: ## Show available commands
@@ -57,6 +57,9 @@ migration: migrate ## Generate a migration: make migration m="add payouts"
 
 test: $(DB_READY) ## Run API tests in a separate zeld_test database (DB=local|docker)
 	@cd $(API) && TEST_DATABASE_URL="$(DB_URL)_test" uv run pytest $(args)
+
+bruno: $(DB_READY) ## Run the Bruno collection against a fresh API in a separate zeld_bruno database (DB=local|docker)
+	@DATABASE_URL="$(DB_URL)_bruno" ./scripts/test-bruno.sh
 
 setup-code: ## Print a new one-time code for the setup wizard (DB=local|docker)
 	@cd $(API) && $(API_ENV) uv run python -m src.cli setup-code

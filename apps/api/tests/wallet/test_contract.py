@@ -24,7 +24,8 @@ from src.wallet.exceptions import (
     WrongSeedWordsError,
     WrongWalletPasswordError,
 )
-from src.wallet.mock import MockFault, random_address
+from src.wallet.mock import MockFault
+from src.wallet.mock_chain import random_address
 from src.wallet.schemas import SendRequest
 from tests.wallet.conftest import PASSWORD, Harness
 
@@ -259,7 +260,7 @@ async def test_unavailable_wallet(wallet: Harness) -> None:
 async def test_new_attempt_only_after_proven_expiry(wallet: Harness) -> None:
     await wallet.set_up(5 * TAZ)
     request = payment()
-    wallet.chain.mining_paused = True
+    wallet.chain.chain.mining_paused = True
     first = await wallet.client.send(wallet.account_id, request)
 
     # The expiry height has passed, the safety margin has not
@@ -276,7 +277,7 @@ async def test_new_attempt_only_after_proven_expiry(wallet: Harness) -> None:
     with pytest.raises(IdempotencyConflictError):
         await wallet.client.send(wallet.account_id, payment(amount=1))
 
-    wallet.chain.mining_paused = False
+    wallet.chain.chain.mining_paused = False
     second = await wallet.client.send(wallet.account_id, request)
     assert second.attempt == 2 and second.txid != first.txid
     wallet.chain.mine()

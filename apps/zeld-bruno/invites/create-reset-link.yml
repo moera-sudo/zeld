@@ -1,0 +1,22 @@
+info:
+  name: "Create password reset link"
+  type: http
+  seq: 7
+http:
+  method: POST
+  url: "{{baseUrl}}/api/team/employees/{{employeeId}}/invite"
+  auth:
+    type: bearer
+    token: "{{accountantToken}}"
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("inviteToken", res.body.url.split("#")[1]);
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "201"
+    - expression: res.body.purpose
+      operator: eq
+      value: "password_reset"

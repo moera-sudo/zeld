@@ -1,0 +1,19 @@
+info:
+  name: "Get current step"
+  type: http
+  seq: 1
+http:
+  method: GET
+  url: "{{baseUrl}}/api/setup/status"
+  auth: none
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.step
+      operator: eq
+      value: "company"
+    - expression: res.body.network
+      operator: eq
+      value: "testnet"

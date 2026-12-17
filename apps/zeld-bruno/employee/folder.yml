@@ -1,0 +1,5 @@
+info:
+  name: Employee cabinet
+  type: folder
+  seq: 10
+docs: "Employee only. Needs employeeToken from the Invites folder. The code comes from the mock wallet, with a real one read it in the wallet of the employee."

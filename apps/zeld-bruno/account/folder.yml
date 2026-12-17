@@ -1,0 +1,5 @@
+info:
+  name: Company account
+  type: folder
+  seq: 5
+docs: "Accountant only. Locking stops all payouts until the next unlock."

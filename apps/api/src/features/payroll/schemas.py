@@ -5,12 +5,11 @@ from typing import Annotated
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
-from pydantic import AfterValidator, BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-from src.features.setup.utils import check_timezone
 from src.features.team.constants import Currency
+from src.utils.timezones import Timezone
 
-Timezone = Annotated[str, AfterValidator(check_timezone), Field(max_length=64)]
 SalaryAmount = Annotated[
     Decimal,
     Field(gt=Decimal("0"), max_digits=18, decimal_places=2, description="Positive fiat amount"),
@@ -24,7 +23,7 @@ class SalarySettingRequest(BaseModel):
     priority: Priority
     payout_date: date = Field(description="Local calendar date of the payout window")
     payout_time: time = Field(description="Local time of the payout window")
-    timezone: Timezone = Field(description="IANA timezone, for example Asia/Almaty")
+    timezone: Timezone
 
     @model_validator(mode="after")
     def payout_window_is_future(self) -> SalarySettingRequest:

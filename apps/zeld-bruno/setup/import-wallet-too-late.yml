@@ -1,0 +1,27 @@
+info:
+  name: "Import wallet: wallet already exists"
+  type: http
+  seq: 9
+http:
+  method: POST
+  url: "{{baseUrl}}/api/setup/wallet/import"
+  body:
+    type: json
+    data: |-
+      {
+        "seed_phrase": "apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple apple",
+        "password": "{{walletPassword}}",
+        "birthday_height": 4750000
+      }
+  auth:
+    type: bearer
+    token: "{{accountantToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "409"
+    - expression: res.body.code
+      operator: eq
+      value: "wrong_setup_step"
+docs: "Import replaces creation and confirmation. To try it, send this request right after Create company with 24 words: it returns 204."

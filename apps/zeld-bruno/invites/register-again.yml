@@ -1,0 +1,24 @@
+info:
+  name: "Register: form already sent"
+  type: http
+  seq: 6
+http:
+  method: POST
+  url: "{{baseUrl}}/api/invites/register"
+  body:
+    type: json
+    data: |-
+      {
+        "registration_token": "{{registrationToken}}",
+        "login": "another-employee",
+        "password": "{{employeePassword}}"
+      }
+  auth: none
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "410"
+    - expression: res.body.code
+      operator: eq
+      value: "invalid_invite"

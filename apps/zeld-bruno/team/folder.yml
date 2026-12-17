@@ -1,0 +1,5 @@
+info:
+  name: Team
+  type: folder
+  seq: 7
+docs: "Accountant only. Saves employeeId for the next folders."

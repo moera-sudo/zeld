@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Versioned, deterministic payslip documents and compact wallet references."""
+# Payslip document, its canonical JSON and the hash that goes into the payout memo.
 import hashlib
 import json
 import uuid
@@ -52,7 +52,7 @@ UTCDateTime = Annotated[datetime, AfterValidator(_require_aware_utc)]
 
 
 class PayslipDocument(BaseModel):
-    """Immutable schema v1. Decimal values are canonicalized as strings; ZEC uses integer zatoshi."""
+    """Schema v1. The same data always gives the same JSON and therefore the same hash."""
 
     model_config = ConfigDict(extra="forbid", frozen=True)
 
@@ -69,12 +69,13 @@ class PayslipDocument(BaseModel):
     rate_source: RateSource
 
     @model_validator(mode="after")
-    def validate_period(self) -> "PayslipDocument":
+    def validate_period(self) -> PayslipDocument:
         if self.period_end < self.period_start:
             raise ValueError("period_end must not be earlier than period_start")
         return self
 
     def canonical_json(self) -> bytes:
+        # **Important: any change of this format breaks the hashes of already paid payslips
         payload = {
             "currency": self.currency.value,
             "employee_id": str(self.employee_id),
@@ -117,10 +118,8 @@ def build_payslip_proof(document: PayslipDocument) -> PayslipProof:
 
 
 def _canonical_decimal(value: Decimal) -> str:
-    normalized = value.normalize()
-    return format(normalized, "f")
+    return format(value.normalize(), "f")
 
 
 def _canonical_fiat(value: Decimal) -> str:
     return format(value.quantize(Decimal("0.01")), "f")
-

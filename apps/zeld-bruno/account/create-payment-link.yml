@@ -1,0 +1,25 @@
+info:
+  name: "Build top-up link"
+  type: http
+  seq: 3
+http:
+  method: POST
+  url: "{{baseUrl}}/api/account/payment-link"
+  body:
+    type: json
+    data: |-
+      {
+        "amount_zat": 25000000,
+        "memo": "Top-up"
+      }
+  auth:
+    type: bearer
+    token: "{{accountantToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.payment_uri
+      operator: contains
+      value: "amount=0.25"

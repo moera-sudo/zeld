@@ -1,0 +1,24 @@
+info:
+  name: "Add employee: no name"
+  type: http
+  seq: 2
+http:
+  method: POST
+  url: "{{baseUrl}}/api/team/employees"
+  body:
+    type: json
+    data: |-
+      {
+        "full_name": " "
+      }
+  auth:
+    type: bearer
+    token: "{{accountantToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "422"
+    - expression: res.body.code
+      operator: eq
+      value: "validation_error"

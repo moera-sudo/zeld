@@ -1,0 +1,30 @@
+info:
+  name: "Create company"
+  type: http
+  seq: 3
+http:
+  method: POST
+  url: "{{baseUrl}}/api/setup/company"
+  body:
+    type: json
+    data: |-
+      {
+        "setup_code": "{{setupCode}}",
+        "company_name": "Acme",
+        "currency": "USD",
+        "timezone": "Asia/Almaty",
+        "login": "{{accountantLogin}}",
+        "password": "{{accountantPassword}}"
+      }
+  auth: none
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("accountantToken", res.body.access_token);
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "201"
+    - expression: res.body.access_token
+      operator: isDefined

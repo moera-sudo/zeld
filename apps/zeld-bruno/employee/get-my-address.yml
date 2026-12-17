@@ -1,0 +1,21 @@
+info:
+  name: "Get my address"
+  type: http
+  seq: 11
+http:
+  method: GET
+  url: "{{baseUrl}}/api/employee/address"
+  auth:
+    type: bearer
+    token: "{{employeeToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.status
+      operator: eq
+      value: "verified"
+    - expression: res.body.address
+      operator: eq
+      value: "{{employeeAddress}}"

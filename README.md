@@ -76,6 +76,13 @@ make lint              # code style
 
 Tests use a separate `zeld_test` database, which is created automatically. All tests must pass.
 
+API requests for [Bruno](https://www.usebruno.com) are in `apps/zeld-bruno`. `make bruno` runs all of them against a
+fresh API in a separate `zeld_bruno` database, it needs Node.js and downloads the Bruno CLI on the first run.
+
+To send them by hand, open the folder in Bruno, choose the `local` environment and go through the folders from top to
+bottom. The `setup` folder works once and needs `setupCode` from `make setup-code`. If Zeld is already set up, skip
+it and write your own login and passwords to the environment, but do not commit them.
+
 ## 7. Project Limitations
 - Incomplete features:
 - Known issues:

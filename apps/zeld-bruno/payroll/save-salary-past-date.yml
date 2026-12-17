@@ -1,0 +1,29 @@
+info:
+  name: "Set salary: date in the past"
+  type: http
+  seq: 4
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/payroll/employees/{{employeeId}}/salary-settings"
+  body:
+    type: json
+    data: |-
+      {
+        "amount": "1250.50",
+        "currency": "USD",
+        "priority": 1,
+        "payout_date": "2020-01-01",
+        "payout_time": "12:00:00",
+        "timezone": "Asia/Almaty"
+      }
+  auth:
+    type: bearer
+    token: "{{accountantToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "422"
+    - expression: res.body.code
+      operator: eq
+      value: "validation_error"

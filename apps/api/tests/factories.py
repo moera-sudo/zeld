@@ -11,7 +11,7 @@ from src.features.auth.models import CompanyMember, User
 from src.features.auth.service import create_user
 from src.features.team.constants import AddressStatus, Currency
 from src.features.team.models import Company, Employee, EmployeeAddress
-from src.wallet.mock import random_address
+from src.wallet.mock_chain import random_address
 
 
 async def create_company(session: AsyncSession, name: str = "Acme") -> Company:

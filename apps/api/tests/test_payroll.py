@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+import asyncio
 from datetime import date, timedelta
 from decimal import Decimal
 
@@ -7,6 +8,7 @@ from httpx import AsyncClient
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from src.features.journal.models import JournalEntry
 from src.features.payroll.models import SalarySetting
 from src.features.team.constants import Currency
 from src.features.team.models import Company, Employee
@@ -90,3 +92,26 @@ async def test_salary_setting_cannot_cross_company_boundary(
     url = f"/api/payroll/employees/{employee.id}/salary-settings"
     assert (await new_company.get(url)).status_code == 404
     assert (await new_company.put(url, json=_valid_body())).status_code == 404
+
+
+async def test_missing_salary_setting(
+    new_company: AsyncClient, session_factory: async_sessionmaker[AsyncSession]
+) -> None:
+    _, employee = await _new_employee(session_factory)
+    response = await new_company.get(f"/api/payroll/employees/{employee.id}/salary-settings")
+    assert (response.status_code, response.json()["code"]) == (404, "salary_setting_not_found")
+
+
+async def test_simultaneous_saves_are_recorded_without_the_amount(
+    new_company: AsyncClient, session_factory: async_sessionmaker[AsyncSession]
+) -> None:
+    _, employee = await _new_employee(session_factory)
+    url = f"/api/payroll/employees/{employee.id}/salary-settings"
+    responses = await asyncio.gather(*(new_company.put(url, json=_valid_body()) for _ in range(3)))
+    assert [response.status_code for response in responses] == [200, 200, 200]
+
+    async with session_factory() as session:
+        assert len((await session.scalars(select(SalarySetting))).all()) == 1
+        query = select(JournalEntry).where(JournalEntry.action == "salary.updated")
+        entries = (await session.scalars(query)).all()
+    assert [(entry.entity_id, entry.details) for entry in entries] == [(employee.id, {})] * 3

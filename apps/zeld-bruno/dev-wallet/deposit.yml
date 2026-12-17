@@ -1,0 +1,22 @@
+info:
+  name: "Simulate top-up"
+  type: http
+  seq: 1
+http:
+  method: POST
+  url: "{{baseUrl}}/api/dev/wallet/deposit"
+  body:
+    type: json
+    data: |-
+      {
+        "amount_zat": 100000000,
+        "memo": "Test deposit"
+      }
+  auth: none
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.txid
+      operator: isDefined

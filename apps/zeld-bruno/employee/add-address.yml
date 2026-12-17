@@ -1,0 +1,27 @@
+info:
+  name: "Add address"
+  type: http
+  seq: 6
+http:
+  method: POST
+  url: "{{baseUrl}}/api/employee/address"
+  body:
+    type: json
+    data: |-
+      {
+        "address": "{{employeeAddress}}"
+      }
+  auth:
+    type: bearer
+    token: "{{employeeToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "201"
+    - expression: res.body.status
+      operator: eq
+      value: "pending"
+    - expression: res.body.attempts_left
+      operator: eq
+      value: "5"

@@ -1,0 +1,29 @@
+info:
+  name: "Use password reset link"
+  type: http
+  seq: 8
+http:
+  method: POST
+  url: "{{baseUrl}}/api/invites/start"
+  body:
+    type: json
+    data: |-
+      {
+        "token": "{{inviteToken}}"
+      }
+  auth: none
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("registrationToken", res.body.registration_token);
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.purpose
+      operator: eq
+      value: "password_reset"
+    - expression: res.body.login
+      operator: eq
+      value: "{{employeeLogin}}"

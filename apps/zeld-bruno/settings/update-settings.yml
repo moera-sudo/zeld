@@ -1,0 +1,24 @@
+info:
+  name: "Change settings"
+  type: http
+  seq: 2
+http:
+  method: PATCH
+  url: "{{baseUrl}}/api/settings"
+  body:
+    type: json
+    data: |-
+      {
+        "payout_day": 10
+      }
+  auth:
+    type: bearer
+    token: "{{accountantToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.payout_day
+      operator: eq
+      value: "10"
