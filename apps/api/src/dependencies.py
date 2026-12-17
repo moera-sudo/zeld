@@ -61,3 +61,13 @@ async def require_recent_password(auth: CurrentAuth = Depends(get_auth)) -> Curr
     if datetime.now(UTC) - auth.login_session.password_confirmed_at > allowed_for:
         raise PasswordConfirmationRequiredError
     return auth
+
+
+async def require_recent_accountant(
+    auth: CurrentAuth = Depends(require_accountant),
+) -> CurrentAuth:
+    """Require an accountant with a recently confirmed password for money movement."""
+    allowed_for = timedelta(minutes=auth_settings.password_confirm_expire_minutes)
+    if datetime.now(UTC) - auth.login_session.password_confirmed_at > allowed_for:
+        raise PasswordConfirmationRequiredError
+    return auth

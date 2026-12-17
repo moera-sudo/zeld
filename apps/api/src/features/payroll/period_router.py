@@ -1,0 +1,142 @@
+# SPDX-License-Identifier: AGPL-3.0-or-later
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, status
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from src.config.database import get_db
+from src.dependencies import get_wallet, require_accountant, require_recent_accountant
+from src.exceptions import UnauthorizedError, error_responses
+from src.features.auth.exceptions import AccountantOnlyError, PasswordConfirmationRequiredError
+from src.features.auth.service import CurrentAuth
+from src.features.payroll import period_service
+from src.features.payroll.exceptions import (
+    ExchangeRateUnavailableError,
+    PayrollPeriodAlreadyExistsError,
+    PayrollPeriodHasNoPayeesError,
+    PayrollPeriodNotFoundError,
+    PayrollPeriodStateError,
+    PayrollPreviewUnavailableError,
+)
+from src.features.payroll.period_schemas import (
+    PayrollPeriodCreate,
+    PayrollPeriodPreview,
+    PayrollPeriodProcessResponse,
+    PayrollPeriodResponse,
+)
+from src.features.payroll.rates import ExchangeRateProvider, get_exchange_rate_provider
+from src.wallet.client import WalletClient
+
+router = APIRouter(prefix="/payroll/periods", tags=["Payroll periods"])
+access_errors = (UnauthorizedError, AccountantOnlyError)
+
+
+@router.post(
+    "",
+    response_model=PayrollPeriodResponse,
+    status_code=status.HTTP_201_CREATED,
+    summary="Create a draft payroll period",
+    responses=error_responses(*access_errors, PayrollPeriodAlreadyExistsError),
+)
+async def create_period(
+    payload: PayrollPeriodCreate,
+    auth: CurrentAuth = Depends(require_accountant),
+    db: AsyncSession = Depends(get_db),
+) -> PayrollPeriodResponse:
+    return PayrollPeriodResponse.model_validate(
+        await period_service.create_period(db, auth.company.id, payload)
+    )
+
+
+@router.get("", response_model=list[PayrollPeriodResponse], summary="List payroll periods")
+async def list_periods(
+    auth: CurrentAuth = Depends(require_accountant),
+    db: AsyncSession = Depends(get_db),
+) -> list[PayrollPeriodResponse]:
+    periods = await period_service.list_periods(db, auth.company.id)
+    return [PayrollPeriodResponse.model_validate(period) for period in periods]
+
+
+@router.get(
+    "/{period_id}/preview",
+    response_model=PayrollPeriodPreview,
+    summary="Preview a payroll period",
+    description=(
+        "Draft previews use live rates and wallet fee estimates; approved previews are frozen."
+    ),
+    responses=error_responses(
+        *access_errors,
+        PayrollPeriodNotFoundError,
+        ExchangeRateUnavailableError,
+        PayrollPreviewUnavailableError,
+    ),
+)
+async def preview_period(
+    period_id: UUID,
+    auth: CurrentAuth = Depends(require_accountant),
+    db: AsyncSession = Depends(get_db),
+    wallet: WalletClient = Depends(get_wallet),
+    rate_provider: ExchangeRateProvider = Depends(get_exchange_rate_provider),
+) -> PayrollPeriodPreview:
+    return await period_service.preview_period(
+        db, wallet, rate_provider, auth.company.id, period_id
+    )
+
+
+@router.post(
+    "/{period_id}/approve",
+    response_model=PayrollPeriodPreview,
+    summary="Approve and freeze the payroll period",
+    description=(
+        "Requires a recently confirmed accountant password. This captures each currency rate, "
+        "its observation time and source and prepares immutable employee payouts."
+    ),
+    responses=error_responses(
+        *access_errors,
+        PasswordConfirmationRequiredError,
+        PayrollPeriodNotFoundError,
+        PayrollPeriodStateError,
+        PayrollPeriodHasNoPayeesError,
+        ExchangeRateUnavailableError,
+        PayrollPreviewUnavailableError,
+    ),
+)
+async def approve_period(
+    period_id: UUID,
+    auth: CurrentAuth = Depends(require_recent_accountant),
+    db: AsyncSession = Depends(get_db),
+    wallet: WalletClient = Depends(get_wallet),
+    rate_provider: ExchangeRateProvider = Depends(get_exchange_rate_provider),
+) -> PayrollPeriodPreview:
+    period, _ = await period_service.approve_period(
+        db, wallet, rate_provider, auth, period_id
+    )
+    return await period_service.preview_period(
+        db, wallet, rate_provider, auth.company.id, period.id
+    )
+
+
+@router.post(
+    "/{period_id}/process",
+    response_model=PayrollPeriodProcessResponse,
+    summary="Start or continue a payroll period",
+    description="Requires a recently confirmed accountant password. Repeating is idempotent.",
+    responses=error_responses(
+        *access_errors,
+        PasswordConfirmationRequiredError,
+        PayrollPeriodNotFoundError,
+        PayrollPeriodStateError,
+    ),
+)
+async def process_period(
+    period_id: UUID,
+    auth: CurrentAuth = Depends(require_recent_accountant),
+    db: AsyncSession = Depends(get_db),
+    wallet: WalletClient = Depends(get_wallet),
+) -> PayrollPeriodProcessResponse:
+    period, payouts = await period_service.process_period(
+        db, wallet, auth.company.id, period_id
+    )
+    return PayrollPeriodProcessResponse(
+        period=PayrollPeriodResponse.model_validate(period), payouts=payouts
+    )

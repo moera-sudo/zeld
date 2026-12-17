@@ -19,6 +19,9 @@ class Payout(IdMixin, TimestampMixin, Base):
 
     company_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("company.id"), index=True)
     employee_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("employee.id"), index=True)
+    period_id: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("payroll_period.id", ondelete="SET NULL"), index=True
+    )
     kind: Mapped[PayoutKind] = mapped_column(str_enum(PayoutKind, "kind"))
     # **Important: protects against paying twice, both here and inside the wallet
     idempotency_key: Mapped[str] = mapped_column(String(200), unique=True)
@@ -28,6 +31,9 @@ class Payout(IdMixin, TimestampMixin, Base):
     currency: Mapped[Currency] = mapped_column(str_enum(Currency, "currency"))
     # Price of 1 ZEC used for this payout
     rate: Mapped[Decimal] = mapped_column(Numeric(24, 12))
+    rate_observed_at: Mapped[datetime | None]
+    rate_source: Mapped[str] = mapped_column(String(128), default="legacy")
+    network_fee_zat: Mapped[int | None] = mapped_column(EncryptedInteger, default=0)
     memo: Mapped[str] = mapped_column(EncryptedString)
     # Confirmed address of the employee, taken at the moment of the first sending
     address: Mapped[str | None] = mapped_column(EncryptedString)

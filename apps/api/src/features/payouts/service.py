@@ -21,6 +21,7 @@ from src.features.payouts.exceptions import (
 )
 from src.features.payouts.models import Payout
 from src.features.payouts.schemas import PayoutData
+from src.features.payroll.models import PayrollPeriod, PayrollPeriodStatus
 from src.features.team import service as team_service
 from src.features.team.constants import EmployeeStatus
 from src.features.team.models import Company
@@ -85,6 +86,10 @@ async def prepare(db: AsyncSession, company_id: uuid.UUID, data: PayoutData) -> 
         "fiat_amount": data.fiat_amount,
         "currency": data.currency,
         "rate": data.rate,
+        "rate_observed_at": data.rate_observed_at,
+        "rate_source": data.rate_source,
+        "network_fee_zat": data.network_fee_zat,
+        "period_id": data.period_id,
         "memo": data.memo,
     }
     payout = await db.scalar(
@@ -110,6 +115,12 @@ async def prepare(db: AsyncSession, company_id: uuid.UUID, data: PayoutData) -> 
         raise PayoutFrozenError
     if all(getattr(payout, field) == value for field, value in values.items()):
         return payout
+    if payout.period_id is not None:
+        period_status = await db.scalar(
+            select(PayrollPeriod.status).where(PayrollPeriod.id == payout.period_id)
+        )
+        if period_status is not PayrollPeriodStatus.DRAFT:
+            raise PayoutFrozenError
     if payout.is_frozen or payout.status not in CAN_BE_SENT:
         raise PayoutFrozenError
     for field, value in values.items():
