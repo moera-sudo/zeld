@@ -1,4 +1,4 @@
-export { LoginPage } from './ui/pages/LoginPage';
+export { LoginPage } from './ui/pages/LoginPage/LoginPage';
 export { useAuthStore } from './ui/store/authStore';
 export { useLogin, useLogout, useSystemBootStatus } from './ui/hooks/useAuth';
 export { makeLogin } from './application/usecases/login';

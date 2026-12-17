@@ -1,0 +1,32 @@
+@import url('https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,100..900;1,100..900&display=swap');
+
+:root {
+  /* Colors */
+  --primary-bg: #dfe8ec;          /* главный фон страницы */
+  --surface: #FFFFFF;             /* карточки, окна, обычные кнопки, поля */
+  --accent: #000000;              /* активные вкладки, бордеры, обводки */
+  --text-on-accent: #FFFFFF;      /* текст на чёрном */
+  --highlight: #5592fb;           /* важные кнопки, CTA */
+  --text-on-highlight: #fcfcfc;   /* текст на жёлтом */
+  --text: #000000;
+  --text-muted: #63676d;          /* второстепенный текст, подписи, уведомления */
+  --notice-bg: #d5dbe3;           /* уведомления: чуть темнее основного фона */
+
+  /* Radius */
+  --radius-sm: 8px;               /* мелочь: бейджи, чекбоксы */
+  --radius-md: 12px;              /* поля, плашки, небольшие блоки */
+  --radius-lg: 20px;              /* карточки, блоки внутри окна */
+  --radius-xl: 28px;              /* большие окна, модалки */
+  --radius-full: 9999px;          /* кнопки-таблетки */
+  --radius-circle: 50%;           /* круглые аватарки, иконки */
+
+  /* Font */
+  --font-base: 'Exo 2', system-ui, -apple-system, sans-serif;
+}
+
+body {
+  background-color: var(--primary-bg);
+  color: var(--text);
+  font-family: var(--font-base);
+  -webkit-font-smoothing: antialiased;
+}
