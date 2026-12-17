@@ -11,6 +11,7 @@ from src.features.health.router import router as health_router
 from src.features.invites.router import router as invites_router
 from src.features.journal.router import router as journal_router
 from src.features.payouts.router import router as payouts_router
+from src.features.payroll.period_router import router as payroll_period_router
 from src.features.payroll.router import router as payroll_router
 from src.features.setup.router import router as setup_router
 from src.features.setup.router import settings_router
@@ -25,6 +26,7 @@ router.include_router(account_router)
 router.include_router(team_router)
 router.include_router(invites_router)
 router.include_router(payroll_router)
+router.include_router(payroll_period_router)
 router.include_router(payouts_router)
 router.include_router(journal_router)
 router.include_router(employee_router)

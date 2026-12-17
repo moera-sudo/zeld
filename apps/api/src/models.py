@@ -4,7 +4,7 @@ from src.features.auth.models import CompanyMember, LoginThrottle, RefreshSessio
 from src.features.invites.models import Invite
 from src.features.journal.models import JournalEntry
 from src.features.payouts.models import Payout
-from src.features.payroll.models import SalarySetting
+from src.features.payroll.models import PayrollPeriod, PayrollPeriodRate, SalarySetting
 from src.features.setup.models import SetupCode
 from src.features.team.models import Company, Employee, EmployeeAddress
 
@@ -19,6 +19,8 @@ __all__ = [
     "JournalEntry",
     "LoginThrottle",
     "Payout",
+    "PayrollPeriod",
+    "PayrollPeriodRate",
     "RefreshSession",
     "SalarySetting",
     "SetupCode",

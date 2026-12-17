@@ -23,6 +23,10 @@ class PayoutData:
     currency: Currency
     rate: Decimal
     memo: str = field(repr=False)
+    period_id: UUID | None = None
+    rate_observed_at: datetime | None = None
+    rate_source: str = "manual"
+    network_fee_zat: int = 0
 
     @property
     def idempotency_key(self) -> str:
@@ -48,9 +52,12 @@ class PayoutResponse(BaseModel):
         description="Why the last attempt did not succeed", examples=["insufficient_funds"]
     )
     amount_zat: int
+    network_fee_zat: int | None
     fiat_amount: Decimal
     currency: Currency
     rate: Decimal = Field(description="Price of 1 ZEC used for this payout")
+    rate_observed_at: datetime | None
+    rate_source: str
     txid: str | None
     attempt: int = Field(description="Number of the transaction, usually 1")
     created_at: datetime
