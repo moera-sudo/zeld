@@ -95,9 +95,6 @@
   flex: 1;
 }
 
-.toggle {
-  width: auto;
-}
 
 /* The collapsed rail keeps only the logo and the toggle */
 .sidebarSlot:not(.expanded) .brand .label {
@@ -153,6 +150,16 @@
 .link:focus-visible {
   outline: 2px solid var(--highlight);
   outline-offset: 2px;
+}
+
+/* Declared after .link, otherwise the full width of a link wins */
+.toggle {
+  flex-shrink: 0;
+  width: auto;
+}
+
+.expanded .toggle {
+  margin-left: auto;
 }
 
 .linkActive,

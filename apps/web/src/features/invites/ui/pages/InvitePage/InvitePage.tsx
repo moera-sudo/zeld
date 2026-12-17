@@ -7,22 +7,25 @@ import { z } from 'zod';
 import { Navigate, useLocation } from 'react-router-dom';
 import { useContainer } from '../../../../../app/di/ContainerContext';
 import { getErrorMessage, getFieldError, hasCode } from '../../../../../shared/domain/errors';
-import { Button } from '../../../../../shared/ui/Button/Button';
-import { MessageCard } from '../../../../../shared/ui/MessageCard/MessageCard';
 import { Notice } from '../../../../../shared/ui/Notice/Notice';
-import { PasswordPair } from '../../../../../shared/ui/PasswordPair/PasswordPair';
-import { TextField } from '../../../../../shared/ui/TextField/TextField';
-import { getHomePathByRole, useAuthStore } from '../../../../auth';
+import {
+  AuthCard,
+  AuthField,
+  AuthForm,
+  AuthPasswordField,
+  getHomePathByRole,
+  useAuthStore,
+} from '../../../../auth';
 import {
   passwordResetSchema,
   readInviteToken,
   registrationSchema,
   StartedInvite,
 } from '../../../domain/inviteTypes';
-import s from './InvitePage.module.css';
 
 // Invitations are only for employees
 const EMPLOYEE_HOME = getHomePathByRole('employee');
+const PASSWORD_RULE = 'At least 10 characters';
 
 // Not useMutation: it would keep the password in its cache
 const useInviteAction = () => {
@@ -45,13 +48,15 @@ const useInviteAction = () => {
   return { isRunning, error, isDone, signInWith };
 };
 
+// Field errors are shown under the fields, everything else under the button
+const getFormError = (error: unknown, ...fieldCodes: string[]) =>
+  error && !hasCode(error, 'validation_error', ...fieldCodes) ? getErrorMessage(error) : null;
+
 const ExpiredLink: React.FC = () => (
-  <MessageCard title="The link does not work">
-    <Notice tone="warning">
-      The invitation link is used or has expired. Ask the accountant for a new one, it is valid for
-      5 minutes.
-    </Notice>
-  </MessageCard>
+  <AuthCard
+    title="The link does not work"
+    subtitle="It is used or has expired. Ask the accountant for a new one."
+  />
 );
 
 const RegisterForm: React.FC<{ invite: StartedInvite }> = ({ invite }) => {
@@ -68,18 +73,26 @@ const RegisterForm: React.FC<{ invite: StartedInvite }> = ({ invite }) => {
 
   if (action.isDone) return <Navigate to={EMPLOYEE_HOME} replace />;
   if (hasCode(action.error, 'invalid_invite')) return <ExpiredLink />;
-  const submit = handleSubmit(({ login, password }) =>
-    action.signInWith(() =>
-      invitesGateway.register({ registrationToken: invite.registrationToken, login, password }),
-    ),
-  );
 
   return (
-    <MessageCard title={`Join ${invite.companyName}`}>
-      <form className={s.form} onSubmit={submit} noValidate>
-        <p className={s.text}>Choose the login and the password you will sign in with.</p>
-        <TextField
+    <AuthCard title={`Join ${invite.companyName}`}>
+      <AuthForm
+        submitLabel="Create account"
+        isSubmitting={action.isRunning}
+        error={getFormError(action.error, 'login_taken')}
+        onSubmit={handleSubmit(({ login, password }) =>
+          action.signInWith(() =>
+            invitesGateway.register({
+              registrationToken: invite.registrationToken,
+              login,
+              password,
+            }),
+          ),
+        )}
+      >
+        <AuthField
           label="Login"
+          placeholder="Your login"
           autoComplete="username"
           autoCapitalize="none"
           spellCheck={false}
@@ -87,23 +100,21 @@ const RegisterForm: React.FC<{ invite: StartedInvite }> = ({ invite }) => {
           error={errors.login?.message ?? getFieldError(action.error, 'login', 'login_taken')}
           {...register('login')}
         />
-        <PasswordPair
+        <AuthPasswordField
           label="Password"
-          rule="At least 10 characters"
-          password={{
-            error: errors.password?.message ?? getFieldError(action.error, 'password'),
-            ...register('password'),
-          }}
-          confirm={{ error: errors.confirmPassword?.message, ...register('confirmPassword') }}
+          placeholder={PASSWORD_RULE}
+          autoComplete="new-password"
+          error={errors.password?.message ?? getFieldError(action.error, 'password')}
+          {...register('password')}
         />
-        {Boolean(action.error) && !hasCode(action.error, 'login_taken', 'validation_error') && (
-          <Notice tone="error">{getErrorMessage(action.error)}</Notice>
-        )}
-        <Button type="submit" loading={action.isRunning}>
-          Create account
-        </Button>
-      </form>
-    </MessageCard>
+        <AuthPasswordField
+          label="Repeat password"
+          autoComplete="new-password"
+          error={errors.confirmPassword?.message}
+          {...register('confirmPassword')}
+        />
+      </AuthForm>
+    </AuthCard>
   );
 };
 
@@ -121,34 +132,40 @@ const ResetForm: React.FC<{ invite: StartedInvite }> = ({ invite }) => {
 
   if (action.isDone) return <Navigate to={EMPLOYEE_HOME} replace />;
   if (hasCode(action.error, 'invalid_invite')) return <ExpiredLink />;
-  const submit = handleSubmit(({ password }) =>
-    action.signInWith(() => invitesGateway.resetPassword(invite.registrationToken, password)),
-  );
 
   return (
-    <MessageCard title="New password">
-      <form className={s.form} onSubmit={submit} noValidate>
-        <p className={s.text}>
+    <AuthCard
+      title="New password"
+      subtitle={
+        <>
           {invite.companyName}, login <b>{invite.login}</b>. Other sessions will be signed out.
-        </p>
-        <PasswordPair
-          label="New password"
-          rule="At least 10 characters"
-          password={{
-            autoFocus: true,
-            error: errors.password?.message ?? getFieldError(action.error, 'password'),
-            ...register('password'),
-          }}
-          confirm={{ error: errors.confirmPassword?.message, ...register('confirmPassword') }}
-        />
-        {Boolean(action.error) && !hasCode(action.error, 'validation_error') && (
-          <Notice tone="error">{getErrorMessage(action.error)}</Notice>
+        </>
+      }
+    >
+      <AuthForm
+        submitLabel="Save password"
+        isSubmitting={action.isRunning}
+        error={getFormError(action.error)}
+        onSubmit={handleSubmit(({ password }) =>
+          action.signInWith(() => invitesGateway.resetPassword(invite.registrationToken, password)),
         )}
-        <Button type="submit" loading={action.isRunning}>
-          Save password
-        </Button>
-      </form>
-    </MessageCard>
+      >
+        <AuthPasswordField
+          label="New password"
+          placeholder={PASSWORD_RULE}
+          autoComplete="new-password"
+          autoFocus
+          error={errors.password?.message ?? getFieldError(action.error, 'password')}
+          {...register('password')}
+        />
+        <AuthPasswordField
+          label="Repeat password"
+          autoComplete="new-password"
+          error={errors.confirmPassword?.message}
+          {...register('confirmPassword')}
+        />
+      </AuthForm>
+    </AuthCard>
   );
 };
 
@@ -170,34 +187,39 @@ export const InvitePage: React.FC = () => {
     );
   }
 
-  const start = async () => {
+  const start = async (e: React.FormEvent) => {
+    e.preventDefault();
     setIsStarting(true);
     setError(null);
     try {
       setInvite(await invitesGateway.start(token));
       // The link is used up now, it must not stay in the address bar or the history
       window.history.replaceState(null, '', window.location.pathname);
-    } catch (e) {
-      setError(e);
+    } catch (err) {
+      setError(err);
     } finally {
       setIsStarting(false);
     }
   };
 
   return (
-    <MessageCard title="You are invited to Zeld">
-      <p className={s.text}>
-        The link works once. After you press Start you have 30 minutes to finish.
-      </p>
-      {user && (
-        <Notice tone="warning">
-          You are signed in as {user.login}. Finishing the invitation signs you in as the new user.
-        </Notice>
-      )}
-      {Boolean(error) && <Notice tone="error">{getErrorMessage(error)}</Notice>}
-      <Button loading={isStarting} onClick={() => void start()}>
-        Start
-      </Button>
-    </MessageCard>
+    <AuthCard
+      title="You are invited to Zeld"
+      subtitle="The link works once. After Start you have 30 minutes to finish."
+    >
+      <AuthForm
+        submitLabel="Start"
+        isSubmitting={isStarting}
+        error={error ? getErrorMessage(error) : null}
+        onSubmit={(e) => void start(e)}
+      >
+        {user && (
+          <Notice tone="warning">
+            You are signed in as {user.login}. Finishing the invitation signs you in as the new
+            user.
+          </Notice>
+        )}
+      </AuthForm>
+    </AuthCard>
   );
 };

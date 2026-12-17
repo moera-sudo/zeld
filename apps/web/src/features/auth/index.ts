@@ -10,3 +10,7 @@ export type { AuthGateway } from './application/ports';
 export { authApi } from './service/authApi';
 export type { TokenDto } from './service/authApi';
 export { getHomePathByRole, newLoginSchema, newPasswordSchema } from './domain/authRules';
+export { AuthCard } from './ui/components/AuthCard/AuthCard';
+export { AuthField } from './ui/components/AuthField/AuthField';
+export { AuthForm } from './ui/components/AuthForm/AuthForm';
+export { AuthPasswordField } from './ui/components/AuthPasswordField/AuthPasswordField';

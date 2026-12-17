@@ -5,7 +5,13 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { CheckSquare, ScrollText, Send, Settings, UserRound, Users, Wallet } from 'lucide-react';
 import { AccountPage, WalletIndicator } from '../../features/account';
 import { LoginPage } from '../../features/auth';
-import { EmployeePage } from '../../features/employee';
+import {
+  AddressPage,
+  EMPLOYEE_PATHS,
+  EmployeeHome,
+  PayoutIndicator,
+  ProfilePage,
+} from '../../features/employee';
 import { InvitePage } from '../../features/invites';
 import { JournalPage } from '../../features/journal';
 import { PayoutsPage } from '../../features/payouts';
@@ -19,7 +25,10 @@ import { SessionGate } from '../providers/SessionGate';
 import { RequireCompletedSetup, RequireRole } from './guards';
 
 const WALLET_PATH = '/app/wallet';
-const EMPLOYEE_LINKS: WorkspaceLink[] = [{ to: '/me', label: 'My account', icon: UserRound }];
+const EMPLOYEE_LINKS: WorkspaceLink[] = [
+  { to: EMPLOYEE_PATHS.profile, label: 'Profile', icon: UserRound },
+  { to: EMPLOYEE_PATHS.address, label: 'Address', icon: Wallet },
+];
 
 const AccountantWorkspace: React.FC = () => {
   const { data: periods } = usePayrollPeriods();
@@ -69,8 +78,15 @@ export const AppRouter: React.FC = () => (
         </Route>
 
         <Route element={<RequireRole role="employee" />}>
-          <Route path="/me" element={<AdminLayout role="Employee" links={EMPLOYEE_LINKS} />}>
-            <Route index element={<EmployeePage />} />
+          <Route
+            path="/me"
+            element={
+              <AdminLayout role="Employee" links={EMPLOYEE_LINKS} status={<PayoutIndicator />} />
+            }
+          >
+            <Route index element={<EmployeeHome />} />
+            <Route path="profile" element={<ProfilePage />} />
+            <Route path="address" element={<AddressPage />} />
           </Route>
         </Route>
 

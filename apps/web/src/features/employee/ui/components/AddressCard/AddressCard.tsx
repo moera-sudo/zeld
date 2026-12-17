@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // The shielded address for the salary: it is accepted after a test transfer with a code in the memo.
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { getErrorMessage, getFieldError } from '../../../../../shared/domain/errors';
+import { getErrorMessage, getFieldError, hasCode } from '../../../../../shared/domain/errors';
+import { formatDate } from '../../../../../shared/lib/format';
 import { AddressChip } from '../../../../../shared/ui/AddressChip/AddressChip';
 import { Badge, BadgeTone } from '../../../../../shared/ui/Badge/Badge';
 import { Button } from '../../../../../shared/ui/Button/Button';
@@ -74,7 +75,12 @@ const NewAddressForm: React.FC<{ isReplacing: boolean }> = ({ isReplacing }) => 
   );
 };
 
-const ConfirmCodeForm: React.FC<{ address: PayoutAddress }> = ({ address }) => {
+const isPast = (iso: string) => new Date(iso).getTime() <= Date.now();
+
+const ConfirmCodeForm: React.FC<{ address: PayoutAddress; onExpire: () => void }> = ({
+  address,
+  onExpire,
+}) => {
   const { confirm } = useAddressActions();
   const {
     register,
@@ -85,7 +91,12 @@ const ConfirmCodeForm: React.FC<{ address: PayoutAddress }> = ({ address }) => {
     defaultValues: { code: '' },
   });
 
-  const codeError = getFieldError(confirm.error, 'code', 'wrong_code', 'no_pending_code');
+  const codeError = getFieldError(confirm.error, 'code', 'wrong_code');
+  // The server no longer waits for a code, so the form is of no use
+  const isCodeGone = hasCode(confirm.error, 'no_pending_code');
+  useEffect(() => {
+    if (isCodeGone) onExpire();
+  }, [isCodeGone, onExpire]);
 
   return (
     <>
@@ -110,13 +121,24 @@ const ConfirmCodeForm: React.FC<{ address: PayoutAddress }> = ({ address }) => {
         </Button>
       </form>
       <span className={s.expires}>
-        The code expires in <CountdownTimer expiresAtIso={address.codeExpiresAt} />
+        The code expires in{' '}
+        <CountdownTimer expiresAtIso={address.codeExpiresAt} onExpire={onExpire} />
       </span>
       {confirm.error && !codeError && (
         <Notice tone="error">{getErrorMessage(confirm.error)}</Notice>
       )}
     </>
   );
+};
+
+// A new test transfer gives a new expiry time, so the key starts this part over
+const PendingCode: React.FC<{ address: PayoutAddress }> = ({ address }) => {
+  const [isExpired, setIsExpired] = useState(() => isPast(address.codeExpiresAt));
+
+  if (isExpired) {
+    return <Notice tone="warning">The code has expired. Send a new test transfer.</Notice>;
+  }
+  return <ConfirmCodeForm address={address} onExpire={() => setIsExpired(true)} />;
 };
 
 export const AddressCard: React.FC<{ address: PayoutAddress | null }> = ({ address }) => {
@@ -134,11 +156,16 @@ export const AddressCard: React.FC<{ address: PayoutAddress | null }> = ({ addre
               <span className={s.label}>Current address</span>
               <AddressChip address={address.address} />
             </div>
+            {address.verifiedAt && (
+              <span className={s.verified}>Confirmed {formatDate(address.verifiedAt)}</span>
+            )}
           </div>
         )}
-        {address?.status === 'pending' && <ConfirmCodeForm address={address} />}
+        {address?.status === 'pending' && (
+          <PendingCode key={address.codeExpiresAt} address={address} />
+        )}
         {address?.status === 'failed' && (
-          <Notice tone="error">Too many wrong codes. Add the address again to get a new code.</Notice>
+          <Notice tone="error">Too many wrong codes. Send a new test transfer.</Notice>
         )}
         <NewAddressForm isReplacing={address?.status === 'verified'} />
       </div>

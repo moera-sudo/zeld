@@ -13,6 +13,10 @@
   color: var(--text);
 }
 
+.active svg {
+  color: var(--success);
+}
+
 .problem,
 .problem:hover {
   color: var(--danger);
