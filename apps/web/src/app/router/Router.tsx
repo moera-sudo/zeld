@@ -1,99 +1,82 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// All pages of the app and who can open them.
 import React from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
-import { LoginPage, useAuthStore, useLogout } from '../../features/auth';
-import { AdminApprovalsPage } from '../../features/payroll';
+import { CheckSquare, ScrollText, Send, Settings, UserRound, Users, Wallet } from 'lucide-react';
+import { AccountPage, WalletStatus } from '../../features/account';
+import { LoginPage } from '../../features/auth';
+import { EmployeePage } from '../../features/employee';
+import { InvitePage } from '../../features/invites';
+import { JournalPage } from '../../features/journal';
+import { PayoutsPage } from '../../features/payouts';
+import { AdminApprovalsPage, SalarySettingsModal, usePayrollPeriods } from '../../features/payroll';
 import { AdminSettingsPage } from '../../features/settings';
-import { SetupPage } from '../../features/setup';
+import { SetupNotice, SetupPage } from '../../features/setup';
 import { AdminUsersPage } from '../../features/users';
-import { Role } from '../../shared/domain/types';
-import { Button } from '../../shared/ui/Button/Button';
-import { Card } from '../../shared/ui/Card/Card';
-import { AdminLayout } from '../layouts/AdminLayout/AdminLayout';
+import { AdminLayout, WorkspaceLink } from '../layouts/AdminLayout/AdminLayout';
+import { NetworkStatus } from '../layouts/AdminLayout/NetworkStatus';
 import { PublicLayout } from '../layouts/PublicLayout/PublicLayout';
-import s from './Router.module.css';
+import { SessionGate } from '../providers/SessionGate';
+import { RequireCompletedSetup, RequireRole } from './guards';
 
-const RoleGuard: React.FC<{ allow: Role[]; children: React.ReactNode }> = ({
-  allow,
-  children,
-}) => {
-  const user = useAuthStore((st) => st.user);
-  if (!user) return <Navigate to="/login" replace />;
-  if (!allow.includes(user.role)) {
-    return (
-      <div className={s.center}>
-        <Card
-          className={s.panel}
-          title={<span className={s.denied}>403 — Access denied</span>}
-          description="Your role does not have access to this section."
-        />
-      </div>
-    );
-  }
-  return <>{children}</>;
-};
+const ACCOUNT_PATH = '/app/account';
+const EMPLOYEE_LINKS: WorkspaceLink[] = [{ to: '/me', label: 'My account', icon: UserRound }];
 
-const RoleStubPage: React.FC<{ title: string }> = ({ title }) => {
-  const user = useAuthStore((st) => st.user);
-  const logout = useLogout();
-  return (
-    <div className={s.center}>
-      <Card className={s.panel} title={title}>
-        <p className={s.text}>
-          Signed in as <b>{user?.name}</b> ({user?.role}) — company {user?.companyName}.
-        </p>
-        <div className={s.actions}>
-          <Button variant="secondary" onClick={logout}>
-            Sign out
-          </Button>
-        </div>
-      </Card>
-    </div>
+const AccountantWorkspace: React.FC = () => {
+  const { data: periods } = usePayrollPeriods();
+  const draftCount = periods?.filter((period) => period.status === 'draft').length;
+  const links: WorkspaceLink[] = [
+    { to: ACCOUNT_PATH, label: 'Account', icon: Wallet },
+    { to: '/app/users', label: 'Users', icon: Users },
+    { to: '/app/payroll', label: 'Payroll', icon: CheckSquare, counter: draftCount },
+    { to: '/app/payouts', label: 'Payouts', icon: Send },
+    { to: '/app/journal', label: 'Journal', icon: ScrollText },
+    { to: '/app/settings', label: 'Settings', icon: Settings },
+  ];
+  const status = (
+    <>
+      <WalletStatus accountPath={ACCOUNT_PATH} />
+      <NetworkStatus />
+    </>
   );
+  return <AdminLayout label="Accountant" links={links} status={status} />;
 };
 
 export const AppRouter: React.FC = () => (
-  <BrowserRouter>
-    <Routes>
-      <Route element={<PublicLayout />}>
-        <Route path="/setup" element={<SetupPage />} />
-        <Route path="/login" element={<LoginPage />} />
-      </Route>
+  <SessionGate>
+    <BrowserRouter>
+      <Routes>
+        <Route element={<PublicLayout />}>
+          <Route path="/setup" element={<SetupPage />} />
+          <Route path="/login" element={<LoginPage notice={<SetupNotice />} />} />
+          <Route path="/invite" element={<InvitePage />} />
+        </Route>
 
-      {/* Administrator area */}
-      <Route
-        path="/admin"
-        element={
-          <RoleGuard allow={['admin']}>
-            <AdminLayout />
-          </RoleGuard>
-        }
-      >
-        <Route index element={<Navigate to="/admin/settings" replace />} />
-        <Route path="settings" element={<AdminSettingsPage />} />
-        <Route path="users" element={<AdminUsersPage />} />
-        <Route path="approvals" element={<AdminApprovalsPage />} />
-      </Route>
+        <Route element={<RequireRole role="accountant" />}>
+          <Route element={<RequireCompletedSetup />}>
+            <Route path="/app" element={<AccountantWorkspace />}>
+              <Route index element={<Navigate to={ACCOUNT_PATH} replace />} />
+              <Route path="account" element={<AccountPage />} />
+              <Route
+                path="users"
+                element={<AdminUsersPage salaryEditor={SalarySettingsModal} />}
+              />
+              <Route path="payroll" element={<AdminApprovalsPage />} />
+              <Route path="payouts" element={<PayoutsPage />} />
+              <Route path="journal" element={<JournalPage />} />
+              <Route path="settings" element={<AdminSettingsPage />} />
+            </Route>
+          </Route>
+        </Route>
 
-      {/* Accountant and Employee stubs — upcoming stages */}
-      <Route
-        path="/app"
-        element={
-          <RoleGuard allow={['accountant']}>
-            <RoleStubPage title="Accountant workspace — Overview" />
-          </RoleGuard>
-        }
-      />
-      <Route
-        path="/me"
-        element={
-          <RoleGuard allow={['employee']}>
-            <RoleStubPage title="Employee workspace — My payouts" />
-          </RoleGuard>
-        }
-      />
+        <Route element={<RequireRole role="employee" />}>
+          <Route path="/me" element={<AdminLayout label="Employee" links={EMPLOYEE_LINKS} />}>
+            <Route index element={<EmployeePage />} />
+          </Route>
+        </Route>
 
-      <Route path="*" element={<Navigate to="/login" replace />} />
-    </Routes>
-  </BrowserRouter>
+        <Route path="*" element={<Navigate to="/login" replace />} />
+      </Routes>
+    </BrowserRouter>
+  </SessionGate>
 );

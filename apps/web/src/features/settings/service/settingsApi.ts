@@ -1,84 +1,75 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { DomainError } from '../../../shared/domain/types';
+// Company settings endpoints of the Zeld API.
+import { Currency } from '../../../shared/domain/types';
 import { HttpClient } from '../../../shared/http/httpClient';
-import { env } from '../../../shared/config/env';
-import { useAuthStore } from '../../auth';
 import { SettingsGateway } from '../application/ports';
-import { AdminSettings, NodeHealthCheck } from '../domain/settingsTypes';
+import { CompanySettings, ConnectionProblem } from '../domain/settingsTypes';
 
-interface AdminSettingsDto {
+export interface CompanySettingsDto {
   company_name: string;
-  admin_name: string;
-  admin_login: string;
-  network: 'testnet' | 'mainnet';
-  lightwalletd_url: string;
-  wallet_address: string;
-  zns_name?: string;
-  shielded_balance_zatoshi: string;
-  usd_per_zec: number;
-  salary_currency: 'USD' | 'KZT' | 'ZEC';
-  rate_source: 'coingecko' | 'manual';
+  currency: Currency;
   timezone: string;
-  payday_rule: 'day_25_10_00' | 'last_business_day';
+  public_url: string | null;
+  payout_day: number;
 }
 
+interface AddressCheckDto {
+  public_url: string;
+  reachable: boolean;
+  problem: ConnectionProblem | null;
+  https: boolean;
+  local_only: boolean;
+}
+
+interface ConnectionDto {
+  connected: boolean;
+  network: string;
+  synced: boolean;
+  chain_height: number;
+  scanned_height: number;
+}
+
+export const toCompanySettings = (dto: CompanySettingsDto): CompanySettings => ({
+  companyName: dto.company_name,
+  currency: dto.currency,
+  timezone: dto.timezone,
+  publicUrl: dto.public_url,
+  payoutDay: dto.payout_day,
+});
+
 export const settingsApi = (http: HttpClient): SettingsGateway => ({
-  getSettings: async (): Promise<AdminSettings> => {
-    const d = await http.get<AdminSettingsDto>('/admin/settings');
+  getSettings: async () => toCompanySettings(await http.get<CompanySettingsDto>('/settings')),
+
+  updateSettings: async (changes) => {
+    // JSON skips undefined values, so the API changes only the passed fields
+    const dto = await http.patch<CompanySettingsDto>('/settings', {
+      company_name: changes.companyName,
+      timezone: changes.timezone,
+      public_url: changes.publicUrl,
+      payout_day: changes.payoutDay,
+    });
+    return toCompanySettings(dto);
+  },
+
+  checkAddress: async (publicUrl) => {
+    const dto = await http.post<AddressCheckDto>('/settings/check-url', { public_url: publicUrl });
     return {
-      companyName: d.company_name,
-      adminName: d.admin_name,
-      adminLogin: d.admin_login,
-      network: d.network,
-      lightwalletdUrl: d.lightwalletd_url,
-      walletAddress: d.wallet_address,
-      znsName: d.zns_name,
-      shieldedBalance: BigInt(d.shielded_balance_zatoshi),
-      usdPerZec: d.usd_per_zec,
-      salaryCurrency: d.salary_currency,
-      rateSource: d.rate_source,
-      timezone: d.timezone,
-      paydayRule: d.payday_rule,
+      publicUrl: dto.public_url,
+      reachable: dto.reachable,
+      problem: dto.problem,
+      https: dto.https,
+      localOnly: dto.local_only,
     };
   },
-  updateCompanyProfile: (input) =>
-    http.post('/admin/settings/company', {
-      company_name: input.companyName,
-      admin_name: input.adminName,
-    }),
-  changePassword: (input) =>
-    http.post('/admin/settings/password', {
-      current_password: input.currentPassword,
-      new_password: input.newPassword,
-    }),
-  updateNetwork: (url) => http.post('/admin/settings/network', { lightwalletd_url: url }),
-  checkLightwalletd: (url) => http.post<NodeHealthCheck>('/setup/check-lightwalletd', { url }),
-  generateCandidateWallet: () => http.post('/admin/settings/wallet/generate'),
-  rotateWallet: (input) =>
-    http.post('/admin/settings/wallet/rotate', {
-      current_password: input.currentPassword,
-      mode: input.mode,
-      seed_words: input.words,
-      import_secret: input.importSecret,
-    }),
-  updateCurrencySchedule: (input) =>
-    http.post('/admin/settings/schedule', {
-      salary_currency: input.salaryCurrency,
-      rate_source: input.rateSource,
-      timezone: input.timezone,
-      payday_rule: input.paydayRule,
-    }),
-  downloadBackup: (password) => http.postBlob('/admin/settings/backup', { password }),
-  restoreFromBackup: async (file, password) => {
-    const fd = new FormData();
-    fd.append('backup_file', file);
-    fd.append('password', password);
-    const token = useAuthStore.getState().accessToken;
-    const res = await fetch(`${env.apiUrl}/admin/settings/restore`, {
-      method: 'POST',
-      headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-      body: fd,
-    });
-    if (!res.ok) throw new DomainError('RESTORE_FAILED', 'Failed to restore from backup');
+
+  getConnection: async () => {
+    const dto = await http.get<ConnectionDto>('/setup/connection');
+    return {
+      connected: dto.connected,
+      network: dto.network,
+      synced: dto.synced,
+      chainHeight: dto.chain_height,
+      scannedHeight: dto.scanned_height,
+    };
   },
 });

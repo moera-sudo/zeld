@@ -1,30 +1,35 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import React, { useEffect, useState } from 'react';
+// Time left until a moment from the server, e.g. when a link or a code expires.
+import React, { useEffect, useRef, useState } from 'react';
 import { Clock } from 'lucide-react';
 import s from './CountdownTimer.module.css';
 
-const secondsUntil = (iso: string) =>
-  Math.max(0, Math.floor((new Date(iso).getTime() - Date.now()) / 1000));
+const TICK_MS = 1000;
+
+const secondsUntil = (iso: string, now: number) =>
+  Math.max(0, Math.floor((new Date(iso).getTime() - now) / 1000));
 
 export const CountdownTimer: React.FC<{
   expiresAtIso: string;
   onExpire?: () => void;
 }> = ({ expiresAtIso, onExpire }) => {
-  const [secLeft, setSecLeft] = useState(() => secondsUntil(expiresAtIso));
+  const [now, setNow] = useState(() => Date.now());
+  // The latest callback is called without restarting the timer
+  const onExpireRef = useRef(onExpire);
+  useEffect(() => {
+    onExpireRef.current = onExpire;
+  });
+
+  const secLeft = secondsUntil(expiresAtIso, now);
 
   useEffect(() => {
-    setSecLeft(secondsUntil(expiresAtIso));
-
-    const timer = setInterval(() => {
-      const next = secondsUntil(expiresAtIso);
-      setSecLeft(next);
-      if (next === 0) {
-        clearInterval(timer);
-        onExpire?.();
-      }
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [expiresAtIso, onExpire]);
+    if (secLeft === 0) {
+      onExpireRef.current?.();
+      return;
+    }
+    const timer = setTimeout(() => setNow(Date.now()), TICK_MS);
+    return () => clearTimeout(timer);
+  }, [secLeft]);
 
   const mins = String(Math.floor(secLeft / 60)).padStart(2, '0');
   const secs = String(secLeft % 60).padStart(2, '0');

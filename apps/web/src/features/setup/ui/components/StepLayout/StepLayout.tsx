@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Common frame of a wizard step: header, content and buttons.
 import React from 'react';
 import { Button } from '../../../../../shared/ui/Button/Button';
 import s from './StepLayout.module.css';

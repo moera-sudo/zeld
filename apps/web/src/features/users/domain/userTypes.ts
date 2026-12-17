@@ -1,18 +1,44 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-export type StaffStatus = 'active' | 'invited' | 'disabled';
+// People who are paid by the company. The accountant is created by the setup wizard.
+import { z } from 'zod';
 
-export interface AccountantUser {
+export type UserStatus = 'invited' | 'pending_verification' | 'active' | 'paused';
+
+export const USER_STATUSES: UserStatus[] = ['invited', 'pending_verification', 'active', 'paused'];
+
+export interface CompanyUser {
   id: string;
   name: string;
-  login?: string;
-  role: 'accountant';
-  status: StaffStatus;
-  createdAt: string; // ISO
+  nickname: string | null;
+  jobTitle: string | null;
+  status: UserStatus;
+  createdAt: string;
 }
 
-export interface StaffInviteLink {
-  userId: string;
+export interface UserProfile {
   name: string;
-  inviteUrl: string;
-  expiresAt: string; // ISO
+  // Null clears the field
+  nickname: string | null;
+  jobTitle: string | null;
 }
+
+export interface InviteLink {
+  url: string;
+  purpose: 'registration' | 'password_reset';
+  expiresAt: string;
+}
+
+// Empty text means "no value", the API keeps null for it
+const optionalText = (max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max, `At most ${max} characters`)
+    .transform((value) => value || null);
+
+// The same limits as in the API
+export const userProfileSchema = z.object({
+  name: z.string().trim().min(1, 'Enter the full name').max(200, 'At most 200 characters'),
+  nickname: optionalText(64),
+  jobTitle: optionalText(120),
+});

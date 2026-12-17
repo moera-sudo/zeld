@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* Styles for the closed section page. */
 .center {
   display: flex;
   align-items: center;
@@ -18,17 +19,6 @@
 
 .denied {
   color: var(--danger);
-}
-
-.text {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--text-muted);
-}
-
-.text b {
-  color: var(--text);
 }
 
 .actions {

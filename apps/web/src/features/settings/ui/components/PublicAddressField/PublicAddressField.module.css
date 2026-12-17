@@ -1,0 +1,28 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* Styles for the public address with its check. */
+.row {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: start;
+  gap: 12px;
+}
+
+/* The label above the input is 24px high together with its gap */
+.button {
+  height: 52px;
+  margin-top: 24px;
+}
+
+.warning {
+  display: block;
+}
+
+@media (max-width: 600px) {
+  .row {
+    grid-template-columns: 1fr;
+  }
+
+  .button {
+    margin-top: 0;
+  }
+}

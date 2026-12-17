@@ -1,15 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// What the auth feature needs from the outside.
 import { AuthUser } from '../../../shared/domain/types';
-import { LoginCredentials, LoginResult } from '../domain/authRules';
-
-export interface SystemBootStatus {
-  initialized: boolean;
-  network: 'testnet' | 'mainnet';
-}
+import { LoginCredentials } from '../domain/authRules';
 
 export interface AuthGateway {
-  getSystemStatus(): Promise<SystemBootStatus>;
-  login(creds: LoginCredentials): Promise<LoginResult>;
+  login(credentials: LoginCredentials): Promise<string>;
+  // Uses the HttpOnly cookie, like logout
+  refresh(): Promise<string>;
   logout(): Promise<void>;
-  getMe(): Promise<AuthUser>;
+  getMe(accessToken: string): Promise<AuthUser>;
+  confirmPassword(password: string): Promise<void>;
+}
+
+export interface SessionStore {
+  getUser(): AuthUser | null;
+  save(user: AuthUser, accessToken: string): void;
+  clear(): void;
 }

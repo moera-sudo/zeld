@@ -313,3 +313,24 @@
     padding: 8px 0 24px;
   }
 }
+
+.statusBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.statusOffline {
+  background: var(--danger);
+}
+
+.statusWarning {
+  background: var(--warning);
+}
+
+.error {
+  font-size: 12px;
+  white-space: normal;
+  color: var(--danger);
+}

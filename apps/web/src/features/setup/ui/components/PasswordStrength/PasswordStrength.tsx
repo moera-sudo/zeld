@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Strength indicator of a new password.
 import React from 'react';
-import { getPasswordStrength } from '../../../domain/setupValidation';
+import { getPasswordStrength } from '../../../domain/setupRules';
 import s from './PasswordStrength.module.css';
 
 const TONES = ['weak', 'weak', 'fair', 'strong', 'strong'] as const;
@@ -15,9 +16,7 @@ export const PasswordStrength: React.FC<{ password: string }> = ({ password }) =
       <div className={s.track}>
         <span className={s.fill} style={{ width: `${Math.max(score, 1) * 25}%` }} />
       </div>
-      <span className={s.label}>
-        {label} password (it also encrypts the spending key)
-      </span>
+      <span className={s.label}>{label} password</span>
     </div>
   );
 };

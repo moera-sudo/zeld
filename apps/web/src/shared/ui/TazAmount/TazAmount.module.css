@@ -12,11 +12,6 @@
   color: var(--text);
 }
 
-.fiat {
-  font-size: 12px;
-  color: var(--text-muted);
-}
-
 .md .value {
   font-size: 15px;
 }

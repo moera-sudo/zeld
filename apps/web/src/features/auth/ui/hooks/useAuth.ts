@@ -1,46 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
+// Sign-in and sign-out for components. Routes react to the changed user by themselves.
+import { useMutation } from '@tanstack/react-query';
 import { useContainer } from '../../../../app/di/ContainerContext';
-import { getHomePathByRole, LoginCredentials } from '../../domain/authRules';
-import { useAuthStore } from '../store/authStore';
-
-export const useSystemBootStatus = () => {
-  const { authGateway } = useContainer();
-  return useQuery({
-    queryKey: ['system-boot-status'],
-    queryFn: () => authGateway.getSystemStatus(),
-    staleTime: 10_000,
-  });
-};
 
 export const useLogin = () => {
-  const { loginUseCase } = useContainer();
-  const setSession = useAuthStore((s) => s.setSession);
-  const navigate = useNavigate();
-  const qc = useQueryClient();
-
-  return useMutation({
-    mutationFn: (creds: LoginCredentials) => loginUseCase(creds),
-    onSuccess: (res) => {
-      // Isolate the cache on sign-in or user switch
-      qc.clear();
-      setSession(res.user, res.accessToken);
-      navigate(getHomePathByRole(res.user.role), { replace: true });
-    },
-  });
+  const { session } = useContainer();
+  // gcTime: the password must not stay in the cache after the page is closed
+  return useMutation({ mutationFn: session.signIn, gcTime: 0 });
 };
 
 export const useLogout = () => {
-  const { authGateway } = useContainer();
-  const clearSession = useAuthStore((s) => s.clearSession);
-  const navigate = useNavigate();
-  const qc = useQueryClient();
-
-  return async () => {
-    await authGateway.logout();
-    clearSession();
-    qc.clear();
-    navigate('/login', { replace: true });
-  };
+  const { session } = useContainer();
+  return useMutation({ mutationFn: session.signOut });
 };

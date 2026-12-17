@@ -1,0 +1,26 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* Styles for the network connection block. */
+.wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.wrap > :first-child {
+  align-self: stretch;
+}
+
+.stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.stat {
+  padding: 4px 12px;
+  font-size: 13px;
+  background: rgba(255, 255, 255, 0.7);
+  border-radius: var(--radius-full);
+}

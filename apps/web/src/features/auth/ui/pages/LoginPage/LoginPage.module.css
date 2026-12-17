@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* Styles for the sign-in page. */
 .card {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -48,17 +49,6 @@
   margin: 28px 0;
   border: 0;
   background: var(--border);
-}
-
-.notice {
-  margin-bottom: 20px;
-  padding: 12px 16px;
-  font-size: 13px;
-  line-height: 1.45;
-  color: var(--text);
-  background: var(--surface-soft);
-  border: 1px solid var(--highlight-soft);
-  border-radius: var(--radius-md);
 }
 
 .form {
@@ -137,49 +127,6 @@
   font-size: 13px;
   text-align: center;
   color: var(--danger);
-}
-
-.link {
-  font-weight: 500;
-  color: var(--text);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.demo {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  margin-top: 24px;
-}
-
-.demoTitle {
-  font-size: 12px;
-  color: var(--text-muted);
-}
-
-.demoChips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.chip {
-  padding: 7px 14px;
-  font: inherit;
-  font-size: 13px;
-  color: var(--text);
-  background: var(--surface-muted);
-  border: none;
-  border-radius: var(--radius-full);
-  cursor: pointer;
-  transition: background 0.15s;
-}
-
-.chip:hover {
-  background: var(--highlight-soft);
 }
 
 @media (max-width: 860px) {

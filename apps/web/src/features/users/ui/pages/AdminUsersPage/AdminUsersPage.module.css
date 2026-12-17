@@ -11,11 +11,6 @@
   font-weight: 500;
 }
 
-.mono {
-  font-family: var(--font-mono);
-  font-size: 13px;
-}
-
 .muted {
   font-size: 13px;
   color: var(--text-muted);
@@ -29,4 +24,23 @@
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+}
+
+.error {
+  margin: 8px 0 0;
+  font-size: 12px;
+  text-align: right;
+  color: var(--danger);
+}
+
+.filters {
+  display: grid;
+  grid-template-columns: minmax(0, 260px);
+}
+
+.nickname {
+  display: block;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--text-muted);
 }

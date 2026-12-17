@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// One Zcash network in the wizard.
 import React from 'react';
 import { Check, Lock } from 'lucide-react';
 import s from './NetworkOption.module.css';

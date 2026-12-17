@@ -24,17 +24,8 @@
   outline-offset: 2px;
 }
 
-.zns {
-  font-weight: 600;
-}
-
-.addr,
-.addrMuted {
+.addr {
   font-family: var(--font-mono);
-}
-
-.addrMuted {
-  color: var(--text-muted);
 }
 
 .icon {
