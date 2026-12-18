@@ -68,7 +68,10 @@ export const CertificatesCard: React.FC<{ certificates: CertificateSummary[] }> 
     </TableCard>
     {certificates.length > 0 && (
       <p className={s.hint}>
-        Give the file to your bank: <b>{VERIFY_URL}</b>
+        Give the file to your bank:{' '}
+        <a className={s.link} href={VERIFY_URL} target="_blank" rel="noopener noreferrer">
+          {VERIFY_URL}
+        </a>
       </p>
     )}
   </div>

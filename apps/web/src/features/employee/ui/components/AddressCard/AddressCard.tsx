@@ -66,7 +66,7 @@ const NewAddressForm: React.FC<{ isReplacing: boolean }> = ({ isReplacing }) => 
         </Button>
       </form>
       {isReplacing && (
-        <Notice tone="warning">Payouts pause until the new address is confirmed.</Notice>
+        <Notice tone="warning">Changing the address pauses payouts until the new one is confirmed.</Notice>
       )}
       {!fieldError && <ErrorNotice error={add.error} />}
     </>

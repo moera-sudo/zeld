@@ -51,7 +51,7 @@ const LinkForm: React.FC = () => {
         onSubmit={handleSubmit(({ name }) => link.mutate(name, { onSuccess: () => reset() }))}
       >
         <TextField
-          label="Zcash name"
+          aria-label="Zcash name"
           placeholder="alice.zcash"
           autoComplete="off"
           autoCapitalize="none"

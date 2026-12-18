@@ -3,7 +3,7 @@ import React, { useId } from 'react';
 import s from './TextField.module.css';
 
 export interface TextFieldProps extends React.InputHTMLAttributes<HTMLInputElement> {
-  label: string;
+  label?: string;
   error?: string;
   hint?: string;
   rightSlot?: React.ReactNode;
@@ -19,9 +19,11 @@ export const TextField = React.forwardRef<HTMLInputElement, TextFieldProps>(
 
     return (
       <div className={s.field}>
-        <label htmlFor={inputId} className={s.label}>
-          {label}
-        </label>
+        {label && (
+          <label htmlFor={inputId} className={s.label}>
+            {label}
+          </label>
+        )}
         <div className={s.wrap}>
           <input
             ref={ref}

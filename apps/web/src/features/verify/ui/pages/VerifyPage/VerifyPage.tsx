@@ -4,7 +4,8 @@ import React, { useState } from 'react';
 import { getErrorMessage, hasCode } from '../../../../../shared/domain/errors';
 import { Button } from '../../../../../shared/ui/Button/Button';
 import { Notice } from '../../../../../shared/ui/Notice/Notice';
-import { AuthCard, AuthField, AuthForm } from '../../../../auth';
+import { FileField } from '../../../../../shared/ui/FileField/FileField';
+import { AuthCard, AuthForm } from '../../../../auth';
 import { parseCertificateFile } from '../../../domain/verifyTypes';
 import { VerificationResult } from '../../components/VerificationResult/VerificationResult';
 import { useIssuer, useVerifyCertificate } from '../../hooks/useVerify';
@@ -58,13 +59,17 @@ export const VerifyPage: React.FC = () => {
           error={requestError}
           onSubmit={(e) => void check(e)}
         >
-          <AuthField
+          <FileField
             label="Certificate file"
             name="certificate"
-            type="file"
             accept=".json,application/json"
+            placeholder="Choose or drop the .json file"
+            file={file}
             error={fileError ?? undefined}
-            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+            onChange={(next) => {
+              setFile(next);
+              setFileError(null);
+            }}
           />
         </AuthForm>
       )}

@@ -11,3 +11,15 @@
   font-size: 13px;
   color: var(--text-muted);
 }
+
+.link {
+  color: var(--text-muted);
+  text-decoration: underline;
+  text-decoration-color: var(--highlight-strong);
+  text-underline-offset: 3px;
+  word-break: break-all;
+}
+
+.link:hover {
+  color: var(--highlight-strong);
+}
