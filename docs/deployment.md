@@ -44,12 +44,8 @@ configs:
         auto_https disable_redirects
       }
       https://${ZELD_HOST} {
-        handle /api/* {
-          reverse_proxy api:8000
-        }
-        handle {
-          # the web app
-        }
+        # nginx of the web container serves the page and proxies /api to the api service
+        reverse_proxy web:80
       }
       http:// {
         redir https://${ZELD_HOST}:${ZELD_HTTPS_PORT}{uri}
@@ -58,13 +54,13 @@ configs:
 
 - `default_sni`: browsers send no server name when they open an IP address, without it Caddy finds no certificate.
 - `auto_https disable_redirects` and the explicit `http://` block: the automatic redirect drops a non-standard HTTPS port.
-- `handle` blocks: with bare directives `respond` or `file_server` would win over `reverse_proxy` for `/api`.
+- One `reverse_proxy` to `web`: the page and `/api` stay on one address, so the sign-in cookie works without CORS.
 - The service is named `caddy` and keeps `caddy-data:/data`: `zeld certificate` reads `/data/caddy/pki/authorities/local/root.crt` from it. Losing the volume means a new authority and installing the certificate again.
 - Compose does not notice a changed inline config, so `zeld update` recreates every container.
 
 ## What the CLI expects from the compose file
 
-- Service names `db`, `api` and `wallet`: `zeld logs` takes them from the file, `status` and `setup-code` use `api`.
+- Service names `db`, `api`, `web` and `wallet`: `zeld logs` takes them from the file, `status` and `setup-code` use `api`.
 - `api` has a healthcheck and `python -m src.cli` inside: `zeld status` and `zeld setup-code` run it.
 - `db` and `api` have healthchecks: `zeld install` and `zeld start` wait for them with `up --wait`.
 - `wallet` has no published ports and keeps `stop_grace_period: 60s`, so `zeld stop` lets it finish a payout.
