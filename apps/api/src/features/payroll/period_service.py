@@ -198,6 +198,11 @@ async def process_period(
                 current.status = PayoutStatus.FAILED
                 current.error_code = exc.code
                 await db.commit()
+            else:
+                current = await payouts_service.get_payout(db, company_id, payout.id)
+                if current.error_code in {"insufficient_funds", "funds_pending"}:
+                    # Preserve priority: leave this and all lower-priority payouts pending.
+                    break
         elif payout.status in {PayoutStatus.SENT, PayoutStatus.UNKNOWN, PayoutStatus.SENDING}:
             await payouts_service.reconcile(db, wallet, company_id, payout.id)
 
@@ -237,9 +242,31 @@ async def process_period(
     return period, period_payouts
 
 
+async def process_active_periods(
+    db: AsyncSession, wallet: WalletClient, company_id: uuid.UUID
+) -> list[tuple[PayrollPeriod, list[Payout]]]:
+    """Periodic scheduler entry point for approved runs and runs waiting for funds."""
+    period_ids = await db.scalars(
+        select(PayrollPeriod.id)
+        .where(
+            PayrollPeriod.company_id == company_id,
+            PayrollPeriod.status.in_(
+                [PayrollPeriodStatus.APPROVED, PayrollPeriodStatus.PROCESSING]
+            ),
+        )
+        .order_by(PayrollPeriod.approved_at, PayrollPeriod.id)
+    )
+    results = []
+    for period_id in period_ids:
+        results.append(await process_period(db, wallet, company_id, period_id))
+    return results
+
+
 async def _period_payouts(db: AsyncSession, period_id: uuid.UUID) -> list[Payout]:
     result = await db.scalars(
-        select(Payout).where(Payout.period_id == period_id).order_by(Payout.created_at, Payout.id)
+        select(Payout)
+        .where(Payout.period_id == period_id)
+        .order_by(Payout.priority, Payout.created_at, Payout.employee_id, Payout.id)
     )
     return list(result)
 
@@ -387,6 +414,8 @@ async def _calculate_lines(
                     rate_observed_at=quote.observed_at,
                     rate_source=quote.source,
                     network_fee_zat=fee_zat,
+                    run_id=period.id,
+                    priority=setting.priority,
                 )
                 payable_count += 1
         line = PayrollPeriodPreviewLine(

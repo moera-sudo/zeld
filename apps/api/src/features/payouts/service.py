@@ -91,6 +91,7 @@ async def prepare(db: AsyncSession, company_id: uuid.UUID, data: PayoutData) -> 
         "network_fee_zat": data.network_fee_zat,
         "period_id": data.period_id,
         "memo": data.memo,
+        "priority": data.priority,
     }
     payout = await db.scalar(
         select(Payout)

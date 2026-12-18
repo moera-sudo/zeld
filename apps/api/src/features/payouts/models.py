@@ -3,7 +3,7 @@ import uuid
 from datetime import datetime
 from decimal import Decimal
 
-from sqlalchemy import ForeignKey, Numeric, String
+from sqlalchemy import ForeignKey, Integer, Numeric, String
 from sqlalchemy.orm import Mapped, mapped_column
 
 from src.config.database import Base, IdMixin, TimestampMixin, str_enum
@@ -25,6 +25,8 @@ class Payout(IdMixin, TimestampMixin, Base):
     kind: Mapped[PayoutKind] = mapped_column(str_enum(PayoutKind, "kind"))
     # **Important: protects against paying twice, both here and inside the wallet
     idempotency_key: Mapped[str] = mapped_column(String(200), unique=True)
+    # Frozen when a payroll period is approved. Smaller values are paid first.
+    priority: Mapped[int] = mapped_column(Integer, default=1000, server_default="1000")
 
     amount_zat: Mapped[int] = mapped_column(EncryptedInteger)
     fiat_amount: Mapped[Decimal] = mapped_column(EncryptedDecimal)

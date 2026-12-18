@@ -27,10 +27,16 @@ class PayoutData:
     rate_observed_at: datetime | None = None
     rate_source: str = "manual"
     network_fee_zat: int = 0
+    # Payroll period UUID used as the queue run ID; absent for legacy/manual payouts.
+    run_id: UUID | None = None
+    priority: int = 1000
 
     @property
     def idempotency_key(self) -> str:
         if self.kind is PayoutKind.SALARY:
+            run_id = self.run_id or self.period_id
+            if run_id is not None:
+                return f"{run_id}:{self.employee_id}"
             return f"salary:{self.employee_id}:{self.source_id}"
         return f"bonus:{self.source_id}"
 
