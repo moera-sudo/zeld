@@ -30,10 +30,10 @@ Nothing has to be configured by hand: the first command creates `.env` and gener
 
 ### Option 1: in Docker
 
-Starts the API and PostgreSQL together. The easiest way to try the project.
+Builds and starts the web app, the API and PostgreSQL together. The easiest way to try the project.
 
 ```bash
-make up      # build and start
+make up      # build and start, then open http://localhost:3000
 make logs    # follow the logs, the setup code is printed here
 make down    # stop, the data is kept
 ```
@@ -47,21 +47,29 @@ make api-dev DB=docker    # PostgreSQL is started in Docker
 make api-dev              # your own PostgreSQL
 ```
 
+In a second terminal start the web app at http://localhost:5173, it needs [Node.js](https://nodejs.org/) 22+
+and `npm ci` in `apps/web` once:
+
+```bash
+make web-dev
+```
+
 For your own PostgreSQL, first create an empty database named `zeld` and check `DATABASE_URL` in `.env`
 (run `make env` if the file does not exist yet). Tables are created automatically. Press `Ctrl+C` to stop.
 
 ### First start
 
-1. Open Swagger at http://localhost:8000/api/docs. `GET /api/health` must return `"status": "ok"`.
+1. Open the web app: http://localhost:3000 in Docker, http://localhost:5173 locally. It opens the setup wizard.
 2. Find `One-time setup code` in the console or in `make logs`.
-3. Send the code to `POST /api/setup/company` to create the company and the accountant.
-4. Copy `access_token` from the answer, click **Authorize** and paste it. Then follow the other setup steps.
+3. Enter the code and follow the wizard: the company, the accountant and the wallet.
+
+The API alone is available in Swagger at http://localhost:8000/api/docs.
 
 Lost the code? Run `make setup-code`, or `make setup-code DB=docker` when the database is in Docker.
 
 ### Good to know
 
-- Both options use port 8000, so run one at a time or change `API_PORT` in `.env`.
+- Both options use port 8000, so run one at a time or change `API_PORT` in `.env`. The Docker web app uses `WEB_PORT`.
 - The local and the Docker database are separate, each one needs its own setup.
 - All settings are described in `.env.example`.
 - By default the wallet is simulated (`WALLET_BACKEND=mock`), no real transactions are sent.

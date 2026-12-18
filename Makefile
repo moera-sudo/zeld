@@ -2,6 +2,7 @@
 .DEFAULT_GOAL := help
 API := apps/api
 WALLET := apps/wallet
+WEB := apps/web
 CLI := cli
 # Platforms of the zeld binaries in a release, servers with Docker run Linux or macOS
 CLI_PLATFORMS := linux/amd64 linux/arm64 darwin/amd64 darwin/arm64
@@ -27,6 +28,7 @@ NEXT_MIGRATION = $(shell printf '%04d' $$(ls $(API)/migrations/versions/*.py | w
 
 .PHONY: help env up down logs db api-dev migrate migration test bruno lint fmt \
 	setup-code reset-accountant-password wallet-dev wallet-build wallet-test wallet-lint test-testnet \
+	web-dev web-lint \
 	cli-build cli-test cli-lint cli-release
 
 help: ## Show available commands
@@ -77,6 +79,12 @@ lint: ## Check code style
 
 fmt: ## Format code and fix simple issues
 	@cd $(API) && uv run ruff check --fix . && uv run ruff format .
+
+web-dev: ## Run the web app locally with reload, it calls the API on API_PORT
+	@cd $(WEB) && API_URL=http://127.0.0.1:$(API_PORT) npm run dev
+
+web-lint: ## Check web app types and code style
+	@cd $(WEB) && npm run typecheck && npm run lint
 
 wallet-dev: env ## Run the real wallet on testnet locally, data is kept in apps/wallet/data
 	@set -a && . ./.env && set +a && cd $(WALLET) && cargo run --release

@@ -44,6 +44,19 @@ services:
       timeout: 3s
       retries: 20
 
+  web:
+    build: apps/web
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1/"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
   # Started only with COMPOSE_PROFILES=wallet, the mock does not need it.
   # **Important: no ports here, only the API may reach the wallet
   wallet:
