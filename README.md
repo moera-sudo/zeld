@@ -77,6 +77,46 @@ Lost the code? Run `make setup-code`, or `make setup-code DB=docker` when the da
 After every restart the wallet is locked until the accountant enters the wallet password. The volume `wallet-data`
 (locally `apps/wallet/data`) holds the encrypted seed and the record of payments. Never delete it while it has money.
 
+### On a company server: the `zeld` CLI
+
+A server needs only Docker with Compose. Download `zeld` for your platform from GitHub Releases and run:
+
+```bash
+chmod +x zeld-linux-amd64 && sudo mv zeld-linux-amd64 /usr/local/bin/zeld
+sudo zeld install        # 2-3 questions, then prints the address and the setup code
+zeld status              # services, wallet, setup progress, disk space
+zeld logs [api|wallet|db]
+zeld start | stop | restart
+zeld setup-code          # a new one-time code for the setup wizard
+zeld reset-password      # a new login password for the accountant
+zeld backup              # encrypted backup into the backups folder, the wallet keeps running
+zeld restore FILE        # bring Zeld back from a backup, on the same or a new server
+zeld update              # backup, then the latest version with its migrations
+```
+
+A backup is one file encrypted with a password by [age](https://age-encryption.org): the database, the wallet files
+(encrypted seed and the record of payments) and `.env` with the keys. It can be opened with the standard `age` tool
+too. For scheduled backups use `zeld backup --password-file FILE --keep 7`. Copy backups off the server. A restored
+backup does not know payouts made after it, check the wallet history before paying anyone again.
+
+`zeld install` asks how employees open Zeld (by IP inside the office network or by a domain with HTTPS), generates
+all secrets into `.env` and starts the release images. Company, accountant and wallet are configured afterwards in
+the setup wizard in the browser. Back up `.env`: without `FIELD_ENCRYPTION_KEYS` the encrypted data cannot be read.
+
+Every command finds the installation by itself (`--dir`, `ZELD_DIR`, the current folder, `/opt/zeld`, `~/zeld`).
+The variables the deploy compose file must use are described in [docs/deployment.md](docs/deployment.md).
+
+### Releasing a version
+
+```bash
+git tag v0.1.0 && git push origin v0.1.0
+```
+
+GitHub Actions (`.github/workflows/release.yml`) builds the `api` and `wallet` images into `ghcr.io`, then creates a
+release with the `zeld` binaries, `SHA256SUMS` and `deploy/docker-compose.yml`. After the first release make the
+packages public once: Packages → `zeld-api` and `zeld-wallet` → Package settings → Change visibility. `make
+cli-release version=v0.1.0` builds the same files locally into `cli/dist`.
+
 ## 6. Testing
 
 ```bash
@@ -85,6 +125,8 @@ make test DB=docker    # PostgreSQL in Docker
 make lint              # code style
 make wallet-test       # wallet, unit tests
 make wallet-lint       # wallet, code style
+make cli-test          # CLI, needs Go
+make cli-lint          # CLI, code style
 make test-testnet account=<uuid>   # real payments through the running, unlocked and funded wallet
 ```
 

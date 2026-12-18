@@ -1,20 +1,41 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { AuthUser } from '../../../shared/domain/types';
+// Authentication endpoints of the Zeld API.
+import { Role } from '../../../shared/domain/types';
 import { HttpClient } from '../../../shared/http/httpClient';
-import { AuthGateway, SystemBootStatus } from '../application/ports';
-import { LoginCredentials, LoginResult } from '../domain/authRules';
+import { AuthGateway } from '../application/ports';
+
+export interface TokenDto {
+  access_token: string;
+  token_type: 'bearer';
+  expires_in: number;
+}
+
+interface MeDto {
+  id: string;
+  login: string;
+  role: Role;
+  company: { id: string; name: string };
+}
 
 export const authApi = (http: HttpClient): AuthGateway => ({
-  // TODO: confirm the exact path with FastAPI
-  getSystemStatus: () => http.get<SystemBootStatus>('/system/status'),
+  login: async (credentials) => {
+    const tokens = await http.post<TokenDto>('/auth/login', credentials, { token: null });
+    return tokens.access_token;
+  },
 
-  login: (creds: LoginCredentials) =>
-    http.post<LoginResult>('/auth/login', {
-      login: creds.login,
-      password: creds.password,
-    }),
+  refresh: async () => {
+    const tokens = await http.post<TokenDto>('/auth/refresh', undefined, { token: null });
+    return tokens.access_token;
+  },
 
-  logout: () => http.post<void>('/auth/logout'),
+  logout: () => http.post<void>('/auth/logout', undefined, { token: null }),
 
-  getMe: () => http.get<AuthUser>('/auth/me'),
+  getMe: async (accessToken) => {
+    const me = await http.get<MeDto>('/auth/me', { token: accessToken });
+    return { id: me.id, login: me.login, role: me.role, companyName: me.company.name };
+  },
+
+  confirmPassword: async (password) => {
+    await http.post('/auth/password/confirm', { password });
+  },
 });

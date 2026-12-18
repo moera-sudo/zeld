@@ -81,6 +81,11 @@ Source: `apps/wallet`, one module for each job.
 | `chain_db.rs` | Database of the Zcash library, `wallet.sqlite` |
 | `sync.rs`, `block_cache.rs` | Background synchronization |
 | `network.rs` | lightwalletd requests, refuses any network except testnet |
+| `snapshot.rs` | `zeld-wallet snapshot create\|restore\|remove` for `zeld backup` and `zeld restore` |
+
+A snapshot is taken by the running service with `VACUUM INTO`, so a backup neither stops nor locks the wallet.
+`zeld backup` dumps the API database first and takes the snapshot second: the wallet copy is always newer, so a
+restored Zeld finds every payout the database knows in the wallet record and never sends it twice.
 
 `payment.rs` and `recovery.rs` do not depend on the Zcash library or the network. They use the `Ledger` and `Network`
 traits, so `payment_tests.rs` checks crashes, expiry and repeats with simulated ones.

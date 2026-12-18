@@ -12,6 +12,7 @@ mod payment;
 mod proposal;
 mod recovery;
 mod setup;
+mod snapshot;
 mod store;
 mod sync;
 mod transaction;
@@ -26,17 +27,31 @@ use tokio::{
 use tracing::{error, info};
 use tracing_subscriber::EnvFilter;
 
-#[tokio::main]
-async fn main() {
+fn main() {
     // Libraries log amounts and transaction details on lower levels, so only our own logs are verbose
     let filter = EnvFilter::try_from_env("WALLET_LOG")
         .unwrap_or_else(|_| EnvFilter::new("warn,zeld_wallet=info"));
     tracing_subscriber::fmt().with_env_filter(filter).init();
 
-    if let Err(cause) = run().await {
-        error!("The wallet service has stopped: {cause}");
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    let result = match args.first().map(String::as_str) {
+        None => run_service(),
+        // Used by `zeld backup` and `zeld restore` through docker compose exec and run
+        Some("snapshot") => config::data_dir_from_env()
+            .and_then(|dir| snapshot::run(&dir, args.get(1).map(String::as_str)))
+            .map_err(Into::into),
+        Some(other) => {
+            Err(format!("unknown command {other}, expected no command or snapshot").into())
+        }
+    };
+    if let Err(cause) = result {
+        error!("zeld-wallet has stopped: {cause}");
         std::process::exit(1);
     }
+}
+
+fn run_service() -> Result<(), Box<dyn std::error::Error>> {
+    tokio::runtime::Runtime::new()?.block_on(run())
 }
 
 async fn run() -> Result<(), Box<dyn std::error::Error>> {

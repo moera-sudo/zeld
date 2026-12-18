@@ -1,0 +1,19 @@
+// SPDX-License-Identifier: AGPL-3.0-or-later
+// State of the company wallet in the top bar, a link to the wallet page.
+import React from 'react';
+import { Wallet } from 'lucide-react';
+import { StatusIndicator } from '../../../../../shared/ui/StatusIndicator/StatusIndicator';
+import { CompanyAccount } from '../../../domain/accountTypes';
+import { useCompanyAccount } from '../../hooks/useAccount';
+
+const describe = (account: CompanyAccount | undefined, isError: boolean) => {
+  if (isError || (account && !account.connected)) return { text: 'Wallet offline', ok: false };
+  if (account?.locked) return { text: 'Wallet locked', ok: false };
+  return { text: 'Wallet active', ok: true };
+};
+
+export const WalletIndicator: React.FC<{ walletPath: string }> = ({ walletPath }) => {
+  const { data: account, isError } = useCompanyAccount();
+  if (!account && !isError) return null;
+  return <StatusIndicator to={walletPath} icon={Wallet} {...describe(account, isError)} />;
+};

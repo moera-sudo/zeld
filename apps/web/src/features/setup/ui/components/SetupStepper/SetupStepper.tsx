@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Progress of the wizard.
 import React from 'react';
 import { Check } from 'lucide-react';
 import s from './SetupStepper.module.css';

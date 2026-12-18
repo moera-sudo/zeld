@@ -54,33 +54,6 @@
   color: var(--text-muted);
 }
 
-.check {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  padding: 20px;
-  background: var(--surface-soft);
-  border-radius: var(--radius-md);
-}
-
-.checkTitle {
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.checkRow {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-}
-
-.error {
-  font-size: 13px;
-  color: var(--danger);
-}
-
-@media (max-width: 600px) {
-  .checkRow {
-    grid-template-columns: 1fr;
-  }
+.startOver {
+  align-self: flex-start;
 }

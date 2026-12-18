@@ -2,6 +2,9 @@
 .DEFAULT_GOAL := help
 API := apps/api
 WALLET := apps/wallet
+CLI := cli
+# Platforms of the zeld binaries in a release, servers with Docker run Linux or macOS
+CLI_PLATFORMS := linux/amd64 linux/arm64 darwin/amd64 darwin/arm64
 
 include .env
 
@@ -23,7 +26,8 @@ API_ENV = DATABASE_URL="$(DB_URL)"
 NEXT_MIGRATION = $(shell printf '%04d' $$(ls $(API)/migrations/versions/*.py | wc -l))
 
 .PHONY: help env up down logs db api-dev migrate migration test bruno lint fmt \
-	setup-code reset-accountant-password wallet-dev wallet-build wallet-test wallet-lint test-testnet
+	setup-code reset-accountant-password wallet-dev wallet-build wallet-test wallet-lint test-testnet \
+	cli-build cli-test cli-lint cli-release
 
 help: ## Show available commands
 	@grep -hE '^[a-z-]+:.*##' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | expand -t 28
@@ -89,3 +93,28 @@ wallet-lint: ## Check wallet code style
 test-testnet: ## Pay on testnet through the running wallet: make test-testnet account=<uuid>
 	@set -a && . ./.env && set +a && cd $(API) && TESTNET_ACCOUNT_ID="$(account)" \
 		uv run pytest --noconftest tests/wallet/testnet_check.py -v
+
+cli-build: ## Build the zeld CLI into cli/dist/zeld
+	@cd $(CLI) && go build -o dist/zeld .
+
+cli-test: ## Run CLI tests
+	@cd $(CLI) && go test ./...
+
+cli-lint: ## Check CLI code style
+	@cd $(CLI) && test -z "$$(gofmt -l .)" || (gofmt -l . && exit 1)
+	@cd $(CLI) && go vet ./...
+
+# Files of the same name are overwritten, so a new release never mixes with an old one
+cli-release: ## Build release files into cli/dist: make cli-release version=v0.1.0
+	@test -n "$(version)" || (echo "Pass the version: make cli-release version=v0.1.0" && exit 1)
+	@mkdir -p $(CLI)/dist
+	@for platform in $(CLI_PLATFORMS); do \
+		os=$${platform%/*}; arch=$${platform#*/}; \
+		echo "Building zeld-$$os-$$arch"; \
+		(cd $(CLI) && CGO_ENABLED=0 GOOS=$$os GOARCH=$$arch go build -trimpath \
+			-ldflags "-s -w -X main.version=$(version)" -o dist/zeld-$$os-$$arch .) || exit 1; \
+	done
+	@# zeld install downloads docker-compose.yml from the release of its own version
+	@if [ -f deploy/docker-compose.yml ]; then cp deploy/docker-compose.yml $(CLI)/dist/; \
+		else echo "Warning: deploy/docker-compose.yml is missing, zeld install will need --compose"; fi
+	@cd $(CLI)/dist && sha256sum zeld-* $$(ls docker-compose.yml 2>/dev/null) > SHA256SUMS && cat SHA256SUMS

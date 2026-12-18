@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import { AccountantUser, StaffInviteLink } from '../domain/userTypes';
+// What the users feature needs from the API.
+import { CompanyUser, InviteLink, UserProfile, UserStatus } from '../domain/userTypes';
 
 export interface UsersGateway {
-  listAccountants(): Promise<AccountantUser[]>;
-  createAccountantInvite(name: string): Promise<StaffInviteLink>;
-  resetAccess(userId: string): Promise<StaffInviteLink>;
-  setDisabled(userId: string, disabled: boolean): Promise<void>;
+  listUsers(status?: UserStatus): Promise<CompanyUser[]>;
+  createUser(profile: UserProfile): Promise<CompanyUser>;
+  updateUser(userId: string, profile: UserProfile): Promise<CompanyUser>;
+  // Registration for a new user, a new password for a registered one
+  createInvite(userId: string): Promise<InviteLink>;
+  setPaused(userId: string, isPaused: boolean): Promise<void>;
 }

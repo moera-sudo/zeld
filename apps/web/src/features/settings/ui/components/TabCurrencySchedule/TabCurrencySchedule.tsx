@@ -1,76 +1,59 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-import React, { useState } from 'react';
-import { CurrencyCode, RateSource } from '../../../../../shared/domain/types';
+// Salary currency, the time zone and the payout day.
+import React from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
+import { getFieldErrors } from '../../../../../shared/domain/errors';
 import { Button } from '../../../../../shared/ui/Button/Button';
 import { Card } from '../../../../../shared/ui/Card/Card';
-import { Notice } from '../../../../../shared/ui/Notice/Notice';
-import { SelectField } from '../../../../../shared/ui/SelectField/SelectField';
-import { AdminSettings } from '../../../domain/settingsTypes';
-import { useSettingsMutations } from '../../hooks/useSettings';
+import { TextField } from '../../../../../shared/ui/TextField/TextField';
+import { CompanySettings, payoutDaySchema } from '../../../domain/settingsTypes';
+import { useSaveSettingsForm } from '../../hooks/useSettings';
+import { PayoutDaySelect } from '../PayoutDaySelect/PayoutDaySelect';
+import { SaveResult } from '../SaveResult/SaveResult';
+import { TimezoneSelect } from '../TimezoneSelect/TimezoneSelect';
 import s from './TabCurrencySchedule.module.css';
 
-export const TabCurrencySchedule: React.FC<{ settings: AdminSettings }> = ({ settings }) => {
-  const { updateSchedule } = useSettingsMutations();
+const scheduleSchema = z.object({ timezone: z.string(), payoutDay: payoutDaySchema });
+type ScheduleForm = z.infer<typeof scheduleSchema>;
 
-  const [salaryCurrency, setSalaryCurrency] = useState<CurrencyCode>(settings.salaryCurrency);
-  const [rateSource, setRateSource] = useState<RateSource>(settings.rateSource);
-  const [timezone, setTimezone] = useState(settings.timezone);
-  const [paydayRule, setPaydayRule] = useState(settings.paydayRule);
-  const [saved, setSaved] = useState(false);
+const toForm = ({ timezone, payoutDay }: CompanySettings): ScheduleForm => ({
+  timezone,
+  payoutDay,
+});
 
-  const handleSave = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setSaved(false);
-    await updateSchedule.mutateAsync({ salaryCurrency, rateSource, timezone, paydayRule });
-    setSaved(true);
-  };
+export const TabCurrencySchedule: React.FC<{ settings: CompanySettings }> = ({ settings }) => {
+  const form = useForm<ScheduleForm>({
+    resolver: zodResolver(scheduleSchema),
+    defaultValues: toForm(settings),
+  });
+  const { update, save } = useSaveSettingsForm(form, toForm);
+  const { errors, isDirty } = form.formState;
+  const serverErrors = getFieldErrors(update.error);
 
   return (
-    <Card
-      title="Currency, rate and schedule"
-      description="The rate is locked when a payout is sent and recorded in the payslip."
-    >
-      <form onSubmit={handleSave} className={s.form}>
+    <Card title="Schedule">
+      <form onSubmit={form.handleSubmit(save)} className={s.form} noValidate>
         <div className={s.grid}>
-          <SelectField
+          <TextField
             label="Salary currency"
-            value={salaryCurrency}
-            onChange={(e) => setSalaryCurrency(e.target.value as CurrencyCode)}
-          >
-            <option value="USD">USD</option>
-            <option value="KZT">KZT</option>
-            <option value="ZEC">ZEC / TAZ</option>
-          </SelectField>
-
-          <SelectField
-            label="Rate source"
-            value={rateSource}
-            onChange={(e) => setRateSource(e.target.value as RateSource)}
-          >
-            <option value="coingecko">CoinGecko</option>
-            <option value="manual">Manual</option>
-          </SelectField>
-
-          <SelectField label="Time zone" value={timezone} onChange={(e) => setTimezone(e.target.value)}>
-            <option value="Asia/Almaty">UTC+5 (Astana / Almaty)</option>
-            <option value="UTC">UTC+0</option>
-            <option value="Europe/Moscow">UTC+3</option>
-          </SelectField>
-
-          <SelectField
-            label="Payday"
-            value={paydayRule}
-            onChange={(e) => setPaydayRule(e.target.value as AdminSettings['paydayRule'])}
-          >
-            <option value="day_25_10_00">25th of the month, 10:00</option>
-            <option value="last_business_day">Last business day, 10:00</option>
-          </SelectField>
+            value={settings.currency}
+            disabled
+          />
+          <PayoutDaySelect
+            error={errors.payoutDay?.message ?? serverErrors.payout_day}
+            {...form.register('payoutDay', { valueAsNumber: true })}
+          />
+          <TimezoneSelect
+            current={settings.timezone}
+            error={serverErrors.timezone}
+            {...form.register('timezone')}
+          />
         </div>
-
-        {saved && <Notice tone="success">Schedule and rate settings updated.</Notice>}
-
+        <SaveResult error={update.error} isSaved={update.isSuccess && !isDirty} />
         <div className={s.footer}>
-          <Button type="submit" loading={updateSchedule.isPending}>
+          <Button type="submit" loading={update.isPending} disabled={!isDirty}>
             Save schedule
           </Button>
         </div>

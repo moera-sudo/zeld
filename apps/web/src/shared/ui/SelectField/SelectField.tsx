@@ -6,10 +6,11 @@ import s from './SelectField.module.css';
 export interface SelectFieldProps extends React.SelectHTMLAttributes<HTMLSelectElement> {
   label: string;
   error?: string;
+  hint?: string;
 }
 
 export const SelectField = React.forwardRef<HTMLSelectElement, SelectFieldProps>(
-  ({ label, error, id, children, ...props }, ref) => {
+  ({ label, error, hint, id, children, ...props }, ref) => {
     const autoId = useId();
     const selectId = id ?? autoId;
 
@@ -30,7 +31,11 @@ export const SelectField = React.forwardRef<HTMLSelectElement, SelectFieldProps>
           </select>
           <ChevronDown size={18} className={s.chevron} aria-hidden="true" />
         </div>
-        {error && <span className={s.error}>{error}</span>}
+        {error ? (
+          <span className={s.error}>{error}</span>
+        ) : (
+          hint && <span className={s.hint}>{hint}</span>
+        )}
       </div>
     );
   },

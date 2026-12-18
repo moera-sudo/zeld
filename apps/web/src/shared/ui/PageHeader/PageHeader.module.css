@@ -2,16 +2,9 @@
 .header {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   justify-content: space-between;
   gap: 16px;
-}
-
-.heading {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-width: 0;
 }
 
 .title {
@@ -20,13 +13,6 @@
   font-weight: 500;
   line-height: 1.15;
   letter-spacing: -0.03em;
-}
-
-.description {
-  margin: 0;
-  font-size: 15px;
-  line-height: 1.5;
-  color: var(--text-muted);
 }
 
 .actions {

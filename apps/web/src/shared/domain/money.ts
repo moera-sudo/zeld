@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
+// Coin amounts: the API counts in zatoshi, people read coins.
 export type Zatoshi = bigint;
 
 const ZAT_PER_COIN = 100_000_000n;
@@ -22,12 +23,4 @@ export function formatCoins(z: Zatoshi, decimals: 2 | 4 | 8 = 2): string {
   const fracFull = (abs % ZAT_PER_COIN).toString().padStart(8, '0');
   const frac = fracFull.slice(0, decimals);
   return `${neg ? '-' : ''}${whole},${frac}`;
-}
-
-export function zatoshiToUsd(z: Zatoshi, usdPerZec: number): string {
-  const coins = Number(z) / 100_000_000;
-  return (coins * usdPerZec).toLocaleString('en-US', {
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
 }
