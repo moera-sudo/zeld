@@ -4,6 +4,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useContainer } from '../../../../app/di/ContainerContext';
 import { accountKeys } from '../../../account';
 import { payoutsKeys } from '../../../payouts';
+import { isPeriodMoving } from '../../domain/payrollTypes';
+
+const MOVING_REFRESH_MS = 15_000;
 
 export const payrollKeys = {
   salary: (employeeId: string) => ['payroll', 'salary', employeeId] as const,
@@ -30,7 +33,12 @@ export const useSaveSalary = () => {
 
 export const usePayrollPeriods = () => {
   const { payrollGateway } = useContainer();
-  return useQuery({ queryKey: payrollKeys.periods, queryFn: payrollGateway.listPeriods });
+  return useQuery({
+    queryKey: payrollKeys.periods,
+    queryFn: payrollGateway.listPeriods,
+    refetchInterval: (query) =>
+      query.state.data?.some(isPeriodMoving) ? MOVING_REFRESH_MS : false,
+  });
 };
 
 export const usePeriodPreview = (periodId: string, isEnabled: boolean) => {

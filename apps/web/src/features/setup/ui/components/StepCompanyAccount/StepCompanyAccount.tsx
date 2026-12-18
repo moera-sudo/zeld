@@ -45,7 +45,6 @@ export const StepCompanyAccount: React.FC<{
 
   const password = useWatch({ control, name: 'password' });
   const serverErrors = getFieldErrors(error);
-  const codeError = getFieldError(error, 'setup_code', 'wrong_setup_code');
   const loginError = getFieldError(error, 'login', 'login_taken');
 
   return (
@@ -63,7 +62,7 @@ export const StepCompanyAccount: React.FC<{
         autoCapitalize="characters"
         spellCheck={false}
         hint="Printed in the server console. To get a new one, run make setup-code on the server."
-        error={errors.setupCode?.message ?? codeError}
+        error={errors.setupCode?.message}
         {...register('setupCode')}
       />
 

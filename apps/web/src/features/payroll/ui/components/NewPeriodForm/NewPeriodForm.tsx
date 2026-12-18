@@ -4,10 +4,10 @@ import React from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Plus } from 'lucide-react';
-import { getErrorMessage, getFieldErrors, isFieldError } from '../../../../../shared/domain/errors';
+import { getFieldErrors, isFieldError } from '../../../../../shared/domain/errors';
+import { ErrorNotice } from '../../../../../shared/ui/ErrorNotice/ErrorNotice';
 import { Button } from '../../../../../shared/ui/Button/Button';
 import { Card } from '../../../../../shared/ui/Card/Card';
-import { Notice } from '../../../../../shared/ui/Notice/Notice';
 import { TextField } from '../../../../../shared/ui/TextField/TextField';
 import { NewPeriod, newPeriodSchema } from '../../../domain/payrollTypes';
 import { usePeriodActions } from '../../hooks/usePayroll';
@@ -51,9 +51,7 @@ export const NewPeriodForm: React.FC = () => {
           Create draft
         </Button>
       </form>
-      {create.error && !isFieldError(create.error, []) && (
-        <Notice tone="error">{getErrorMessage(create.error)}</Notice>
-      )}
+      {!isFieldError(create.error, []) && <ErrorNotice error={create.error} />}
     </Card>
   );
 };

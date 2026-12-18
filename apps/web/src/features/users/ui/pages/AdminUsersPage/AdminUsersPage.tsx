@@ -101,7 +101,9 @@ const UserRow: React.FC<{ user: CompanyUser; onOpen: (modal: OpenModal) => void 
 
 export const AdminUsersPage: React.FC<{
   salaryEditor: React.ComponentType<SalaryEditorProps>;
-}> = ({ salaryEditor: SalaryEditor }) => {
+  // More about the team from other features, e.g. their Zcash names
+  footer?: React.ReactNode;
+}> = ({ salaryEditor: SalaryEditor, footer }) => {
   const [status, setStatus] = useState<UserStatus | ''>('');
   const users = useUsers(status || undefined);
   const [modal, setModal] = useState<OpenModal | null>(null);
@@ -162,6 +164,7 @@ export const AdminUsersPage: React.FC<{
           </Card>
         )}
       </QueryState>
+      {footer}
 
       {modal?.kind === 'invite' && (
         <InviteUserModal user={modal.user} initialInvite={modal.invite} onClose={close} />

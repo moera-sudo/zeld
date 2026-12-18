@@ -2,6 +2,7 @@
 // Server state of the journal and its CSV export.
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { useContainer } from '../../../../app/di/ContainerContext';
+import { saveBlob } from '../../../../shared/lib/download';
 import { JOURNAL_PAGE_SIZE, JournalFilter } from '../../domain/journalTypes';
 
 export const journalKeys = {
@@ -21,13 +22,7 @@ export const useJournal = (filter: JournalFilter, page: number) => {
 export const useJournalExport = () => {
   const { journalGateway } = useContainer();
   return useMutation({
-    mutationFn: async (filter: JournalFilter) => {
-      const url = URL.createObjectURL(await journalGateway.exportCsv(filter));
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = 'journal.csv';
-      link.click();
-      URL.revokeObjectURL(url);
-    },
+    mutationFn: async (filter: JournalFilter) =>
+      saveBlob(await journalGateway.exportCsv(filter), 'journal.csv'),
   });
 };

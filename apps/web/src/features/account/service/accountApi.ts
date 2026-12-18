@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Company account endpoints of the Zeld API.
+import { Problem } from '../../../shared/domain/problem';
 import { HttpClient } from '../../../shared/http/httpClient';
 import { AccountGateway } from '../application/ports';
 
@@ -12,6 +13,20 @@ interface AccountDto {
   chain_height: number;
   scanned_height: number;
 }
+
+interface HealthDto {
+  ok: boolean;
+  wallet_reachable: boolean;
+  locked: boolean | null;
+  spendable_zat: number | null;
+  pending_zat: number | null;
+  waiting_payouts: number;
+  waiting_payouts_zat: number;
+  shortfall_zat: number;
+  problems: Problem[];
+}
+
+const toZatoshi = (value: number | null) => (value === null ? null : BigInt(value));
 
 interface AddressDto {
   address: string;
@@ -29,6 +44,21 @@ export const accountApi = (http: HttpClient): AccountGateway => ({
       synced: dto.synced,
       chainHeight: dto.chain_height,
       scannedHeight: dto.scanned_height,
+    };
+  },
+
+  getHealth: async () => {
+    const dto = await http.get<HealthDto>('/account/health');
+    return {
+      ok: dto.ok,
+      walletReachable: dto.wallet_reachable,
+      locked: dto.locked,
+      spendable: toZatoshi(dto.spendable_zat),
+      pending: toZatoshi(dto.pending_zat),
+      waitingPayouts: dto.waiting_payouts,
+      waitingAmount: BigInt(dto.waiting_payouts_zat),
+      shortfall: BigInt(dto.shortfall_zat),
+      problems: dto.problems,
     };
   },
 

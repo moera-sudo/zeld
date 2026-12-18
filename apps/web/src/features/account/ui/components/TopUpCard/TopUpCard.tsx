@@ -4,11 +4,11 @@ import React from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { getErrorMessage, getFieldErrors } from '../../../../../shared/domain/errors';
+import { getFieldErrors } from '../../../../../shared/domain/errors';
 import { parseCoins } from '../../../../../shared/domain/money';
+import { ErrorNotice } from '../../../../../shared/ui/ErrorNotice/ErrorNotice';
 import { Button } from '../../../../../shared/ui/Button/Button';
 import { Card } from '../../../../../shared/ui/Card/Card';
-import { Notice } from '../../../../../shared/ui/Notice/Notice';
 import { QrLink } from '../../../../../shared/ui/QrLink/QrLink';
 import { TextField } from '../../../../../shared/ui/TextField/TextField';
 import { paymentRequestSchema } from '../../../domain/accountTypes';
@@ -57,9 +57,7 @@ export const TopUpCard: React.FC = () => {
             {...register('memo')}
           />
         </div>
-        {paymentLink.error && !Object.keys(serverErrors).length && (
-          <Notice tone="error">{getErrorMessage(paymentLink.error)}</Notice>
-        )}
+        {!Object.keys(serverErrors).length && <ErrorNotice error={paymentLink.error} />}
         <div className={s.footer}>
           <Button type="submit" variant="secondary" loading={paymentLink.isPending}>
             Update QR

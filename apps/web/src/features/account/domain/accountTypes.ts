@@ -2,6 +2,7 @@
 // The company wallet: balance, lock state, top-up address and payment requests.
 import { z } from 'zod';
 import { parseCoins, Zatoshi } from '../../../shared/domain/money';
+import { Problem } from '../../../shared/domain/problem';
 
 export interface CompanyAccount {
   spendable: Zatoshi;
@@ -13,6 +14,22 @@ export interface CompanyAccount {
   synced: boolean;
   chainHeight: number;
   scannedHeight: number;
+}
+
+// Whether payouts can go out now and, if not, why
+export interface AccountHealth {
+  ok: boolean;
+  walletReachable: boolean;
+  locked: boolean | null;
+  spendable: Zatoshi | null;
+  pending: Zatoshi | null;
+  // Payouts that wait for money or for the wallet, with network fees
+  waitingPayouts: number;
+  waitingAmount: Zatoshi;
+  // How much is missing for the waiting payouts, 0 when there is enough
+  shortfall: Zatoshi;
+  // Most important first
+  problems: Problem[];
 }
 
 export interface TopUpAddress {

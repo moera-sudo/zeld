@@ -2,7 +2,7 @@
 // Adds an employee and shows the one-time link, or only the link for an existing one.
 import React, { useState } from 'react';
 import { RefreshCw } from 'lucide-react';
-import { getErrorMessage } from '../../../../../shared/domain/errors';
+import { ErrorNotice } from '../../../../../shared/ui/ErrorNotice/ErrorNotice';
 import { Button } from '../../../../../shared/ui/Button/Button';
 import { CountdownTimer } from '../../../../../shared/ui/CountdownTimer/CountdownTimer';
 import { Modal, ModalFooter } from '../../../../../shared/ui/Modal/Modal';
@@ -23,8 +23,7 @@ export const InviteUserModal: React.FC<{
   const [invite, setInvite] = useState(initialInvite);
   const [expiredUrl, setExpiredUrl] = useState<string | null>(null);
 
-  const requestInvite = (userId: string) =>
-    createInvite.mutate(userId, { onSuccess: setInvite });
+  const requestInvite = (userId: string) => createInvite.mutate(userId, { onSuccess: setInvite });
 
   const handleCreate = (profile: UserProfile) => {
     // When only the link has failed, the next try must not add the same person again
@@ -77,10 +76,8 @@ export const InviteUserModal: React.FC<{
               </div>
             }
           />
-          {expiredUrl === invite.url && (
-            <Notice tone="warning">The link has expired.</Notice>
-          )}
-          {createInvite.error && <Notice tone="error">{getErrorMessage(createInvite.error)}</Notice>}
+          {expiredUrl === invite.url && <Notice tone="warning">The link has expired.</Notice>}
+          <ErrorNotice error={createInvite.error} />
           <ModalFooter align="between">
             <Button variant="secondary" loading={isPending} onClick={() => requestInvite(user.id)}>
               {!isPending && <RefreshCw size={16} />}

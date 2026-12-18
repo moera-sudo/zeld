@@ -1,19 +1,24 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Fiat salary of one employee, its priority and the payout window.
+// Fiat salary of one employee and its priority.
 import React from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { getErrorMessage, getFieldErrors } from '../../../../../shared/domain/errors';
+import { getFieldErrors } from '../../../../../shared/domain/errors';
 import { Button } from '../../../../../shared/ui/Button/Button';
 import { Loader } from '../../../../../shared/ui/Loader/Loader';
 import { Modal, ModalFooter } from '../../../../../shared/ui/Modal/Modal';
-import { Notice } from '../../../../../shared/ui/Notice/Notice';
+import { ErrorNotice } from '../../../../../shared/ui/ErrorNotice/ErrorNotice';
 import { QueryState } from '../../../../../shared/ui/QueryState/QueryState';
 import { SelectField } from '../../../../../shared/ui/SelectField/SelectField';
 import { TextField } from '../../../../../shared/ui/TextField/TextField';
-import { CompanySettings, TimezoneSelect, useCompanySettings } from '../../../../settings';
-import { MAX_PRIORITY, SalarySetting, salarySettingSchema } from '../../../domain/payrollTypes';
+import { CompanySettings, useCompanySettings } from '../../../../settings';
+import {
+  MAX_PRIORITY,
+  nextPayoutMoment,
+  SalarySetting,
+  salarySettingSchema,
+} from '../../../domain/payrollTypes';
 import { useSalarySetting, useSaveSalary } from '../../hooks/usePayroll';
 import s from './SalarySettingsModal.module.css';
 
@@ -23,16 +28,14 @@ const toForm = (saved: SalarySetting | null, company: CompanySettings): FormValu
   amount: saved?.amount ?? '',
   currency: saved?.currency ?? company.currency,
   priority: saved?.priority ?? 1,
-  payoutDate: saved?.payoutDate ?? '',
-  payoutTime: saved?.payoutTime.slice(0, 5) ?? '',
-  timezone: saved?.timezone ?? company.timezone,
 });
 
 const SalaryForm: React.FC<{
   employeeId: string;
   initial: FormValues;
+  timezone: string;
   onClose: () => void;
-}> = ({ employeeId, initial, onClose }) => {
+}> = ({ employeeId, initial, timezone, onClose }) => {
   const save = useSaveSalary();
   const {
     register,
@@ -41,15 +44,16 @@ const SalaryForm: React.FC<{
   } = useForm<FormValues>({ resolver: zodResolver(salarySettingSchema), defaultValues: initial });
 
   const serverErrors = getFieldErrors(save.error);
-  // The API checks that the window is in the future as a whole request
-  const requestError = serverErrors.body ?? serverErrors.payout_date;
 
   return (
     <form
       className={s.form}
       noValidate
       onSubmit={handleSubmit((values) =>
-        save.mutate({ employeeId, ...values }, { onSuccess: onClose }),
+        save.mutate(
+          { employeeId, ...values, timezone, ...nextPayoutMoment(timezone) },
+          { onSuccess: onClose },
+        ),
       )}
     >
       <div className={s.row}>
@@ -79,28 +83,7 @@ const SalaryForm: React.FC<{
         error={errors.priority?.message ?? serverErrors.priority}
         {...register('priority', { valueAsNumber: true })}
       />
-      <div className={s.row}>
-        <TextField
-          label="Payout date"
-          type="date"
-          error={errors.payoutDate?.message ?? requestError}
-          {...register('payoutDate')}
-        />
-        <TextField
-          label="Payout time"
-          type="time"
-          error={errors.payoutTime?.message ?? serverErrors.payout_time}
-          {...register('payoutTime')}
-        />
-      </div>
-      <TimezoneSelect
-        current={initial.timezone}
-        error={serverErrors.timezone}
-        {...register('timezone')}
-      />
-      {save.error && !Object.keys(serverErrors).length && (
-        <Notice tone="error">{getErrorMessage(save.error)}</Notice>
-      )}
+      <ErrorNotice error={save.error} />
       <ModalFooter>
         <Button variant="ghost" onClick={onClose}>
           Cancel
@@ -121,19 +104,19 @@ export const SalarySettingsModal: React.FC<{
   const company = useCompanySettings();
 
   return (
-    <Modal
-      open
-      onClose={onClose}
-      title={`Salary: ${employee.name}`}
-      size="md"
-    >
-      <QueryState query={company} errorTitle="Company settings are not loaded" placeholder={<Loader />}>
+    <Modal open onClose={onClose} title={`Salary: ${employee.name}`} size="md">
+      <QueryState
+        query={company}
+        errorTitle="Company settings are not loaded"
+        placeholder={<Loader />}
+      >
         {(settings) => (
           <QueryState query={salary} errorTitle="The salary is not loaded" placeholder={<Loader />}>
             {(saved) => (
               <SalaryForm
                 employeeId={employee.id}
                 initial={toForm(saved, settings)}
+                timezone={saved?.timezone ?? settings.timezone}
                 onClose={onClose}
               />
             )}

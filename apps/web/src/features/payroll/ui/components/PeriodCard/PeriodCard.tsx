@@ -2,16 +2,19 @@
 // One payroll period with its state and the next step: approve a draft, then send the payouts.
 import React, { useState } from 'react';
 import { ChevronDown, ChevronUp, Send, ShieldCheck } from 'lucide-react';
-import { getErrorMessage } from '../../../../../shared/domain/errors';
 import { formatDate } from '../../../../../shared/lib/format';
 import { Badge, BadgeTone } from '../../../../../shared/ui/Badge/Badge';
 import { Button } from '../../../../../shared/ui/Button/Button';
 import { Card } from '../../../../../shared/ui/Card/Card';
+import { ErrorNotice } from '../../../../../shared/ui/ErrorNotice/ErrorNotice';
 import { Notice } from '../../../../../shared/ui/Notice/Notice';
+import { ProblemNote } from '../../../../../shared/ui/ProblemNote/ProblemNote';
 import { QueryState } from '../../../../../shared/ui/QueryState/QueryState';
+import { AuditPackageButton } from '../../../../documents';
 import { PayrollPeriod, PeriodStatus } from '../../../domain/payrollTypes';
 import { usePeriodActions, usePeriodPreview } from '../../hooks/usePayroll';
 import { PeriodPreview } from '../PeriodPreview/PeriodPreview';
+import { PeriodProgress } from '../PeriodProgress/PeriodProgress';
 import s from './PeriodCard.module.css';
 
 const STATUS: Record<PeriodStatus, { label: string; tone: BadgeTone }> = {
@@ -39,7 +42,9 @@ export const PeriodCard: React.FC<{ period: PayrollPeriod }> = ({ period }) => {
         </span>
       }
       description={
-        period.excludedPayeeCount > 0 ? `${period.excludedPayeeCount} excluded` : undefined
+        period.excludedPayeeCount > 0
+          ? `${period.excludedPayeeCount} not paid in this period`
+          : undefined
       }
       actions={
         <>
@@ -47,6 +52,12 @@ export const PeriodCard: React.FC<{ period: PayrollPeriod }> = ({ period }) => {
             {isOpen ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
             Calculation
           </Button>
+          {period.status !== 'draft' && (
+            <AuditPackageButton
+              periodId={period.id}
+              fileName={`audit-${period.start}-${period.end}.zip`}
+            />
+          )}
           {period.status === 'draft' && (
             <Button loading={approve.isPending} onClick={() => approve.mutate(period.id)}>
               {!approve.isPending && <ShieldCheck size={16} />}
@@ -63,10 +74,12 @@ export const PeriodCard: React.FC<{ period: PayrollPeriod }> = ({ period }) => {
       }
     >
       <div className={s.body}>
+        <PeriodProgress progress={period.progress} />
+        {period.problem && <ProblemNote problem={period.problem} />}
         {period.status === 'partial' && (
           <Notice tone="warning">Some payouts failed, retry them on the Payouts page.</Notice>
         )}
-        {error && <Notice tone="error">{getErrorMessage(error)}</Notice>}
+        <ErrorNotice error={error} />
         {isOpen && (
           <QueryState query={preview} errorTitle="The calculation is not available">
             {(data) => <PeriodPreview preview={data} />}

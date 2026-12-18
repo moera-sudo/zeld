@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
+/* Common layout of the address and the Zcash name cards. */
 .body {
   display: flex;
   flex-direction: column;
@@ -58,4 +59,15 @@
   .submit {
     margin-top: 0;
   }
+}
+
+.name {
+  font-family: var(--font-mono);
+  font-size: 15px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
 }

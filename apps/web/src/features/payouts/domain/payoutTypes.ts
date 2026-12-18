@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Payouts sent from the company wallet to employees.
 import { Zatoshi } from '../../../shared/domain/money';
+import { Problem } from '../../../shared/domain/problem';
 import { Currency } from '../../../shared/domain/types';
 
 export type PayoutStatus = 'pending' | 'sending' | 'unknown' | 'sent' | 'confirmed' | 'failed';
@@ -19,13 +20,19 @@ export interface Payout {
   employeeId: string;
   kind: 'salary' | 'bonus';
   status: PayoutStatus;
-  errorCode: string | null;
+  // Why the payout waits or failed, null once it is sent
+  problem: Problem | null;
   amount: Zatoshi;
+  networkFee: Zatoshi | null;
   fiatAmount: string;
   currency: Currency;
+  // ZEC price in the salary currency at the moment of the payout
+  rate: string;
   txid: string | null;
   attempt: number;
   createdAt: string;
+  sentAt: string | null;
+  confirmedAt: string | null;
 }
 
 export interface PayoutFilter {

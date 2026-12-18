@@ -1,44 +1,28 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Balance, top-up address and the lock of the company wallet.
-import React, { useState } from 'react';
-import { Lock, Unlock } from 'lucide-react';
-import { getErrorMessage } from '../../../../../shared/domain/errors';
+import React from 'react';
+import { Lock } from 'lucide-react';
 import { formatCoins } from '../../../../../shared/domain/money';
 import { AddressChip } from '../../../../../shared/ui/AddressChip/AddressChip';
 import { Button } from '../../../../../shared/ui/Button/Button';
 import { Card } from '../../../../../shared/ui/Card/Card';
-import { Notice } from '../../../../../shared/ui/Notice/Notice';
-import { PasswordPromptModal } from '../../../../../shared/ui/PasswordPromptModal/PasswordPromptModal';
+import { ErrorNotice } from '../../../../../shared/ui/ErrorNotice/ErrorNotice';
 import { TazAmount } from '../../../../../shared/ui/TazAmount/TazAmount';
 import { CompanyAccount } from '../../../domain/accountTypes';
 import { useTopUpAddress, useWalletLock } from '../../hooks/useAccount';
+import { UnlockWalletButton } from '../UnlockWalletButton/UnlockWalletButton';
 import s from './WalletCard.module.css';
 
 const LockButton: React.FC<{ locked: boolean }> = ({ locked }) => {
-  const { unlock, lock } = useWalletLock();
-  const [isUnlocking, setIsUnlocking] = useState(false);
+  const { lock } = useWalletLock();
+  if (locked) return <UnlockWalletButton />;
 
   return (
     <>
-      {locked ? (
-        <Button onClick={() => setIsUnlocking(true)}>
-          <Unlock size={16} /> Unlock
-        </Button>
-      ) : (
-        <Button variant="secondary" loading={lock.isPending} onClick={() => lock.mutate()}>
-          {!lock.isPending && <Lock size={16} />} Lock
-        </Button>
-      )}
-      {lock.error && <Notice tone="error">{getErrorMessage(lock.error)}</Notice>}
-      <PasswordPromptModal
-        open={isUnlocking}
-        title="Unlock wallet"
-        summary="Enter the wallet password. It is not your login password."
-        label="Wallet password"
-        confirmLabel="Unlock"
-        onConfirm={unlock}
-        onClose={() => setIsUnlocking(false)}
-      />
+      <Button variant="secondary" loading={lock.isPending} onClick={() => lock.mutate()}>
+        {!lock.isPending && <Lock size={16} />} Lock
+      </Button>
+      <ErrorNotice error={lock.error} />
     </>
   );
 };

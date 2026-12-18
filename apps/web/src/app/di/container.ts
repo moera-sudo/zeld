@@ -10,14 +10,20 @@ import {
   sessionStore,
   useAuthStore,
 } from '../../features/auth';
+import { bonusesApi, BonusesGateway } from '../../features/bonuses';
+import { documentsApi, DocumentsGateway } from '../../features/documents';
 import { employeeApi, EmployeeGateway } from '../../features/employee';
 import { invitesApi, InvitesGateway } from '../../features/invites';
 import { journalApi, JournalGateway } from '../../features/journal';
+import { notificationsApi, NotificationsGateway } from '../../features/notifications';
 import { payoutsApi, PayoutsGateway } from '../../features/payouts';
 import { payrollApi, PayrollGateway } from '../../features/payroll';
+import { reportsApi, ReportsGateway } from '../../features/reports';
 import { settingsApi, SettingsGateway } from '../../features/settings';
 import { setupApi, SetupGateway } from '../../features/setup';
 import { usersApi, UsersGateway } from '../../features/users';
+import { verifyApi, VerifyGateway } from '../../features/verify';
+import { znsApi, ZnsGateway } from '../../features/zns';
 import { createHttpClient } from '../../shared/http/httpClient';
 
 export interface AppContainer {
@@ -32,6 +38,12 @@ export interface AppContainer {
   payoutsGateway: PayoutsGateway;
   journalGateway: JournalGateway;
   employeeGateway: EmployeeGateway;
+  documentsGateway: DocumentsGateway;
+  verifyGateway: VerifyGateway;
+  bonusesGateway: BonusesGateway;
+  reportsGateway: ReportsGateway;
+  znsGateway: ZnsGateway;
+  notificationsGateway: NotificationsGateway;
 }
 
 export function buildContainer(): AppContainer {
@@ -55,5 +67,11 @@ export function buildContainer(): AppContainer {
     payoutsGateway: payoutsApi(http),
     journalGateway: journalApi(http),
     employeeGateway: employeeApi(http),
+    documentsGateway: documentsApi(http),
+    verifyGateway: verifyApi(http),
+    bonusesGateway: bonusesApi(http),
+    reportsGateway: reportsApi(http),
+    znsGateway: znsApi(http),
+    notificationsGateway: notificationsApi(http),
   };
 }

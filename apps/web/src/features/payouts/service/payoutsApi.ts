@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Payout endpoints of the Zeld API.
+import { Problem } from '../../../shared/domain/problem';
 import { Currency } from '../../../shared/domain/types';
 import { HttpClient } from '../../../shared/http/httpClient';
 import { PayoutsGateway } from '../application/ports';
@@ -10,13 +11,17 @@ interface PayoutDto {
   employee_id: string;
   kind: Payout['kind'];
   status: PayoutStatus;
-  error_code: string | null;
+  problem: Problem | null;
   amount_zat: number;
+  network_fee_zat: number | null;
   fiat_amount: string;
   currency: Currency;
+  rate: string;
   txid: string | null;
   attempt: number;
   created_at: string;
+  sent_at: string | null;
+  confirmed_at: string | null;
 }
 
 const toPayout = (dto: PayoutDto): Payout => ({
@@ -24,13 +29,17 @@ const toPayout = (dto: PayoutDto): Payout => ({
   employeeId: dto.employee_id,
   kind: dto.kind,
   status: dto.status,
-  errorCode: dto.error_code,
+  problem: dto.problem,
   amount: BigInt(dto.amount_zat),
+  networkFee: dto.network_fee_zat === null ? null : BigInt(dto.network_fee_zat),
   fiatAmount: dto.fiat_amount,
   currency: dto.currency,
+  rate: dto.rate,
   txid: dto.txid,
   attempt: dto.attempt,
   createdAt: dto.created_at,
+  sentAt: dto.sent_at,
+  confirmedAt: dto.confirmed_at,
 });
 
 export const payoutsApi = (http: HttpClient): PayoutsGateway => ({
@@ -42,5 +51,6 @@ export const payoutsApi = (http: HttpClient): PayoutsGateway => ({
     return (await http.get<PayoutDto[]>(`/payouts${search ? `?${search}` : ''}`)).map(toPayout);
   },
 
-  retryPayout: async (payoutId) => toPayout(await http.post<PayoutDto>(`/payouts/${payoutId}/retry`)),
+  retryPayout: async (payoutId) =>
+    toPayout(await http.post<PayoutDto>(`/payouts/${payoutId}/retry`)),
 });

@@ -3,6 +3,7 @@
 export { EmployeeHome } from './ui/pages/EmployeeHome/EmployeeHome';
 export { ProfilePage } from './ui/pages/ProfilePage/ProfilePage';
 export { AddressPage } from './ui/pages/AddressPage/AddressPage';
+export { MyPayoutsPage } from './ui/pages/MyPayoutsPage/MyPayoutsPage';
 export { PayoutIndicator } from './ui/components/PayoutIndicator/PayoutIndicator';
 export { EMPLOYEE_PATHS } from './domain/employeePaths';
 export { employeeApi } from './service/employeeApi';

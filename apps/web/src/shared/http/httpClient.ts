@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 import { env } from '../config/env';
+import { Resolution } from '../domain/problem';
 import { DomainError } from '../domain/types';
 
 export interface RequestOptions {
@@ -12,6 +13,7 @@ export interface HttpClient {
   post<T>(path: string, body?: unknown, options?: RequestOptions): Promise<T>;
   patch<T>(path: string, body: unknown, options?: RequestOptions): Promise<T>;
   put<T>(path: string, body: unknown, options?: RequestOptions): Promise<T>;
+  delete<T>(path: string, options?: RequestOptions): Promise<T>;
   // A file answer, e.g. a CSV export, that needs the access token like any other request
   getBlob(path: string, options?: RequestOptions): Promise<Blob>;
 }
@@ -33,6 +35,7 @@ export interface HttpClientHooks {
 interface ErrorBody {
   code: string;
   message: string;
+  resolution?: Resolution;
   fields?: { field: string; message: string }[];
 }
 
@@ -57,6 +60,7 @@ async function readError(response: Response): Promise<DomainError> {
     status: response.status,
     fields: fields && Object.fromEntries(fields),
     retryAfterSeconds: Number(response.headers.get('Retry-After')) || undefined,
+    resolution: body.resolution,
   });
 }
 
@@ -126,6 +130,7 @@ export function createHttpClient(hooks: HttpClientHooks): HttpClient {
     post: (path, body, options) => request('POST', path, body, options),
     patch: (path, body, options) => request('PATCH', path, body, options),
     put: (path, body, options) => request('PUT', path, body, options),
+    delete: (path, options) => request('DELETE', path, undefined, options),
     getBlob: (path, options) => request<Blob>('GET', path, undefined, options, readBlob),
   };
 }

@@ -2,11 +2,11 @@
 // Audit journal of the company with filters and a CSV export.
 import React, { useState } from 'react';
 import { Download } from 'lucide-react';
-import { getErrorMessage, getFieldError } from '../../../../../shared/domain/errors';
+import { getFieldError } from '../../../../../shared/domain/errors';
 import { formatDateTime } from '../../../../../shared/lib/format';
+import { ErrorNotice } from '../../../../../shared/ui/ErrorNotice/ErrorNotice';
 import { Button } from '../../../../../shared/ui/Button/Button';
 import { Card } from '../../../../../shared/ui/Card/Card';
-import { Notice } from '../../../../../shared/ui/Notice/Notice';
 import { PageHeader } from '../../../../../shared/ui/PageHeader/PageHeader';
 import { QueryState } from '../../../../../shared/ui/QueryState/QueryState';
 import { Table } from '../../../../../shared/ui/Table/Table';
@@ -65,7 +65,7 @@ export const JournalPage: React.FC = () => {
           onChange={(employeeId) => changeFilter({ employeeId: employeeId || undefined })}
         />
       </div>
-      {exportCsv.error && <Notice tone="error">{getErrorMessage(exportCsv.error)}</Notice>}
+      <ErrorNotice error={exportCsv.error} />
 
       {!dateError && (
         <QueryState query={journal} errorTitle="The journal is not loaded">

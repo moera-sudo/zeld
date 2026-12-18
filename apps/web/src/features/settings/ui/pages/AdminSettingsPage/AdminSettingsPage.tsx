@@ -10,24 +10,33 @@ import { TabNetwork } from '../../components/TabNetwork/TabNetwork';
 import { useCompanySettings } from '../../hooks/useSettings';
 import s from './AdminSettingsPage.module.css';
 
-type SettingsTab = 'company' | 'network' | 'currency';
+// A tab that another feature adds, e.g. notifications
+export interface ExtraSettingsTab {
+  id: string;
+  label: string;
+  icon: React.ReactNode;
+  content: React.ReactNode;
+}
 
-const TABS: { id: SettingsTab; label: string; icon: React.ReactNode }[] = [
+const TABS: { id: string; label: string; icon: React.ReactNode }[] = [
   { id: 'company', label: 'Company', icon: <Building2 size={16} /> },
   { id: 'network', label: 'Network', icon: <Globe size={16} /> },
   { id: 'currency', label: 'Schedule', icon: <Coins size={16} /> },
 ];
 
-export const AdminSettingsPage: React.FC = () => {
-  const [tab, setTab] = useState<SettingsTab>('company');
+export const AdminSettingsPage: React.FC<{ extraTabs?: ExtraSettingsTab[] }> = ({
+  extraTabs = [],
+}) => {
+  const [tab, setTab] = useState('company');
   const settings = useCompanySettings();
+  const extraTab = extraTabs.find((item) => item.id === tab);
 
   return (
     <>
       <PageHeader title="Settings" />
 
       <div className={s.tabs} role="tablist" aria-label="Settings sections">
-        {TABS.map((item) => (
+        {[...TABS, ...extraTabs].map((item) => (
           <button
             key={item.id}
             type="button"
@@ -42,7 +51,9 @@ export const AdminSettingsPage: React.FC = () => {
         ))}
       </div>
 
-      {tab === 'network' ? (
+      {extraTab ? (
+        extraTab.content
+      ) : tab === 'network' ? (
         <TabNetwork />
       ) : (
         <QueryState query={settings} errorTitle="Settings are not loaded">

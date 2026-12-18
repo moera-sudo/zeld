@@ -3,10 +3,10 @@
 import React from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { getErrorMessage, getFieldErrors } from '../../../../../shared/domain/errors';
+import { getFieldErrors } from '../../../../../shared/domain/errors';
+import { ErrorNotice } from '../../../../../shared/ui/ErrorNotice/ErrorNotice';
 import { Button } from '../../../../../shared/ui/Button/Button';
 import { ModalFooter } from '../../../../../shared/ui/Modal/Modal';
-import { Notice } from '../../../../../shared/ui/Notice/Notice';
 import { TextField } from '../../../../../shared/ui/TextField/TextField';
 import { UserProfile, userProfileSchema } from '../../../domain/userTypes';
 import s from './UserProfileForm.module.css';
@@ -61,7 +61,7 @@ export const UserProfileForm: React.FC<{
         />
       </div>
       {notice}
-      {Boolean(error) && !hasFieldErrors && <Notice tone="error">{getErrorMessage(error)}</Notice>}
+      {!hasFieldErrors && <ErrorNotice error={error} />}
       <ModalFooter>
         <Button variant="ghost" onClick={onCancel}>
           Cancel

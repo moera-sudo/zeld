@@ -1,0 +1,12 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.empty {
+  margin: 0;
+  padding: 48px 24px;
+  font-size: 14px;
+  text-align: center;
+  color: var(--text-muted);
+}
+
+.titled > header {
+  padding: 24px 28px 20px;
+}

@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Salary settings and payroll period endpoints of the Zeld API.
 import { hasCode } from '../../../shared/domain/errors';
+import { Problem } from '../../../shared/domain/problem';
 import { Currency } from '../../../shared/domain/types';
 import { HttpClient } from '../../../shared/http/httpClient';
 import { PayrollGateway } from '../application/ports';
@@ -31,6 +32,14 @@ interface PeriodDto {
   completed_at: string | null;
   excluded_payee_count: number;
   created_at: string;
+  progress: {
+    total: number;
+    confirmed: number;
+    in_progress: number;
+    waiting: number;
+    failed: number;
+  };
+  problem: Problem | null;
 }
 
 interface PreviewLineDto {
@@ -79,6 +88,14 @@ const toPeriod = (dto: PeriodDto): PayrollPeriod => ({
   completedAt: dto.completed_at,
   excludedPayeeCount: dto.excluded_payee_count,
   createdAt: dto.created_at,
+  progress: {
+    total: dto.progress.total,
+    confirmed: dto.progress.confirmed,
+    inProgress: dto.progress.in_progress,
+    waiting: dto.progress.waiting,
+    failed: dto.progress.failed,
+  },
+  problem: dto.problem,
 });
 
 const toPreview = (dto: PreviewDto): PeriodPreview => ({
@@ -118,8 +135,7 @@ export const payrollApi = (http: HttpClient): PayrollGateway => ({
       currency: setting.currency,
       priority: setting.priority,
       payout_date: setting.payoutDate,
-      // The API needs seconds, a time input gives only hours and minutes
-      payout_time: setting.payoutTime.length === 5 ? `${setting.payoutTime}:00` : setting.payoutTime,
+      payout_time: setting.payoutTime,
       timezone: setting.timezone,
     });
     return toSalary(dto);

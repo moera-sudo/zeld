@@ -4,13 +4,14 @@ import React, { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { getErrorMessage, getFieldError, hasCode } from '../../../../../shared/domain/errors';
+import { getFieldError, hasCode } from '../../../../../shared/domain/errors';
 import { formatDate } from '../../../../../shared/lib/format';
 import { AddressChip } from '../../../../../shared/ui/AddressChip/AddressChip';
 import { Badge, BadgeTone } from '../../../../../shared/ui/Badge/Badge';
 import { Button } from '../../../../../shared/ui/Button/Button';
 import { Card } from '../../../../../shared/ui/Card/Card';
 import { CountdownTimer } from '../../../../../shared/ui/CountdownTimer/CountdownTimer';
+import { ErrorNotice } from '../../../../../shared/ui/ErrorNotice/ErrorNotice';
 import { Notice } from '../../../../../shared/ui/Notice/Notice';
 import { TextField } from '../../../../../shared/ui/TextField/TextField';
 import {
@@ -20,7 +21,7 @@ import {
   PayoutAddress,
 } from '../../../domain/employeeTypes';
 import { useAddressActions } from '../../hooks/useEmployee';
-import s from './AddressCard.module.css';
+import s from '../cardLayout.module.css';
 
 const STATUS: Record<AddressStatus, { label: string; tone: BadgeTone }> = {
   pending: { label: 'Waiting for the code', tone: 'warning' },
@@ -54,7 +55,7 @@ const NewAddressForm: React.FC<{ isReplacing: boolean }> = ({ isReplacing }) => 
         onSubmit={handleSubmit(({ address }) => add.mutate(address, { onSuccess: () => reset() }))}
       >
         <TextField
-          label={isReplacing ? 'New Unified Address' : 'Unified Address'}
+          label={isReplacing ? 'New Zcash address' : 'Zcash address'}
           autoComplete="off"
           spellCheck={false}
           placeholder="utest1…"
@@ -66,11 +67,9 @@ const NewAddressForm: React.FC<{ isReplacing: boolean }> = ({ isReplacing }) => 
         </Button>
       </form>
       {isReplacing && (
-        <Notice tone="warning">
-          Payouts pause until the new address is confirmed.
-        </Notice>
+        <Notice tone="warning">Payouts pause until the new address is confirmed.</Notice>
       )}
-      {add.error && !fieldError && <Notice tone="error">{getErrorMessage(add.error)}</Notice>}
+      {!fieldError && <ErrorNotice error={add.error} />}
     </>
   );
 };
@@ -91,7 +90,6 @@ const ConfirmCodeForm: React.FC<{ address: PayoutAddress; onExpire: () => void }
     defaultValues: { code: '' },
   });
 
-  const codeError = getFieldError(confirm.error, 'code', 'wrong_code');
   // The server no longer waits for a code, so the form is of no use
   const isCodeGone = hasCode(confirm.error, 'no_pending_code');
   useEffect(() => {
@@ -101,19 +99,21 @@ const ConfirmCodeForm: React.FC<{ address: PayoutAddress; onExpire: () => void }
   return (
     <>
       <Notice tone="info">
-        Enter the 6-digit code from the test transfer memo. Attempts left: {address.attemptsLeft}.
+        Enter the 6-digit code from the note of the test transfer. Attempts left:{' '}
+        {address.attemptsLeft}.
       </Notice>
+      {!isCodeGone && <ErrorNotice error={confirm.error} />}
       <form
         className={s.form}
         noValidate
         onSubmit={handleSubmit(({ code }) => confirm.mutate(code))}
       >
         <TextField
-          label="Code from the memo"
+          label="Code from the transfer note"
           inputMode="numeric"
           autoComplete="one-time-code"
           maxLength={6}
-          error={errors.code?.message ?? codeError}
+          error={errors.code?.message}
           {...register('code')}
         />
         <Button type="submit" className={s.submit} loading={confirm.isPending}>
@@ -124,9 +124,6 @@ const ConfirmCodeForm: React.FC<{ address: PayoutAddress; onExpire: () => void }
         The code expires in{' '}
         <CountdownTimer expiresAtIso={address.codeExpiresAt} onExpire={onExpire} />
       </span>
-      {confirm.error && !codeError && (
-        <Notice tone="error">{getErrorMessage(confirm.error)}</Notice>
-      )}
     </>
   );
 };

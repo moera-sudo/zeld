@@ -5,6 +5,8 @@ import { EmployeeStatus } from './employeeTypes';
 export const EMPLOYEE_PATHS = {
   profile: '/me/profile',
   address: '/me/address',
+  payouts: '/me/payouts',
+  documents: '/me/documents',
 } as const;
 
 // Payouts wait for a confirmed address, so that page opens first until it is done

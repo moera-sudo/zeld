@@ -2,16 +2,19 @@
 // Whether the salary can reach the employee, shown in the top bar.
 import React from 'react';
 import { Wallet } from 'lucide-react';
-import { StatusIndicator } from '../../../../../shared/ui/StatusIndicator/StatusIndicator';
+import {
+  StatusIndicator,
+  StatusTone,
+} from '../../../../../shared/ui/StatusIndicator/StatusIndicator';
 import { EMPLOYEE_PATHS } from '../../../domain/employeePaths';
 import { EmployeeStatus } from '../../../domain/employeeTypes';
 import { useEmployeeProfile } from '../../hooks/useEmployee';
 
-const STATES: Record<EmployeeStatus, { text: string; ok: boolean }> = {
-  active: { text: 'Payouts active', ok: true },
-  pending_verification: { text: 'Confirm address', ok: false },
-  invited: { text: 'Confirm address', ok: false },
-  paused: { text: 'Payouts paused', ok: false },
+const STATES: Record<EmployeeStatus, { text: string; tone: StatusTone }> = {
+  active: { text: 'Payouts active', tone: 'ok' },
+  pending_verification: { text: 'Confirm address', tone: 'problem' },
+  invited: { text: 'Confirm address', tone: 'problem' },
+  paused: { text: 'Payouts paused', tone: 'problem' },
 };
 
 export const PayoutIndicator: React.FC = () => {

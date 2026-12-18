@@ -45,3 +45,24 @@
 .table tbody tr:hover {
   background: var(--surface-soft);
 }
+
+/* Cell looks, set as data attributes: <td data-mono>, <td data-muted>, <th data-right> */
+.table [data-mono] {
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+
+.table [data-muted] {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.table [data-right] {
+  text-align: right;
+}
+
+/* A note under the main value of a cell, e.g. why a payout waits */
+.table [data-below] {
+  max-width: 340px;
+  margin-top: 6px;
+}

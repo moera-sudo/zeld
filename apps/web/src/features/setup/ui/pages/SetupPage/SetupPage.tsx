@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useContainer } from '../../../../../app/di/ContainerContext';
 import { getErrorMessage, isFieldError } from '../../../../../shared/domain/errors';
+import { ErrorNotice } from '../../../../../shared/ui/ErrorNotice/ErrorNotice';
 import { Button } from '../../../../../shared/ui/Button/Button';
 import { Loader } from '../../../../../shared/ui/Loader/Loader';
 import { MessageCard } from '../../../../../shared/ui/MessageCard/MessageCard';
@@ -23,9 +24,8 @@ import { SETUP_STEPS } from '../../setupSteps';
 import logo from '../../../../../public/logo-128.png';
 import s from './SetupPage.module.css';
 
-// These errors are shown next to their fields
+// These errors are shown next to their fields, the rest above the step
 const FIELD_ERROR_CODES = [
-  'wrong_setup_code',
   'login_taken',
   'same_password',
   'wrong_seed_words',
@@ -62,7 +62,7 @@ export const SetupPage: React.FC = () => {
     if (!status.error) return <Loader />;
     return (
       <MessageCard title="Setup is not available now">
-        <Notice tone="error">{getErrorMessage(status.error)}</Notice>
+        <ErrorNotice error={status.error} />
         <Button loading={status.isFetching} onClick={() => void status.refetch()}>
           Try again
         </Button>

@@ -3,18 +3,34 @@
   display: inline-flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
+  max-width: 260px;
   font-size: 14px;
   font-weight: 500;
   color: var(--text-muted);
   text-decoration: none;
 }
 
+.indicator svg {
+  flex-shrink: 0;
+}
+
+.text {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
 .indicator:hover {
   color: var(--text);
 }
 
-.active svg {
+.ok svg {
   color: var(--success);
+}
+
+.warning svg {
+  color: var(--warning);
 }
 
 .problem,

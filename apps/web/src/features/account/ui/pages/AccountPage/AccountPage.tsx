@@ -3,16 +3,19 @@
 import React from 'react';
 import { PageHeader } from '../../../../../shared/ui/PageHeader/PageHeader';
 import { QueryState } from '../../../../../shared/ui/QueryState/QueryState';
+import { HealthCard } from '../../components/HealthCard/HealthCard';
 import { TopUpCard } from '../../components/TopUpCard/TopUpCard';
 import { WalletCard } from '../../components/WalletCard/WalletCard';
-import { useCompanyAccount } from '../../hooks/useAccount';
+import { useAccountHealth, useCompanyAccount } from '../../hooks/useAccount';
 
 export const AccountPage: React.FC = () => {
   const account = useCompanyAccount();
+  const { data: health } = useAccountHealth();
 
   return (
     <>
       <PageHeader title="Wallet" />
+      {health && <HealthCard health={health} />}
       <QueryState query={account} errorTitle="The wallet is not available">
         {(data) => (
           <>

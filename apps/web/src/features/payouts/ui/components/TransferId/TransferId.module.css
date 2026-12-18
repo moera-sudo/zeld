@@ -1,0 +1,9 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.id {
+  font-family: var(--font-mono);
+  white-space: nowrap;
+}
+
+.none {
+  color: var(--text-muted);
+}

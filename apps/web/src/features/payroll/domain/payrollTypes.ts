@@ -2,6 +2,7 @@
 // Salary settings of an employee and payroll periods with their calculation.
 import { z } from 'zod';
 import { Zatoshi } from '../../../shared/domain/money';
+import { Problem } from '../../../shared/domain/problem';
 import { Currency } from '../../../shared/domain/types';
 
 export interface SalarySetting {
@@ -19,6 +20,17 @@ export interface SalarySetting {
 
 export type PeriodStatus = 'draft' | 'approved' | 'processing' | 'completed' | 'partial';
 
+// Payouts of a period by state
+export interface PeriodProgress {
+  total: number;
+  confirmed: number;
+  // Sent and waiting for the network
+  inProgress: number;
+  // Not sent yet: they wait for money, the wallet or the employee
+  waiting: number;
+  failed: number;
+}
+
 export interface PayrollPeriod {
   id: string;
   start: string;
@@ -28,7 +40,14 @@ export interface PayrollPeriod {
   completedAt: string | null;
   excludedPayeeCount: number;
   createdAt: string;
+  progress: PeriodProgress;
+  // The main reason why the period does not move on
+  problem: Problem | null;
 }
+
+// While payouts go out, the period is asked again to show the progress
+export const isPeriodMoving = (period: PayrollPeriod): boolean =>
+  period.status === 'approved' || period.status === 'processing';
 
 export type NotPayableReason =
   | 'salary_not_configured'
@@ -79,10 +98,21 @@ export const salarySettingSchema = z.object({
     .int('Enter a whole number')
     .min(1, 'From 1')
     .max(MAX_PRIORITY, `Up to ${MAX_PRIORITY}`),
-  payoutDate: z.string().min(1, 'Choose the date'),
-  payoutTime: z.string().regex(/^\d{2}:\d{2}(:\d{2})?$/, 'Choose the time'),
-  timezone: z.string().min(1),
 });
+
+// TODO: payout windows are not decided yet, the API still needs a moment in the future
+const PAYOUT_TIME = '09:00:00';
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// Tomorrow 09:00 in the given time zone, so the moment is always in the future there
+export function nextPayoutMoment(
+  timezone: string,
+): Pick<SalarySetting, 'payoutDate' | 'payoutTime'> {
+  // en-CA formats a date as YYYY-MM-DD
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: timezone }).format(new Date());
+  const tomorrow = new Date(Date.parse(`${today}T00:00:00Z`) + DAY_MS).toISOString().slice(0, 10);
+  return { payoutDate: tomorrow, payoutTime: PAYOUT_TIME };
+}
 
 export const newPeriodSchema = z
   .object({
