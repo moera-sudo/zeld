@@ -9,6 +9,7 @@ from httpx import AsyncClient
 from sqlalchemy import func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
+from src.cli import get_server_status
 from src.config.settings import Environment, get_settings
 from src.features.journal.models import JournalEntry
 from src.features.setup import router as setup_router
@@ -17,6 +18,7 @@ from src.features.setup.service import issue_setup_code
 from src.features.setup.utils import is_local_url, probe_public_url
 from src.features.team.models import Company
 from src.models import Base
+from src.wallet.mock import MockFault, MockWalletClient
 from tests.factories import create_employee_user
 from tests.helpers import (
     LOGIN,
@@ -301,3 +303,27 @@ async def test_probe(handler, expected) -> None:  # type: ignore[no-untyped-def]
 )
 def test_local_urls(url: str, expected: bool) -> None:
     assert is_local_url(url) is expected
+
+
+async def test_server_status_for_the_admin_cli(session: AsyncSession) -> None:
+    wallet = MockWalletClient()
+    status = await get_server_status(session, wallet)
+    assert status["setup_step"] == "company"
+    assert status["wallet_error"] is None
+    # Only health flags and heights, never balances or addresses
+    assert set(status["wallet"]) == {  # type: ignore[arg-type]
+        "network",
+        "connected",
+        "initialized",
+        "locked",
+        "synced",
+        "chain_height",
+        "scanned_height",
+    }
+
+
+async def test_server_status_when_the_wallet_is_down(session: AsyncSession) -> None:
+    wallet = MockWalletClient()
+    wallet.fail_next(MockFault.UNAVAILABLE)
+    status = await get_server_status(session, wallet)
+    assert status == {"setup_step": None, "wallet": None, "wallet_error": "wallet_unavailable"}

@@ -42,6 +42,11 @@ impl Config {
     }
 }
 
+/// The data folder alone, for commands that do not start the service.
+pub fn data_dir_from_env() -> Result<PathBuf, String> {
+    read("WALLET_DATA_DIR", "data")
+}
+
 fn read<T: FromStr>(name: &str, default: &str) -> Result<T, String> {
     let value = env::var(name).ok().filter(|value| !value.is_empty());
     value.as_deref().unwrap_or(default).parse().map_err(|_| format!("{name} has a wrong value"))
