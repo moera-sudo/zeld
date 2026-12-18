@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Live ZEC/fiat quotes used by payroll approval, with a bounded stale fallback."""
+# Live ZEC/fiat quotes used by payroll approval, with a bounded stale fallback.
 
 import asyncio
 import json
@@ -12,12 +12,10 @@ from typing import Protocol
 
 import httpx
 
+from src.features.payroll.config import payroll_settings
 from src.features.team.constants import Currency
 
 logger = logging.getLogger(__name__)
-COINGECKO_URL = "https://api.coingecko.com/api/v3/simple/price"
-CACHE_TTL_SECONDS = 30
-MAX_STALE_SECONDS = 300
 
 
 @dataclass(frozen=True)
@@ -49,7 +47,7 @@ class CoinGeckoRateProvider:
                 currency
                 for currency in currencies
                 if currency not in self._cache
-                or now - self._cache[currency][1] >= CACHE_TTL_SECONDS
+                or now - self._cache[currency][1] >= payroll_settings.rates_cache_seconds
             }
             if missing:
                 try:
@@ -74,18 +72,19 @@ class CoinGeckoRateProvider:
                 if cached is None:
                     raise RateUnavailableError("No exchange rate is available")
                 quote, cached_at = cached
-                if now - cached_at > MAX_STALE_SECONDS:
+                max_age = payroll_settings.rates_max_age_seconds
+                if now - cached_at > max_age:
                     raise RateUnavailableError("The cached exchange rate is too old")
-                if (datetime.now(UTC) - quote.observed_at).total_seconds() > MAX_STALE_SECONDS:
+                if (datetime.now(UTC) - quote.observed_at).total_seconds() > max_age:
                     raise RateUnavailableError("The market exchange rate is stale")
                 result[currency] = quote
             return result
 
     async def _fetch(self, currencies: set[Currency]) -> dict[Currency, RateQuote]:
         codes = ",".join(currency.value.lower() for currency in sorted(currencies))
-        async with httpx.AsyncClient(timeout=5.0) as client:
+        async with httpx.AsyncClient(timeout=payroll_settings.rates_timeout_seconds) as client:
             response = await client.get(
-                COINGECKO_URL,
+                payroll_settings.rates_url,
                 params={"ids": "zcash", "vs_currencies": codes, "include_last_updated_at": "true"},
                 headers={"accept": "application/json"},
             )

@@ -1,5 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Entry point of the Zeld API.
+import asyncio
+import contextlib
 import logging
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
@@ -13,6 +15,8 @@ from src.config.database import AsyncSessionLocal, engine
 from src.config.logging import setup_logging
 from src.config.settings import get_settings
 from src.exceptions import register_exception_handlers
+from src.features.scheduler import service as scheduler_service
+from src.features.scheduler.config import scheduler_settings
 from src.features.setup.service import issue_setup_code
 from src.router import router
 from src.utils.encryption import get_cipher
@@ -40,8 +44,17 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[dict[str, WalletClient]]:
     try:
         await show_setup_code()
         async with open_wallet_client(settings) as wallet:
-            # Available in every request as request.state.wallet, see get_wallet
-            yield {"wallet": wallet}
+            scheduler = None
+            if scheduler_settings.scheduler_enabled:
+                scheduler = asyncio.create_task(scheduler_service.run_forever(wallet))
+            try:
+                # Available in every request as request.state.wallet, see get_wallet
+                yield {"wallet": wallet}
+            finally:
+                if scheduler is not None:
+                    scheduler.cancel()
+                    with contextlib.suppress(asyncio.CancelledError):
+                        await scheduler
     finally:
         await engine.dispose()
         logger.info("Zeld API stopped")

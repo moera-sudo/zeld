@@ -14,7 +14,9 @@ from src.features.employee.schemas import (
     AddressResponse,
     ConfirmAddressRequest,
     EmployeeProfileResponse,
+    MyPayoutResponse,
 )
+from src.features.payouts import service as payouts_service
 from src.features.team import address_service
 from src.features.team.exceptions import (
     AddressAlreadyVerifiedError,
@@ -49,6 +51,22 @@ async def get_my_profile(
     employee: Employee = Depends(get_current_employee),
 ) -> EmployeeProfileResponse:
     return EmployeeProfileResponse.model_validate(employee)
+
+
+@router.get(
+    "/payouts",
+    response_model=list[MyPayoutResponse],
+    summary="List my payouts",
+    description="Employee only. Salaries and bonuses of the employee who asks, newest first.",
+    responses=error_responses(*access_errors),
+)
+async def list_my_payouts(
+    auth: CurrentAuth = Depends(require_employee),
+    employee: Employee = Depends(get_current_employee),
+    db: AsyncSession = Depends(get_db),
+) -> list[MyPayoutResponse]:
+    payouts = await payouts_service.list_payouts(db, auth.company.id, employee_id=employee.id)
+    return [MyPayoutResponse.model_validate(payout) for payout in payouts]
 
 
 @router.get(

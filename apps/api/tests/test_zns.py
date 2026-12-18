@@ -1,4 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
+import json
+import time
 import uuid
 from datetime import timedelta
 
@@ -48,7 +50,7 @@ async def confirm_code(client: AsyncClient, transfers: list[SendRequest]) -> Non
 
 def sent_to(transfers: list[SendRequest], period_id: str, person: PaidEmployee) -> set[str]:
     """Recipients of the payout. A refused attempt is repeated with exactly the same data."""
-    key = f"{period_id}:{person.employee.id}"
+    key = f"salary:{person.employee.id}:{period_id}"
     return {request.to for request in transfers if request.idempotency_key == key}
 
 
@@ -284,41 +286,71 @@ async def test_dev_endpoints_of_the_mock(accountant: AsyncClient) -> None:
 
 
 def test_names_are_normalized() -> None:
-    assert normalize_name(" Alice.ZEC ") == "alice.zec"
-    for bad in ("", "a b", "../etc", "-alice", "x" * 70):
+    assert normalize_name(" Alice.ZEC ") == "alice"
+    assert normalize_name("bob.zcash") == "bob"
+    assert normalize_name("team.lead") == "team.lead"
+    for bad in ("", "a b", "../etc", "-alice", "x" * 70, ".zec"):
         with pytest.raises(InvalidZnsNameError):
             normalize_name(bad)
 
 
-async def test_http_resolver() -> None:
-    requests: list[httpx.Request] = []
-    answers = {
-        "alice": httpx.Response(200, json={"address": "utest1alice", "proof": []}),
-        "carol": httpx.Response(200, json={"unified_address": "utest1carol"}),
-        "nobody": httpx.Response(404, json={"error": "not found"}),
-        "empty": httpx.Response(200, json={"address": None}),
-        "broken": httpx.Response(500),
-        "garbage": httpx.Response(200, text="<html>"),
-    }
+def _indexer(names: list[dict], *, status: dict | None = None, page_limit: int = 2):
+    """A JSON-RPC indexer with list_names pages, records the requests."""
+    requests: list[dict] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
-        requests.append(request)
-        return answers[request.url.path.rsplit("/", 1)[-1]]
+        body = json.loads(request.content)
+        requests.append(body)
+        if body["method"] == "status":
+            return httpx.Response(200, json={"result": status or {"synced": True}})
+        offset, limit = body["params"]["offset"], min(body["params"]["limit"], page_limit)
+        page = {"items": names[offset : offset + limit], "total": len(names)}
+        return httpx.Response(200, json={"jsonrpc": "2.0", "id": 1, "result": page})
 
-    settings = ZnsSettings(zns_indexer_url="https://indexer.test/zns/")
-    resolver = HttpZnsResolver(settings, transport=httpx.MockTransport(handler))
+    return httpx.MockTransport(handler), requests
+
+
+async def test_http_resolver_searches_the_downloaded_list() -> None:
+    future = str(int(time.time()) + 86400)
+    names = [
+        {"name": "alice", "address": "utest1alice", "expires_at": future},
+        {"name": "bob", "address": "utest1bob", "expires_at": future},
+        {"name": "old", "address": "utest1old", "expires_at": "1000"},
+        {"name": "carol", "address": "utest1carol", "expires_at": future},
+        {"name": "broken"},
+    ]
+    transport, requests = _indexer(names)
+    resolver = HttpZnsResolver(ZnsSettings(zns_indexer_url="https://indexer.test/zns"), transport)
     assert await resolver.resolve("alice") == "utest1alice"
-    assert str(requests[0].url) == "https://indexer.test/zns/v1/resolve/alice"
     assert await resolver.resolve("carol") == "utest1carol"
+    assert await resolver.resolve("old") is None
     assert await resolver.resolve("nobody") is None
-    assert await resolver.resolve("empty") is None
-    for name in ("broken", "garbage"):
+    methods = [request["method"] for request in requests]
+    # One status and three pages, the second lookup uses the cache
+    assert methods == ["status", "list_names", "list_names", "list_names"]
+    # **Important: the looked up name never leaves the server
+    assert "alice" not in json.dumps(requests)
+
+
+async def test_http_resolver_refuses_untrusted_answers() -> None:
+    settings = ZnsSettings(
+        zns_indexer_url="https://indexer.test/zns", zns_registry_viewing_key="uviewtest1right"
+    )
+    transport, _ = _indexer([], status={"synced": True, "viewing_key": "uviewtest1other"})
+    with pytest.raises(ZnsUnavailableError):
+        await HttpZnsResolver(settings, transport).resolve("alice")
+
+    for answer in (
+        httpx.Response(500),
+        httpx.Response(200, text="<html>"),
+        httpx.Response(200, json={"error": {"code": -32601}}),
+    ):
+        broken = httpx.MockTransport(lambda request, answer=answer: answer)
         with pytest.raises(ZnsUnavailableError):
-            await resolver.resolve(name)
+            await HttpZnsResolver(ZnsSettings(), broken).resolve("alice")
 
     def refuse(request: httpx.Request) -> httpx.Response:
         raise httpx.ConnectError("down")
 
-    offline = HttpZnsResolver(settings, transport=httpx.MockTransport(refuse))
     with pytest.raises(ZnsUnavailableError):
-        await offline.resolve("alice")
+        await HttpZnsResolver(ZnsSettings(), httpx.MockTransport(refuse)).resolve("alice")

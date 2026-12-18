@@ -10,12 +10,12 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.dependencies import get_wallet
+from src.features.notifications.service import DisabledNotifier
 from src.features.payouts import service as payouts_service
 from src.features.payouts.constants import PayoutKind
 from src.features.payouts.exceptions import PayoutFrozenError
 from src.features.payouts.models import Payout
 from src.features.payouts.schemas import PayoutData
-from src.features.payroll import period_service
 from src.features.payroll.models import (
     PayrollPeriod,
     PayrollPeriodRate,
@@ -23,6 +23,7 @@ from src.features.payroll.models import (
     SalarySetting,
 )
 from src.features.payroll.rates import RateQuote, get_exchange_rate_provider
+from src.features.scheduler import service as scheduler_service
 from src.features.team.constants import Currency, EmployeeStatus
 from src.features.team.models import Company
 from src.main import app
@@ -97,13 +98,12 @@ async def test_queue_pays_by_priority_and_resumes_after_funding(
                 "insufficient_funds",
             )
             assert by_employee[high_priority.id].idempotency_key == (
-                f"{period_id}:{high_priority.id}"
+                f"salary:{high_priority.id}:{period_id}"
             )
 
         wallet.deposit(25_000_000)
         wallet.mine(10)
-        resumed = await period_service.process_active_periods(session, wallet, company.id)
-        assert len(resumed) == 1
+        await scheduler_service.run_company_cycle(session, wallet, DisabledNotifier(), company.id)
         async with session.begin():
             payouts = list(
                 await session.scalars(

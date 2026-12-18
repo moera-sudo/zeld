@@ -1,0 +1,15 @@
+info:
+  name: "List my payouts: accountant is refused"
+  type: http
+  seq: 16
+http:
+  method: GET
+  url: "{{baseUrl}}/api/employee/payouts"
+  auth:
+    type: bearer
+    token: "{{accountantToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "403"

@@ -8,3 +8,7 @@ class BonusStatus(StrEnum):
     # The payout is prepared with a frozen amount, rate and address
     APPROVED = "approved"
     CANCELLED = "cancelled"
+
+
+# error_code of a bonus payout that waits: salaries of an approved period are paid first
+WAITS_FOR_SALARIES = "salaries_first"

@@ -20,6 +20,9 @@ os.environ["FIELD_ENCRYPTION_KEYS"] = Fernet.generate_key().decode()
 os.environ["JWT_SECRET"] = "test-secret-" * 4
 os.environ["CORS_ORIGINS"] = "http://localhost:5173, http://web.test/"
 os.environ["LOG_LEVEL"] = "DEBUG"
+os.environ["ZNS_BACKEND"] = "mock"
+# Tests run the scheduler cycle themselves
+os.environ["SCHEDULER_ENABLED"] = "false"
 # Blocks appear only when a test asks for them
 os.environ["WALLET_MOCK_BLOCK_SECONDS"] = "86400"
 

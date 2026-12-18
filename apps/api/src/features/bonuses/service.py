@@ -9,7 +9,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.features.auth.service import CurrentAuth
-from src.features.bonuses.constants import BonusStatus
+from src.features.bonuses.constants import WAITS_FOR_SALARIES, BonusStatus
 from src.features.bonuses.exceptions import (
     BonusNotFoundError,
     BonusNotPayableError,
@@ -33,6 +33,7 @@ from src.features.team import service as team_service
 from src.features.team.constants import EmployeeStatus
 from src.wallet.client import WalletClient
 from src.wallet.constants import MAX_MONEY_ZAT
+from src.wallet.exceptions import WalletError
 
 logger = logging.getLogger(__name__)
 
@@ -116,15 +117,41 @@ async def pay_bonus(
 
     # Only reads the wallet: updates a sent bonus and proves whether a lost one may be resent
     await payouts_service.reconcile(db, wallet, auth.company.id, bonus.payout_id)
-    payout = await payouts_service.get_payout(db, auth.company.id, bonus.payout_id)
-    sent_now = False
-    if payout.status is PayoutStatus.PENDING:
-        try:
-            payout = await payouts_service.execute(db, wallet, auth.company.id, payout.id)
-        except PayoutPausedError:
-            payout = await payouts_service.get_payout(db, auth.company.id, payout.id)
-        sent_now = payout.status is PayoutStatus.SENT
-    return PaidBonus(bonus, payout, sent_now)
+    before = await payouts_service.get_payout(db, auth.company.id, bonus.payout_id)
+    was_pending = before.status is PayoutStatus.PENDING
+    payout = await send_waiting_bonus(db, wallet, auth.company.id, bonus.payout_id)
+    return PaidBonus(bonus, payout, sent_now=was_pending and payout.status is PayoutStatus.SENT)
+
+
+async def send_waiting_bonus(
+    db: AsyncSession, wallet: WalletClient, company_id: uuid.UUID, payout_id: uuid.UUID
+) -> Payout:
+    """Send a pending bonus payout unless salaries wait. The scheduler repeats it. Commits."""
+    payout = await payouts_service.get_payout(db, company_id, payout_id)
+    if payout.status is not PayoutStatus.PENDING:
+        return payout
+    # **Important: strict priority, a bonus must not take the money salaries wait for
+    if await period_service.salaries_waiting(db, company_id):
+        payout = await payouts_service.get_payout(db, company_id, payout_id, lock=True)
+        payout.error_code = WAITS_FOR_SALARIES
+        await db.commit()
+        logger.info("Bonus payout %s waits for the salaries", payout_id)
+        return payout
+    try:
+        return await payouts_service.execute(db, wallet, company_id, payout_id)
+    except PayoutPausedError:
+        return await payouts_service.get_payout(db, company_id, payout_id)
+
+
+async def list_waiting_bonus_payouts(db: AsyncSession, company_id: uuid.UUID) -> list[uuid.UUID]:
+    """Approved bonuses whose payout is still pending, oldest first."""
+    result = await db.scalars(
+        select(Payout.id)
+        .join(Bonus, Bonus.payout_id == Payout.id)
+        .where(Bonus.company_id == company_id, Payout.status == PayoutStatus.PENDING)
+        .order_by(Bonus.approved_at, Payout.id)
+    )
+    return list(result)
 
 
 async def _approve(
@@ -147,7 +174,10 @@ async def _approve(
     except (RateUnavailableError, KeyError, ValueError) as exc:
         raise ExchangeRateUnavailableError from exc
     amount_zat = period_service.fiat_to_zatoshi(bonus.amount, quote)
-    fee_zat = await wallet.estimate_fee(account_id, verified.address, amount_zat)
+    try:
+        fee_zat = await wallet.estimate_fee(account_id, verified.address, amount_zat)
+    except WalletError as exc:
+        raise PayrollPreviewUnavailableError from exc
     if fee_zat < 0 or fee_zat > MAX_MONEY_ZAT:
         raise PayrollPreviewUnavailableError("Wallet returned an invalid fee")
 

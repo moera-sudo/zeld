@@ -9,19 +9,24 @@ from src.features.zns.constants import ZnsBackend
 
 
 class ZnsSettings(EnvSettings):
-    # mock keeps names in memory, http asks the ZNS indexer
-    zns_backend: ZnsBackend = ZnsBackend.MOCK
-    # Testnet indexer. The path gets the URL-encoded name and returns JSON with `address`
+    # http asks the ZNS indexer, mock keeps names in memory for development and tests
+    zns_backend: ZnsBackend = ZnsBackend.HTTP
+    # JSON-RPC endpoint of the testnet indexer
     zns_indexer_url: str = "https://light.zcash.me/zns-testnet"
-    zns_resolve_path: str = "/v1/resolve/{name}"
     zns_timeout_seconds: float = Field(default=10, gt=0)
+    # Names per list_names request, the indexer allows up to 500
+    zns_page_size: int = Field(default=500, ge=1, le=500)
+    # Protects against an indexer that never ends the list
+    zns_max_names: int = Field(default=100_000, ge=1)
+    # The downloaded list is reused for so long, a check of all employees downloads it once
+    zns_cache_seconds: int = Field(default=60, ge=0)
+    # When set, an indexer that reports another registry viewing key is not trusted
+    zns_registry_viewing_key: str | None = None
 
     @model_validator(mode="after")
     def check_backend(self) -> Self:
         if self.zns_backend is ZnsBackend.MOCK and get_settings().is_production:
             raise ValueError("The mock ZNS resolver is not allowed in production")
-        if "{name}" not in self.zns_resolve_path:
-            raise ValueError("ZNS_RESOLVE_PATH must contain {name}")
         return self
 
 

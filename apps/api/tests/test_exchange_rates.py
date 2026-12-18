@@ -5,14 +5,16 @@ from decimal import Decimal
 
 import pytest
 
+from src.features.payroll.config import payroll_settings
 from src.features.payroll.rates import (
-    CACHE_TTL_SECONDS,
-    MAX_STALE_SECONDS,
     CoinGeckoRateProvider,
     RateQuote,
     RateUnavailableError,
 )
 from src.features.team.constants import Currency
+
+CACHE_TTL_SECONDS = payroll_settings.rates_cache_seconds
+MAX_STALE_SECONDS = payroll_settings.rates_max_age_seconds
 
 
 async def test_cached_rate_is_used_during_short_provider_outage() -> None:

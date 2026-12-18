@@ -27,18 +27,14 @@ class PayoutData:
     rate_observed_at: datetime | None = None
     rate_source: str = "manual"
     network_fee_zat: int = 0
-    # Payroll period UUID used as the queue run ID; absent for legacy/manual payouts.
-    run_id: UUID | None = None
     priority: int = 1000
     # Verified address at approval. Given, it is final for this payout, see address_from_approval
     address: str | None = field(default=None, repr=False)
 
     @property
     def idempotency_key(self) -> str:
+        # **Important: the format is fixed by the security rules, the wallet stores it too
         if self.kind is PayoutKind.SALARY:
-            run_id = self.run_id or self.period_id
-            if run_id is not None:
-                return f"{run_id}:{self.employee_id}"
             return f"salary:{self.employee_id}:{self.source_id}"
         return f"bonus:{self.source_id}"
 

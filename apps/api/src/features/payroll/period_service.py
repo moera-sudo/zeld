@@ -1,26 +1,33 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-"""Build, approve and execute immutable payroll periods."""
+# Build, approve and execute immutable payroll periods, strictly in the order of priority.
 
+import logging
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from decimal import ROUND_HALF_UP, Decimal
 
-from sqlalchemy import and_, select
+from sqlalchemy import and_, or_, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.features.auth.service import CurrentAuth
 from src.features.journal import service as journal_service
+from src.features.notifications import service as notifications_service
+from src.features.notifications.constants import NotificationEvent
+from src.features.notifications.service import Notifier
 from src.features.payouts import service as payouts_service
 from src.features.payouts.constants import PayoutKind, PayoutStatus
 from src.features.payouts.exceptions import (
+    AddressCheckPauseError,
     EmployeeNotPayableError,
     PayoutAddressChangedError,
     PayoutPausedError,
+    ZnsAddressChangedPauseError,
 )
 from src.features.payouts.models import Payout
 from src.features.payouts.schemas import PayoutData
+from src.features.payroll.config import payroll_settings
 from src.features.payroll.exceptions import (
     ExchangeRateUnavailableError,
     PayrollPeriodAlreadyExistsError,
@@ -48,7 +55,21 @@ from src.wallet.client import WalletClient
 from src.wallet.constants import MAX_MONEY_ZAT
 from src.wallet.exceptions import WalletError
 
+logger = logging.getLogger(__name__)
+
 ZATOSHI_PER_ZEC = Decimal(100_000_000)
+# The wallet answers with these when the company account cannot pay right now
+FUNDS_ERROR_CODES = ("insufficient_funds", "funds_pending")
+ACTIVE_PERIOD_STATUSES = (PayrollPeriodStatus.APPROVED, PayrollPeriodStatus.PROCESSING)
+FINISHED_OR_ACTIVE_STATUSES = (
+    PayrollPeriodStatus.PROCESSING,
+    PayrollPeriodStatus.PARTIAL,
+    PayrollPeriodStatus.COMPLETED,
+)
+IN_FLIGHT_STATUSES = (PayoutStatus.SENDING, PayoutStatus.SENT, PayoutStatus.UNKNOWN)
+PAUSE_CODES = {
+    error.code for error in (PayoutPausedError, ZnsAddressChangedPauseError, AddressCheckPauseError)
+}
 
 
 @dataclass(frozen=True)
@@ -174,94 +195,156 @@ async def approve_period(
 async def process_period(
     db: AsyncSession, wallet: WalletClient, company_id: uuid.UUID, period_id: uuid.UUID
 ) -> tuple[PayrollPeriod, list[Payout]]:
+    """Start or continue the payouts of an approved period. Repeating is safe. Commits."""
+    period = await _start_processing(db, company_id, period_id)
+    if period.status is not PayrollPeriodStatus.COMPLETED:
+        await _reconcile_in_flight(db, wallet, company_id, period.id)
+        await _send_in_priority_order(db, wallet, company_id, period.id)
+        period = await _update_period_status(db, company_id, period.id)
+    return period, await _period_payouts(db, period.id)
+
+
+async def salaries_waiting(db: AsyncSession, company_id: uuid.UUID) -> bool:
+    """True while salaries of an approved period wait to be sent or wait for funds.
+
+    Payouts paused because of one employee do not count: they must not hold the others.
+    """
+    waiting = await db.scalar(
+        select(Payout.id)
+        .join(PayrollPeriod, PayrollPeriod.id == Payout.period_id)
+        .where(
+            PayrollPeriod.company_id == company_id,
+            PayrollPeriod.status.in_(ACTIVE_PERIOD_STATUSES),
+            Payout.status == PayoutStatus.PENDING,
+            or_(Payout.error_code.is_(None), Payout.error_code.in_(FUNDS_ERROR_CODES)),
+        )
+        .limit(1)
+    )
+    return waiting is not None
+
+
+async def _start_processing(
+    db: AsyncSession, company_id: uuid.UUID, period_id: uuid.UUID
+) -> PayrollPeriod:
     period = await get_period(db, company_id, period_id, lock=True)
     if period.status is PayrollPeriodStatus.APPROVED:
         period.status = PayrollPeriodStatus.PROCESSING
         period.processing_started_at = datetime.now(UTC)
-        journal_service.add_entry(
-            db,
-            company_id,
-            "payroll_period.processing",
-            entity="payroll_period",
-            entity_id=period.id,
-        )
+        _add_period_entry(db, period, "payroll_period.processing")
         await db.commit()
-    elif period.status not in {PayrollPeriodStatus.PROCESSING, PayrollPeriodStatus.PARTIAL}:
-        if period.status is not PayrollPeriodStatus.COMPLETED:
-            raise PayrollPeriodStateError
-        return period, await _period_payouts(db, period.id)
+    elif period.status not in FINISHED_OR_ACTIVE_STATUSES:
+        raise PayrollPeriodStateError
+    else:
+        # Releases the lock, every payout has its own
+        await db.commit()
+    return period
 
-    period_payouts = await _period_payouts(db, period.id)
-    for payout in period_payouts:
-        if payout.status is PayoutStatus.PENDING:
-            try:
-                await payouts_service.execute(db, wallet, company_id, payout.id)
-            except PayoutPausedError:
-                # Stays pending with the reason in error_code, sent once the employee is ready
-                continue
-            except (EmployeeNotPayableError, PayoutAddressChangedError) as exc:
-                current = await payouts_service.get_payout(db, company_id, payout.id, lock=True)
-                current.status = PayoutStatus.FAILED
-                current.error_code = exc.code
-                await db.commit()
-            else:
-                current = await payouts_service.get_payout(db, company_id, payout.id)
-                if current.error_code in {"insufficient_funds", "funds_pending"}:
-                    # Preserve priority: leave this and all lower-priority payouts pending.
-                    break
-        elif payout.status in {PayoutStatus.SENT, PayoutStatus.UNKNOWN, PayoutStatus.SENDING}:
+
+async def _reconcile_in_flight(
+    db: AsyncSession, wallet: WalletClient, company_id: uuid.UUID, period_id: uuid.UUID
+) -> None:
+    """Ask the wallet about every sent payout first, so the queue sees their real state."""
+    for payout in await _period_payouts(db, period_id):
+        if payout.status in IN_FLIGHT_STATUSES:
             await payouts_service.reconcile(db, wallet, company_id, payout.id)
 
-    period_payouts = await _period_payouts(db, period.id)
-    statuses = {item.status for item in period_payouts}
-    period = await get_period(db, company_id, period.id, lock=True)
-    if statuses and statuses == {PayoutStatus.CONFIRMED} and period.excluded_payee_count == 0:
-        if period.status is not PayrollPeriodStatus.COMPLETED:
-            period.status = PayrollPeriodStatus.COMPLETED
-            period.completed_at = datetime.now(UTC)
-            journal_service.add_entry(
-                db,
-                company_id,
-                "payroll_period.completed",
-                entity="payroll_period",
-                entity_id=period.id,
-            )
-    elif (
-        statuses
-        and statuses <= {PayoutStatus.CONFIRMED, PayoutStatus.FAILED}
-        and period.status is not PayrollPeriodStatus.PARTIAL
-    ):
+
+async def _send_in_priority_order(
+    db: AsyncSession, wallet: WalletClient, company_id: uuid.UUID, period_id: uuid.UUID
+) -> None:
+    for payout in await _period_payouts(db, period_id):
+        if payout.status is not PayoutStatus.PENDING:
+            continue
+        try:
+            sent = await payouts_service.execute(db, wallet, company_id, payout.id)
+        except PayoutPausedError:
+            # Waits with the reason in error_code and is sent once the employee is ready
+            continue
+        except (EmployeeNotPayableError, PayoutAddressChangedError) as exc:
+            await _fail_payout(db, company_id, payout.id, exc.code)
+            continue
+        if sent.status is PayoutStatus.PENDING and sent.error_code:
+            # **Important: strict priority, lower payouts must not take the money of this one.
+            # The other reasons (locked or busy wallet) stop all of them anyway
+            logger.info("Payroll period %s waits: %s", period_id, sent.error_code)
+            break
+
+
+async def _fail_payout(
+    db: AsyncSession, company_id: uuid.UUID, payout_id: uuid.UUID, error_code: str
+) -> None:
+    payout = await payouts_service.get_payout(db, company_id, payout_id, lock=True)
+    payout.status = PayoutStatus.FAILED
+    payout.error_code = error_code
+    await db.commit()
+    logger.warning("Payout %s failed: %s", payout_id, error_code)
+
+
+async def _update_period_status(
+    db: AsyncSession, company_id: uuid.UUID, period_id: uuid.UUID
+) -> PayrollPeriod:
+    statuses = {payout.status for payout in await _period_payouts(db, period_id)}
+    period = await get_period(db, company_id, period_id, lock=True)
+    all_paid = statuses == {PayoutStatus.CONFIRMED} and period.excluded_payee_count == 0
+    all_final = bool(statuses) and statuses <= {PayoutStatus.CONFIRMED, PayoutStatus.FAILED}
+    if all_paid and period.status is not PayrollPeriodStatus.COMPLETED:
+        period.status = PayrollPeriodStatus.COMPLETED
+        period.completed_at = datetime.now(UTC)
+        _add_period_entry(db, period, "payroll_period.completed")
+    elif not all_paid and all_final and period.status is not PayrollPeriodStatus.PARTIAL:
         period.status = PayrollPeriodStatus.PARTIAL
         period.completed_at = datetime.now(UTC)
-        journal_service.add_entry(
-            db,
-            company_id,
-            "payroll_period.partial",
-            entity="payroll_period",
-            entity_id=period.id,
-        )
+        _add_period_entry(db, period, "payroll_period.partial")
     await db.commit()
-    return period, period_payouts
+    return period
 
 
-async def process_active_periods(
-    db: AsyncSession, wallet: WalletClient, company_id: uuid.UUID
-) -> list[tuple[PayrollPeriod, list[Payout]]]:
-    """Periodic scheduler entry point for approved runs and runs waiting for funds."""
-    period_ids = await db.scalars(
+def _add_period_entry(db: AsyncSession, period: PayrollPeriod, action: str) -> None:
+    journal_service.add_entry(
+        db, period.company_id, action, entity="payroll_period", entity_id=period.id
+    )
+
+
+async def list_active_period_ids(db: AsyncSession, company_id: uuid.UUID) -> list[uuid.UUID]:
+    """Approved periods and periods being paid, in the order of approval."""
+    result = await db.scalars(
         select(PayrollPeriod.id)
         .where(
             PayrollPeriod.company_id == company_id,
-            PayrollPeriod.status.in_(
-                [PayrollPeriodStatus.APPROVED, PayrollPeriodStatus.PROCESSING]
-            ),
+            PayrollPeriod.status.in_(ACTIVE_PERIOD_STATUSES),
         )
         .order_by(PayrollPeriod.approved_at, PayrollPeriod.id)
     )
-    results = []
-    for period_id in period_ids:
-        results.append(await process_period(db, wallet, company_id, period_id))
-    return results
+    return list(result)
+
+
+def period_label(period: PayrollPeriod) -> str:
+    return f"{period.period_start.isoformat()}..{period.period_end.isoformat()}"
+
+
+async def notify_progress(
+    notifier: Notifier, before: PayrollPeriodStatus, period: PayrollPeriod, payouts: list[Payout]
+) -> None:
+    """Tell the accountant about a finished period or about payouts that wait."""
+    label = period_label(period)
+    if period.status is not before and period.status is PayrollPeriodStatus.COMPLETED:
+        await notifications_service.notify(
+            notifier, NotificationEvent.PERIOD_COMPLETED, period=label
+        )
+        return
+    if period.status is not before and period.status is PayrollPeriodStatus.PARTIAL:
+        await notifications_service.notify(notifier, NotificationEvent.PERIOD_PARTIAL, period=label)
+        return
+    waiting = [payout for payout in payouts if payout.status is PayoutStatus.PENDING]
+    if any(payout.error_code in FUNDS_ERROR_CODES for payout in waiting):
+        await notifications_service.notify(
+            notifier, NotificationEvent.PERIOD_WAITS_FOR_FUNDS, period=label
+        )
+    paused = sum(payout.error_code in PAUSE_CODES for payout in waiting)
+    if paused:
+        await notifications_service.notify(
+            notifier, NotificationEvent.PAYOUTS_PAUSED, period=label, count=paused
+        )
 
 
 async def _period_payouts(db: AsyncSession, period_id: uuid.UUID) -> list[Payout]:
@@ -384,7 +467,6 @@ async def _calculate_lines(
                     rate_observed_at=quote.observed_at,
                     rate_source=quote.source,
                     network_fee_zat=fee_zat,
-                    run_id=period.id,
                     priority=setting.priority,
                     # **Important: frozen here, a later address change applies to later periods
                     address=address.address,
@@ -423,8 +505,10 @@ def validate_quote(quote: RateQuote) -> RateQuote:
         or not isinstance(quote.observed_at, datetime)
         or quote.observed_at.tzinfo is None
         or quote.observed_at.utcoffset() is None
-        or (datetime.now(UTC) - quote.observed_at).total_seconds() > 300
-        or (quote.observed_at - datetime.now(UTC)).total_seconds() > 60
+        or (datetime.now(UTC) - quote.observed_at).total_seconds()
+        > payroll_settings.rates_max_age_seconds
+        or (quote.observed_at - datetime.now(UTC)).total_seconds()
+        > payroll_settings.rates_max_future_seconds
     ):
         raise ExchangeRateUnavailableError
     quote = RateQuote(
@@ -472,16 +556,17 @@ def _make_preview(
 
 
 async def _approved_preview(db: AsyncSession, period: PayrollPeriod) -> PayrollPeriodPreview:
-    payouts = await _period_payouts(db, period.id)
-    employee_by_id: dict[uuid.UUID, Employee] = {}
-    for payout in payouts:
-        employee = await db.get(Employee, payout.employee_id)
-        if employee is not None:
-            employee_by_id[payout.employee_id] = employee
+    """The frozen payouts of an approved period, the market and the wallet are not asked."""
+    rows = await db.execute(
+        select(Payout, Employee.full_name)
+        .join(Employee, Employee.id == Payout.employee_id)
+        .where(Payout.period_id == period.id)
+        .order_by(Payout.priority, Payout.created_at, Payout.employee_id, Payout.id)
+    )
     lines = [
         PayrollPeriodPreviewLine(
             employee_id=payout.employee_id,
-            employee_name=employee_by_id[payout.employee_id].full_name,
+            employee_name=full_name,
             currency=payout.currency,
             salary_amount=payout.fiat_amount,
             zec_amount_zatoshi=payout.amount_zat,
@@ -492,7 +577,6 @@ async def _approved_preview(db: AsyncSession, period: PayrollPeriod) -> PayrollP
             payable=True,
             reason=None,
         )
-        for payout in payouts
-        if payout.employee_id in employee_by_id
+        for payout, full_name in rows
     ]
     return _make_preview(period, lines)
