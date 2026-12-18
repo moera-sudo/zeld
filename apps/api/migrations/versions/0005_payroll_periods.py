@@ -42,18 +42,35 @@ def upgrade() -> None:
         sa.Column("processing_started_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("completed_at", sa.DateTime(timezone=True), nullable=True),
         sa.Column("id", sa.Uuid(), nullable=False),
-        sa.Column("created_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False),
-        sa.Column("updated_at", sa.DateTime(timezone=True), server_default=sa.text("now()"), nullable=False),
-        sa.CheckConstraint("period_end >= period_start", name=op.f("ck_payroll_period_period_dates")),
+        sa.Column(
+            "created_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.text("now()"),
+            nullable=False,
+        ),
+        sa.Column(
+            "updated_at",
+            sa.DateTime(timezone=True),
+            server_default=sa.text("now()"),
+            nullable=False,
+        ),
+        sa.CheckConstraint(
+            "period_end >= period_start", name=op.f("ck_payroll_period_period_dates")
+        ),
         sa.ForeignKeyConstraint(
-            ["approved_by_user_id"], ["user.id"], name=op.f("fk_payroll_period_approved_by_user_id_user")
+            ["approved_by_user_id"],
+            ["user.id"],
+            name=op.f("fk_payroll_period_approved_by_user_id_user"),
         ),
         sa.ForeignKeyConstraint(
             ["company_id"], ["company.id"], name=op.f("fk_payroll_period_company_id_company")
         ),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_payroll_period")),
         sa.UniqueConstraint(
-            "company_id", "period_start", "period_end", name=op.f("uq_payroll_period_company_id_period_start_period_end")
+            "company_id",
+            "period_start",
+            "period_end",
+            name=op.f("uq_payroll_period_company_id_period_start_period_end"),
         ),
     )
     op.create_index(op.f("ix_payroll_period_company_id"), "payroll_period", ["company_id"])
@@ -78,16 +95,22 @@ def upgrade() -> None:
         sa.Column("source", sa.String(length=128), nullable=False),
         sa.Column("id", sa.Uuid(), nullable=False),
         sa.ForeignKeyConstraint(
-            ["period_id"], ["payroll_period.id"], ondelete="CASCADE",
+            ["period_id"],
+            ["payroll_period.id"],
+            ondelete="CASCADE",
             name=op.f("fk_payroll_period_rate_period_id_payroll_period"),
         ),
         sa.PrimaryKeyConstraint("id", name=op.f("pk_payroll_period_rate")),
-        sa.UniqueConstraint("period_id", "currency", name=op.f("uq_payroll_period_rate_period_id_currency")),
+        sa.UniqueConstraint(
+            "period_id", "currency", name=op.f("uq_payroll_period_rate_period_id_currency")
+        ),
     )
     op.create_index(op.f("ix_payroll_period_rate_period_id"), "payroll_period_rate", ["period_id"])
 
     op.add_column("payout", sa.Column("period_id", sa.Uuid(), nullable=True))
-    op.add_column("payout", sa.Column("rate_observed_at", sa.DateTime(timezone=True), nullable=True))
+    op.add_column(
+        "payout", sa.Column("rate_observed_at", sa.DateTime(timezone=True), nullable=True)
+    )
     op.add_column("payout", sa.Column("rate_source", sa.String(length=128), nullable=True))
     op.add_column("payout", sa.Column("network_fee_zat", sa.Text(), nullable=True))
     op.execute("UPDATE payout SET rate_source = 'legacy' WHERE rate_source IS NULL")

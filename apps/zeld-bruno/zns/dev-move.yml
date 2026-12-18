@@ -1,0 +1,18 @@
+info:
+  name: "Dev: move the name"
+  type: http
+  seq: 8
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/dev/zns/bruno-employee"
+  body:
+    type: json
+    data: |-
+      {
+        "address": "utest1moved0000000000000000000000000000000000000000"
+      }
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "204"

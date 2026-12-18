@@ -1,0 +1,5 @@
+info:
+  name: Reports
+  type: folder
+  seq: 17
+docs: "Accountant only. The forecast needs a live exchange rate, here only its limits are checked."

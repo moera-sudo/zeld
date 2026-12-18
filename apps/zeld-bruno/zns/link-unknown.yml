@@ -1,0 +1,24 @@
+info:
+  name: "Link: unknown name"
+  type: http
+  seq: 4
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/employee/zns"
+  body:
+    type: json
+    data: |-
+      {
+        "name": "nobody-here"
+      }
+  auth:
+    type: bearer
+    token: "{{employeeToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "404"
+    - expression: res.body.code
+      operator: eq
+      value: "zns_name_not_found"

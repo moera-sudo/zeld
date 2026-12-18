@@ -17,6 +17,23 @@ class EmployeeNotPayableError(ConflictError):
     message = "The employee is paused or has no confirmed address"
 
 
+class PayoutPausedError(EmployeeNotPayableError):
+    """The payout waits for the employee and is sent later, it never fails because of this."""
+
+    code = "payout_paused"
+    message = "The payout is paused until the employee confirms the payout address"
+
+
+class ZnsAddressChangedPauseError(PayoutPausedError):
+    code = "zns_address_changed"
+    message = "The ZNS name points to a new address, payouts wait until it is confirmed"
+
+
+class AddressCheckPauseError(PayoutPausedError):
+    code = "address_check_pending"
+    message = "The employee is changing the payout address, the payout waits for the check"
+
+
 class PayoutAddressChangedError(ConflictError):
     code = "payout_address_changed"
     message = "The payout was started with another address of the employee"

@@ -39,6 +39,8 @@ class Payout(IdMixin, TimestampMixin, Base):
     memo: Mapped[str] = mapped_column(EncryptedString)
     # Confirmed address of the employee, taken at the moment of the first sending
     address: Mapped[str | None] = mapped_column(EncryptedString)
+    # True when `address` was frozen at approval: a later address change does not redirect it
+    address_from_approval: Mapped[bool] = mapped_column(default=False, server_default="false")
     # True as soon as the wallet may know the payout: a changed amount could be a second payment
     is_frozen: Mapped[bool] = mapped_column(default=False)
 

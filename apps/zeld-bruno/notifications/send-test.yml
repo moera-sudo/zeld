@@ -1,0 +1,18 @@
+info:
+  name: "Send a test notification"
+  type: http
+  seq: 2
+http:
+  method: POST
+  url: "{{baseUrl}}/api/notifications/test"
+  auth:
+    type: bearer
+    token: "{{accountantToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.delivered
+      operator: eq
+      value: "false"

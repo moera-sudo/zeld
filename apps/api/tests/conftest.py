@@ -37,6 +37,9 @@ from src.main import app, lifespan  # noqa: E402
 from src.models import Base  # noqa: E402
 from tests.helpers import create_company, finish_setup, new_setup_code  # noqa: E402
 
+# Shared fixtures of payroll scenarios: rates, notifier, zns, transfers, company
+pytest_plugins = ["tests.payroll_helpers"]
+
 
 async def _create_database() -> None:
     url = make_url(TEST_DATABASE_URL)

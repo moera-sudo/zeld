@@ -19,22 +19,16 @@ async def test_employee_cannot_read_another_employees_data(
     address_a = await factories.create_verified_address(session, employee_a.id)
     address_b = await factories.create_verified_address(session, employee_b.id)
     await session.execute(
-        update(Employee)
-        .where(Employee.id == employee_a.id)
-        .values(user_id=user_a.id)
+        update(Employee).where(Employee.id == employee_a.id).values(user_id=user_a.id)
     )
     await session.execute(
-        update(Employee)
-        .where(Employee.id == employee_b.id)
-        .values(user_id=user_b.id)
+        update(Employee).where(Employee.id == employee_b.id).values(user_id=user_b.id)
     )
     await session.commit()
 
     await sign_in(accountant, "employee-a", "employee-password-a")
 
-    profile = await accountant.get(
-        "/api/employee/me", params={"employee_id": str(employee_b.id)}
-    )
+    profile = await accountant.get("/api/employee/me", params={"employee_id": str(employee_b.id)})
     assert profile.status_code == 200, profile.text
     assert profile.json()["full_name"] == "Employee A"
 

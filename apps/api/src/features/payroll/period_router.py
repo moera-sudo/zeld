@@ -9,6 +9,16 @@ from src.dependencies import get_wallet, require_accountant, require_recent_acco
 from src.exceptions import UnauthorizedError, error_responses
 from src.features.auth.exceptions import AccountantOnlyError, PasswordConfirmationRequiredError
 from src.features.auth.service import CurrentAuth
+from src.features.notifications import service as notifications_service
+from src.features.notifications.constants import NotificationEvent
+from src.features.notifications.service import Notifier, get_notifier
+from src.features.payouts.constants import PayoutStatus
+from src.features.payouts.exceptions import (
+    AddressCheckPauseError,
+    PayoutPausedError,
+    ZnsAddressChangedPauseError,
+)
+from src.features.payouts.models import Payout
 from src.features.payroll import period_service
 from src.features.payroll.exceptions import (
     ExchangeRateUnavailableError,
@@ -18,6 +28,7 @@ from src.features.payroll.exceptions import (
     PayrollPeriodStateError,
     PayrollPreviewUnavailableError,
 )
+from src.features.payroll.models import PayrollPeriod, PayrollPeriodStatus
 from src.features.payroll.period_schemas import (
     PayrollPeriodCreate,
     PayrollPeriodPreview,
@@ -29,6 +40,10 @@ from src.wallet.client import WalletClient
 
 router = APIRouter(prefix="/payroll/periods", tags=["Payroll periods"])
 access_errors = (UnauthorizedError, AccountantOnlyError)
+FUNDS_ERRORS = {"insufficient_funds", "funds_pending"}
+PAUSE_CODES = {
+    error.code for error in (PayoutPausedError, ZnsAddressChangedPauseError, AddressCheckPauseError)
+}
 
 
 @router.post(
@@ -107,9 +122,13 @@ async def approve_period(
     db: AsyncSession = Depends(get_db),
     wallet: WalletClient = Depends(get_wallet),
     rate_provider: ExchangeRateProvider = Depends(get_exchange_rate_provider),
+    notifier: Notifier = Depends(get_notifier),
 ) -> PayrollPeriodPreview:
-    period, _ = await period_service.approve_period(
+    period, payouts = await period_service.approve_period(
         db, wallet, rate_provider, auth, period_id
+    )
+    await notifications_service.notify(
+        notifier, NotificationEvent.PERIOD_APPROVED, period=_label(period), count=len(payouts)
     )
     return await period_service.preview_period(
         db, wallet, rate_provider, auth.company.id, period.id
@@ -133,10 +152,40 @@ async def process_period(
     auth: CurrentAuth = Depends(require_recent_accountant),
     db: AsyncSession = Depends(get_db),
     wallet: WalletClient = Depends(get_wallet),
+    notifier: Notifier = Depends(get_notifier),
 ) -> PayrollPeriodProcessResponse:
-    period, payouts = await period_service.process_period(
-        db, wallet, auth.company.id, period_id
-    )
+    before = (await period_service.get_period(db, auth.company.id, period_id)).status
+    period, payouts = await period_service.process_period(db, wallet, auth.company.id, period_id)
+    await _notify_progress(notifier, before, period, payouts)
     return PayrollPeriodProcessResponse(
         period=PayrollPeriodResponse.model_validate(period), payouts=payouts
     )
+
+
+def _label(period: PayrollPeriod) -> str:
+    return f"{period.period_start.isoformat()}..{period.period_end.isoformat()}"
+
+
+async def _notify_progress(
+    notifier: Notifier, before: PayrollPeriodStatus, period: PayrollPeriod, payouts: list[Payout]
+) -> None:
+    """Tell the accountant about a finished period or about payouts that wait."""
+    label = _label(period)
+    if period.status is not before and period.status is PayrollPeriodStatus.COMPLETED:
+        await notifications_service.notify(
+            notifier, NotificationEvent.PERIOD_COMPLETED, period=label
+        )
+        return
+    if period.status is not before and period.status is PayrollPeriodStatus.PARTIAL:
+        await notifications_service.notify(notifier, NotificationEvent.PERIOD_PARTIAL, period=label)
+        return
+    waiting = [payout for payout in payouts if payout.status is PayoutStatus.PENDING]
+    if any(payout.error_code in FUNDS_ERRORS for payout in waiting):
+        await notifications_service.notify(
+            notifier, NotificationEvent.PERIOD_WAITS_FOR_FUNDS, period=label
+        )
+    paused = sum(payout.error_code in PAUSE_CODES for payout in waiting)
+    if paused:
+        await notifications_service.notify(
+            notifier, NotificationEvent.PAYOUTS_PAUSED, period=label, count=paused
+        )

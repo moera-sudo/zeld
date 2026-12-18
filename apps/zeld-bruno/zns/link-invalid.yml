@@ -1,0 +1,24 @@
+info:
+  name: "Link: invalid name"
+  type: http
+  seq: 3
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/employee/zns"
+  body:
+    type: json
+    data: |-
+      {
+        "name": "bad name!"
+      }
+  auth:
+    type: bearer
+    token: "{{employeeToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "422"
+    - expression: res.body.code
+      operator: eq
+      value: "invalid_zns_name"

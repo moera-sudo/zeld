@@ -1,0 +1,27 @@
+info:
+  name: "Link my name"
+  type: http
+  seq: 5
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/employee/zns"
+  body:
+    type: json
+    data: |-
+      {
+        "name": "bruno-employee"
+      }
+  auth:
+    type: bearer
+    token: "{{employeeToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.status
+      operator: eq
+      value: "active"
+    - expression: res.body.test_transfer_sent
+      operator: eq
+      value: "false"

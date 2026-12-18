@@ -1,0 +1,5 @@
+info:
+  name: Verification
+  type: folder
+  seq: 14
+docs: "Public, no sign-in: a bank checks an income certificate with the public key."

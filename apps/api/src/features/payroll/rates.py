@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Live ZEC/fiat quotes used by payroll approval, with a bounded stale fallback."""
+
 import asyncio
 import json
 import logging

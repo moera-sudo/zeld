@@ -117,6 +117,34 @@ def build_payslip_proof(document: PayslipDocument) -> PayslipProof:
     return PayslipProof(document=document, canonical_json=canonical, sha256=digest, memo=memo)
 
 
+@dataclass(frozen=True)
+class PayslipMemo:
+    schema_version: int
+    payslip_id: uuid.UUID
+    sha256: str
+
+
+def parse_payslip_memo(memo: str | None) -> PayslipMemo | None:
+    """Read the memo written by `build_payslip_proof`, None for any other memo."""
+    parts = (memo or "").strip("\x00").split(":")
+    if len(parts) != 5 or parts[:2] != ["zeld", "payslip"] or not parts[2].startswith("v"):
+        return None
+    try:
+        version = int(parts[2][1:])
+        payslip_id = uuid.UUID(parts[3])
+    except ValueError:
+        return None
+    digest = parts[4].lower()
+    if len(digest) != 64 or any(char not in "0123456789abcdef" for char in digest):
+        return None
+    return PayslipMemo(schema_version=version, payslip_id=payslip_id, sha256=digest)
+
+
+def payslip_id_for(period_id: uuid.UUID, employee_id: uuid.UUID) -> uuid.UUID:
+    """One payslip per employee and period, the id never changes for the same pair."""
+    return uuid.uuid5(period_id, str(employee_id))
+
+
 def _canonical_decimal(value: Decimal) -> str:
     return format(value.normalize(), "f")
 

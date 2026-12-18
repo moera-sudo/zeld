@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 """Build, approve and execute immutable payroll periods."""
+
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -13,7 +14,11 @@ from src.features.auth.service import CurrentAuth
 from src.features.journal import service as journal_service
 from src.features.payouts import service as payouts_service
 from src.features.payouts.constants import PayoutKind, PayoutStatus
-from src.features.payouts.exceptions import EmployeeNotPayableError, PayoutAddressChangedError
+from src.features.payouts.exceptions import (
+    EmployeeNotPayableError,
+    PayoutAddressChangedError,
+    PayoutPausedError,
+)
 from src.features.payouts.models import Payout
 from src.features.payouts.schemas import PayoutData
 from src.features.payroll.exceptions import (
@@ -30,7 +35,7 @@ from src.features.payroll.models import (
     PayrollPeriodStatus,
     SalarySetting,
 )
-from src.features.payroll.payslip import PayslipDocument, build_payslip_proof
+from src.features.payroll.payslip import PayslipDocument, build_payslip_proof, payslip_id_for
 from src.features.payroll.period_schemas import (
     PayrollPeriodCreate,
     PayrollPeriodPreview,
@@ -80,9 +85,7 @@ async def create_period(
     return period
 
 
-async def list_periods(
-    db: AsyncSession, company_id: uuid.UUID
-) -> list[PayrollPeriod]:
+async def list_periods(db: AsyncSession, company_id: uuid.UUID) -> list[PayrollPeriod]:
     result = await db.scalars(
         select(PayrollPeriod)
         .where(PayrollPeriod.company_id == company_id)
@@ -193,6 +196,9 @@ async def process_period(
         if payout.status is PayoutStatus.PENDING:
             try:
                 await payouts_service.execute(db, wallet, company_id, payout.id)
+            except PayoutPausedError:
+                # Stays pending with the reason in error_code, sent once the employee is ready
+                continue
             except (EmployeeNotPayableError, PayoutAddressChangedError) as exc:
                 current = await payouts_service.get_payout(db, company_id, payout.id, lock=True)
                 current.status = PayoutStatus.FAILED
@@ -209,11 +215,7 @@ async def process_period(
     period_payouts = await _period_payouts(db, period.id)
     statuses = {item.status for item in period_payouts}
     period = await get_period(db, company_id, period.id, lock=True)
-    if (
-        statuses
-        and statuses == {PayoutStatus.CONFIRMED}
-        and period.excluded_payee_count == 0
-    ):
+    if statuses and statuses == {PayoutStatus.CONFIRMED} and period.excluded_payee_count == 0:
         if period.status is not PayrollPeriodStatus.COMPLETED:
             period.status = PayrollPeriodStatus.COMPLETED
             period.completed_at = datetime.now(UTC)
@@ -294,9 +296,7 @@ async def _calculate_lines(
         .order_by(Employee.id)
     )
     employee_rows = list(rows)
-    currencies = {
-        setting.currency for _, setting, _ in employee_rows if setting is not None
-    }
+    currencies = {setting.currency for _, setting, _ in employee_rows if setting is not None}
     try:
         quotes = await rate_provider.get_rates(currencies)
     except (RateUnavailableError, KeyError, ValueError) as exc:
@@ -334,38 +334,8 @@ async def _calculate_lines(
                 )
             )
             continue
-        quote = quotes[setting.currency]
-        if (
-            not isinstance(quote.fiat_per_zec, Decimal)
-            or not quote.fiat_per_zec.is_finite()
-            or quote.fiat_per_zec <= 0
-            or quote.fiat_per_zec >= Decimal("1000000000000")
-            or not isinstance(quote.source, str)
-            or not quote.source.strip()
-            or len(quote.source) > 128
-            or not isinstance(quote.observed_at, datetime)
-            or quote.observed_at.tzinfo is None
-            or quote.observed_at.utcoffset() is None
-            or (datetime.now(UTC) - quote.observed_at).total_seconds() > 300
-            or (quote.observed_at - datetime.now(UTC)).total_seconds() > 60
-        ):
-            raise ExchangeRateUnavailableError
-        quote = RateQuote(
-            fiat_per_zec=quote.fiat_per_zec.quantize(
-                Decimal("0.000000000001"), rounding=ROUND_HALF_UP
-            ),
-            observed_at=quote.observed_at.astimezone(UTC),
-            source=quote.source.strip(),
-        )
-        if quote.fiat_per_zec <= 0:
-            raise ExchangeRateUnavailableError
-        amount_zat = int(
-            (setting.amount / quote.fiat_per_zec * ZATOSHI_PER_ZEC).quantize(
-                Decimal("1"), rounding=ROUND_HALF_UP
-            )
-        )
-        if amount_zat <= 0 or amount_zat > MAX_MONEY_ZAT:
-            raise PayrollPreviewUnavailableError("Converted salary is outside the wallet limits")
+        quote = validate_quote(quotes[setting.currency])
+        amount_zat = fiat_to_zatoshi(setting.amount, quote)
 
         reason = None
         if employee.status is not EmployeeStatus.ACTIVE:
@@ -386,7 +356,7 @@ async def _calculate_lines(
                     raise PayrollPreviewUnavailableError from exc
                 if fee_zat < 0 or fee_zat > MAX_MONEY_ZAT:
                     raise PayrollPreviewUnavailableError("Wallet returned an invalid fee")
-                payslip_id = uuid.uuid5(period.id, str(employee.id))
+                payslip_id = payslip_id_for(period.id, employee.id)
                 proof = build_payslip_proof(
                     PayslipDocument(
                         payslip_id=payslip_id,
@@ -416,6 +386,8 @@ async def _calculate_lines(
                     network_fee_zat=fee_zat,
                     run_id=period.id,
                     priority=setting.priority,
+                    # **Important: frozen here, a later address change applies to later periods
+                    address=address.address,
                 )
                 payable_count += 1
         line = PayrollPeriodPreviewLine(
@@ -436,6 +408,44 @@ async def _calculate_lines(
     if require_payees and payable_count == 0:
         raise PayrollPeriodHasNoPayeesError
     return calculated
+
+
+def validate_quote(quote: RateQuote) -> RateQuote:
+    """Accept only a fresh, sane market rate, rounded the way it is stored."""
+    if (
+        not isinstance(quote.fiat_per_zec, Decimal)
+        or not quote.fiat_per_zec.is_finite()
+        or quote.fiat_per_zec <= 0
+        or quote.fiat_per_zec >= Decimal("1000000000000")
+        or not isinstance(quote.source, str)
+        or not quote.source.strip()
+        or len(quote.source) > 128
+        or not isinstance(quote.observed_at, datetime)
+        or quote.observed_at.tzinfo is None
+        or quote.observed_at.utcoffset() is None
+        or (datetime.now(UTC) - quote.observed_at).total_seconds() > 300
+        or (quote.observed_at - datetime.now(UTC)).total_seconds() > 60
+    ):
+        raise ExchangeRateUnavailableError
+    quote = RateQuote(
+        fiat_per_zec=quote.fiat_per_zec.quantize(Decimal("0.000000000001"), rounding=ROUND_HALF_UP),
+        observed_at=quote.observed_at.astimezone(UTC),
+        source=quote.source.strip(),
+    )
+    if quote.fiat_per_zec <= 0:
+        raise ExchangeRateUnavailableError
+    return quote
+
+
+def fiat_to_zatoshi(amount: Decimal, quote: RateQuote) -> int:
+    amount_zat = int(
+        (amount / quote.fiat_per_zec * ZATOSHI_PER_ZEC).quantize(
+            Decimal("1"), rounding=ROUND_HALF_UP
+        )
+    )
+    if amount_zat <= 0 or amount_zat > MAX_MONEY_ZAT:
+        raise PayrollPreviewUnavailableError("Converted salary is outside the wallet limits")
+    return amount_zat
 
 
 def _make_preview(
@@ -461,9 +471,7 @@ def _make_preview(
     )
 
 
-async def _approved_preview(
-    db: AsyncSession, period: PayrollPeriod
-) -> PayrollPeriodPreview:
+async def _approved_preview(db: AsyncSession, period: PayrollPeriod) -> PayrollPeriodPreview:
     payouts = await _period_payouts(db, period.id)
     employee_by_id: dict[uuid.UUID, Employee] = {}
     for payout in payouts:

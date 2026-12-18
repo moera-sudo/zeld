@@ -1,0 +1,15 @@
+info:
+  name: "Tax estimate: as employee"
+  type: http
+  seq: 4
+http:
+  method: GET
+  url: "{{baseUrl}}/api/reports/taxes"
+  auth:
+    type: bearer
+    token: "{{employeeToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "403"

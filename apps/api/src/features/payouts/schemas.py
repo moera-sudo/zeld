@@ -30,6 +30,8 @@ class PayoutData:
     # Payroll period UUID used as the queue run ID; absent for legacy/manual payouts.
     run_id: UUID | None = None
     priority: int = 1000
+    # Verified address at approval. Given, it is final for this payout, see address_from_approval
+    address: str | None = field(default=None, repr=False)
 
     @property
     def idempotency_key(self) -> str:

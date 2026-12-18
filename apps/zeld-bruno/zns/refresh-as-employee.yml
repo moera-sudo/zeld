@@ -1,0 +1,15 @@
+info:
+  name: "Refresh: as employee"
+  type: http
+  seq: 12
+http:
+  method: POST
+  url: "{{baseUrl}}/api/zns/refresh"
+  auth:
+    type: bearer
+    token: "{{employeeToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "403"

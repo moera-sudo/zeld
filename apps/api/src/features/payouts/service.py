@@ -12,19 +12,23 @@ from src.features.journal import service as journal_service
 from src.features.payouts.config import payout_settings
 from src.features.payouts.constants import PayoutStatus
 from src.features.payouts.exceptions import (
+    AddressCheckPauseError,
     EmployeeNotPayableError,
     PayoutAddressChangedError,
     PayoutAlreadySentError,
     PayoutFrozenError,
     PayoutNotFoundError,
     PayoutOutcomeUnknownError,
+    PayoutPausedError,
+    ZnsAddressChangedPauseError,
 )
 from src.features.payouts.models import Payout
 from src.features.payouts.schemas import PayoutData
 from src.features.payroll.models import PayrollPeriod, PayrollPeriodStatus
 from src.features.team import service as team_service
 from src.features.team.constants import EmployeeStatus
-from src.features.team.models import Company
+from src.features.team.models import Company, Employee
+from src.features.zns import service as zns_service
 from src.wallet.client import WalletClient
 from src.wallet.constants import SendState
 from src.wallet.exceptions import (
@@ -93,6 +97,9 @@ async def prepare(db: AsyncSession, company_id: uuid.UUID, data: PayoutData) -> 
         "memo": data.memo,
         "priority": data.priority,
     }
+    if data.address is not None:
+        values["address"] = data.address
+        values["address_from_approval"] = True
     payout = await db.scalar(
         select(Payout)
         .where(Payout.idempotency_key == data.idempotency_key)
@@ -238,24 +245,47 @@ async def _start_sending(
         await db.commit()
         return None
 
-    verified = await team_service.get_verified_address(db, employee.id)
-    if employee.status is not EmployeeStatus.ACTIVE or verified is None:
-        raise EmployeeNotPayableError
-    if payout.is_frozen and payout.address != verified.address:
-        raise PayoutAddressChangedError
+    try:
+        recipient = await _resolve_recipient(db, payout, employee)
+    except PayoutPausedError as exc:
+        # The payout waits for the employee, the queue goes on with the others
+        payout.error_code = exc.code
+        await db.commit()
+        raise
 
     request = SendRequest(
-        to=verified.address,
+        to=recipient,
         amount_zat=payout.amount_zat,
         memo=payout.memo,
         idempotency_key=payout.idempotency_key,
     )
-    payout.address = verified.address
+    payout.address = recipient
     payout.status = PayoutStatus.SENDING
     payout.error_code = None
     payout.started_at = datetime.now(UTC)
     await db.commit()
     return request
+
+
+async def _resolve_recipient(db: AsyncSession, payout: Payout, employee: Employee) -> str:
+    """The address to pay. Raises PayoutPausedError while the payout has to wait."""
+    if employee.status in (EmployeeStatus.INVITED, EmployeeStatus.PAUSED):
+        raise EmployeeNotPayableError
+    # **Important: a new ZNS address is not trusted until the employee proves it
+    if await zns_service.is_payout_paused(db, employee.id):
+        raise ZnsAddressChangedPauseError
+    verified = await team_service.get_verified_address(db, employee.id)
+    payable = employee.status is EmployeeStatus.ACTIVE and verified is not None
+    if payout.address_from_approval and payout.address:
+        # The approved address is final: a new binding does not redirect an approved payout
+        if not payable:
+            raise AddressCheckPauseError
+        return payout.address
+    if not payable or verified is None:
+        raise EmployeeNotPayableError
+    if payout.is_frozen and payout.address != verified.address:
+        raise PayoutAddressChangedError
+    return verified.address
 
 
 def _apply_result(db: AsyncSession, payout: Payout, result: SendResult) -> None:

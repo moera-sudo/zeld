@@ -1,0 +1,21 @@
+info:
+  name: "Refresh: nothing changed"
+  type: http
+  seq: 7
+http:
+  method: POST
+  url: "{{baseUrl}}/api/zns/refresh"
+  auth:
+    type: bearer
+    token: "{{accountantToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.checked
+      operator: eq
+      value: "1"
+    - expression: res.body.changed
+      operator: eq
+      value: "0"

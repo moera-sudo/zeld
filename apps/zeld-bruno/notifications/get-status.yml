@@ -1,0 +1,18 @@
+info:
+  name: "Notification status"
+  type: http
+  seq: 1
+http:
+  method: GET
+  url: "{{baseUrl}}/api/notifications"
+  auth:
+    type: bearer
+    token: "{{accountantToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.configured
+      operator: eq
+      value: "false"

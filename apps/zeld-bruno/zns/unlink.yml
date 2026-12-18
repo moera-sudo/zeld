@@ -1,0 +1,15 @@
+info:
+  name: "Unlink my name"
+  type: http
+  seq: 13
+http:
+  method: DELETE
+  url: "{{baseUrl}}/api/employee/zns"
+  auth:
+    type: bearer
+    token: "{{employeeToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "204"

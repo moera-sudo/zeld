@@ -1,0 +1,20 @@
+info:
+  name: "Tax estimate"
+  type: http
+  seq: 1
+http:
+  method: GET
+  url: "{{baseUrl}}/api/reports/taxes?rate_percent=13"
+  auth:
+    type: bearer
+    token: "{{accountantToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.rate_percent
+      operator: eq
+      value: "'13'"
+    - expression: res.body.lines
+      operator: isArray

@@ -1,0 +1,21 @@
+info:
+  name: "Link: as accountant"
+  type: http
+  seq: 6
+http:
+  method: PUT
+  url: "{{baseUrl}}/api/employee/zns"
+  body:
+    type: json
+    data: |-
+      {
+        "name": "bruno-employee"
+      }
+  auth:
+    type: bearer
+    token: "{{accountantToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "403"

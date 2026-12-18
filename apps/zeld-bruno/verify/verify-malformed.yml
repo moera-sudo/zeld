@@ -1,0 +1,29 @@
+info:
+  name: "Verify a malformed certificate"
+  type: http
+  seq: 3
+http:
+  method: POST
+  url: "{{baseUrl}}/api/verify/certificate"
+  body:
+    type: json
+    data: |-
+      {
+        "payload": {},
+        "algorithm": "Ed25519",
+        "key_id": "x",
+        "public_key": "x",
+        "sha256": "x",
+        "signature": "x"
+      }
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.status
+      operator: eq
+      value: "invalid"
+    - expression: res.body.checks.format
+      operator: eq
+      value: "false"

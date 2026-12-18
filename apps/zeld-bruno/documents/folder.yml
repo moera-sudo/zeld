@@ -1,0 +1,5 @@
+info:
+  name: Documents
+  type: folder
+  seq: 13
+docs: "Payslips and signed income certificates. On a fresh installation nothing is paid yet, so the lists are empty."

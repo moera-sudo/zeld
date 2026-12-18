@@ -1,0 +1,26 @@
+info:
+  name: "Create bonus: unknown employee"
+  type: http
+  seq: 2
+http:
+  method: POST
+  url: "{{baseUrl}}/api/bonuses"
+  body:
+    type: json
+    data: |-
+      {
+        "employee_id": "00000000-0000-4000-8000-000000000000",
+        "amount": "10.00",
+        "currency": "USD"
+      }
+  auth:
+    type: bearer
+    token: "{{accountantToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "404"
+    - expression: res.body.code
+      operator: eq
+      value: "employee_not_found"
