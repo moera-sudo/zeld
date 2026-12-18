@@ -1,0 +1,25 @@
+info:
+  name: "Pay bonus"
+  type: http
+  seq: 7
+http:
+  method: POST
+  url: "{{baseUrl}}/api/bonuses/{{bonusId}}/pay"
+  auth:
+    type: bearer
+    token: "{{accountantToken}}"
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("bonusPayoutId", res.body.payout.id);
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.payout.status
+      operator: eq
+      value: "sent"
+    - expression: res.body.payout.kind
+      operator: eq
+      value: "bonus"

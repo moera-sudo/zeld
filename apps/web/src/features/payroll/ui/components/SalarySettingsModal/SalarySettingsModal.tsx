@@ -15,7 +15,6 @@ import { TextField } from '../../../../../shared/ui/TextField/TextField';
 import { CompanySettings, useCompanySettings } from '../../../../settings';
 import {
   MAX_PRIORITY,
-  nextPayoutMoment,
   SalarySetting,
   salarySettingSchema,
 } from '../../../domain/payrollTypes';
@@ -33,9 +32,8 @@ const toForm = (saved: SalarySetting | null, company: CompanySettings): FormValu
 const SalaryForm: React.FC<{
   employeeId: string;
   initial: FormValues;
-  timezone: string;
   onClose: () => void;
-}> = ({ employeeId, initial, timezone, onClose }) => {
+}> = ({ employeeId, initial, onClose }) => {
   const save = useSaveSalary();
   const {
     register,
@@ -48,10 +46,7 @@ const SalaryForm: React.FC<{
   return (
     <FormStack
       onSubmit={handleSubmit((values) =>
-        save.mutate(
-          { employeeId, ...values, timezone, ...nextPayoutMoment(timezone) },
-          { onSuccess: onClose },
-        ),
+        save.mutate({ employeeId, ...values }, { onSuccess: onClose }),
       )}
     >
       <FormRow>
@@ -114,7 +109,6 @@ export const SalarySettingsModal: React.FC<{
               <SalaryForm
                 employeeId={employee.id}
                 initial={toForm(saved, settings)}
-                timezone={saved?.timezone ?? settings.timezone}
                 onClose={onClose}
               />
             )}

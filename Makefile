@@ -27,7 +27,7 @@ API_ENV = DATABASE_URL="$(DB_URL)"
 NEXT_MIGRATION = $(shell printf '%04d' $$(ls $(API)/migrations/versions/*.py | wc -l))
 
 .PHONY: help env up down logs db api-dev migrate migration test bruno lint fmt \
-	setup-code reset-accountant-password wallet-dev wallet-build wallet-test wallet-lint test-testnet \
+	setup-code reset-accountant-password demo demo-reset wallet-dev wallet-build wallet-test wallet-lint test-testnet \
 	web-dev web-lint \
 	cli-build cli-test cli-lint cli-release
 
@@ -67,6 +67,19 @@ test: $(DB_READY) ## Run API tests in a separate zeld_test database (DB=local|do
 
 bruno: $(DB_READY) ## Run the Bruno collection against a fresh API in a separate zeld_bruno database (DB=local|docker)
 	@DATABASE_URL="$(DB_URL)_bruno" ./scripts/test-bruno.sh
+
+# Docker from make up: the setup code comes from the api container, the script talks to its port
+demo: ## Fill a fresh make up installation with demo data, mock wallet only
+	@test "$(WALLET_BACKEND)" = mock || (echo "Demo data needs WALLET_BACKEND=mock in .env" && exit 1)
+	@code=$$(docker compose exec -T api python -m src.cli setup-code | sed -n 's/^Setup code: //p'); \
+		cd $(API) && SETUP_CODE="$$code" ZELD_API="http://127.0.0.1:$(API_PORT)" \
+		ZELD_PUBLIC_URL="http://localhost:$(WEB_PORT)" uv run python ../../scripts/demo_seed.py
+
+# !Critically dangerous: removes the Docker volumes, so it refuses to run with a real wallet
+demo-reset: ## Delete all data of the make up installation and start it empty, mock wallet only
+	@test "$(WALLET_BACKEND)" = mock || (echo "demo-reset deletes the wallet volume, only for WALLET_BACKEND=mock" && exit 1)
+	docker compose down -v
+	docker compose up -d --build --wait
 
 setup-code: ## Print a new one-time code for the setup wizard (DB=local|docker)
 	@cd $(API) && $(API_ENV) uv run python -m src.cli setup-code

@@ -1,7 +1,7 @@
 info:
   name: "Unlink my name"
   type: http
-  seq: 13
+  seq: 14
 http:
   method: DELETE
   url: "{{baseUrl}}/api/employee/zns"

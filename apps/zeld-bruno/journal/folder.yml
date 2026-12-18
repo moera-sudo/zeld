@@ -1,0 +1,5 @@
+info:
+  name: Journal
+  type: folder
+  seq: 20
+docs: "Accountant only. Runs last, so every earlier action is in it."

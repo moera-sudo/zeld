@@ -1,0 +1,18 @@
+info:
+  name: "Preview period: missing"
+  type: http
+  seq: 15
+http:
+  method: GET
+  url: "{{baseUrl}}/api/payroll/periods/00000000-0000-4000-8000-000000000000/preview"
+  auth:
+    type: bearer
+    token: "{{accountantToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "404"
+    - expression: res.body.code
+      operator: eq
+      value: "payroll_period_not_found"

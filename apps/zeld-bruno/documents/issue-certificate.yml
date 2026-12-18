@@ -1,0 +1,29 @@
+info:
+  name: "Issue income certificate"
+  type: http
+  seq: 11
+http:
+  method: POST
+  url: "{{baseUrl}}/api/documents/my/certificates"
+  body:
+    type: json
+    data: |-
+      {
+        "payout_id": "{{payoutId}}"
+      }
+  auth:
+    type: bearer
+    token: "{{employeeToken}}"
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("certificateId", res.body.id);
+        bru.setVar("certificateDocument", JSON.stringify(res.body.document));
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "201"
+    - expression: res.body.document.algorithm
+      operator: eq
+      value: "Ed25519"

@@ -12,10 +12,6 @@ export interface SalarySetting {
   currency: Currency;
   // 1 is paid first when the balance is not enough
   priority: number;
-  // Local date and time of the payout window in the given time zone
-  payoutDate: string;
-  payoutTime: string;
-  timezone: string;
 }
 
 export type PeriodStatus = 'draft' | 'approved' | 'processing' | 'completed' | 'partial';
@@ -40,6 +36,8 @@ export interface PayrollPeriod {
   completedAt: string | null;
   createdAt: string;
   progress: PeriodProgress;
+  // When Zeld starts the payouts by itself: the payout day of the company
+  payoutStartsAt: string | null;
   // The main reason why the period does not move on
   problem: Problem | null;
 }
@@ -97,20 +95,6 @@ export const salarySettingSchema = z.object({
     .min(1, 'From 1')
     .max(MAX_PRIORITY, `Up to ${MAX_PRIORITY}`),
 });
-
-// TODO: payout windows are not decided yet, the API still needs a moment in the future
-const PAYOUT_TIME = '09:00:00';
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-// Tomorrow 09:00 in the given time zone, so the moment is always in the future there
-export function nextPayoutMoment(
-  timezone: string,
-): Pick<SalarySetting, 'payoutDate' | 'payoutTime'> {
-  // en-CA formats a date as YYYY-MM-DD
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: timezone }).format(new Date());
-  const tomorrow = new Date(Date.parse(`${today}T00:00:00Z`) + DAY_MS).toISOString().slice(0, 10);
-  return { payoutDate: tomorrow, payoutTime: PAYOUT_TIME };
-}
 
 export const newPeriodSchema = z
   .object({

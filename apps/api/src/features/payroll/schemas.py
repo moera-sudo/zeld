@@ -1,14 +1,11 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-from datetime import UTC, date, datetime, time
 from decimal import Decimal
 from typing import Annotated
 from uuid import UUID
-from zoneinfo import ZoneInfo
 
-from pydantic import BaseModel, ConfigDict, Field, model_validator
+from pydantic import BaseModel, ConfigDict, Field
 
 from src.features.team.constants import Currency
-from src.utils.timezones import Timezone
 
 SalaryAmount = Annotated[
     Decimal,
@@ -21,20 +18,6 @@ class SalarySettingRequest(BaseModel):
     amount: SalaryAmount
     currency: Currency
     priority: Priority
-    payout_date: date = Field(description="Local calendar date of the payout window")
-    payout_time: time = Field(description="Local time of the payout window")
-    timezone: Timezone
-
-    @model_validator(mode="after")
-    def payout_window_is_future(self) -> SalarySettingRequest:
-        if self.payout_time.tzinfo is not None:
-            raise ValueError("payout_time must be a local time without a UTC offset")
-        local_window = datetime.combine(self.payout_date, self.payout_time).replace(
-            tzinfo=ZoneInfo(self.timezone)
-        )
-        if local_window.astimezone(UTC) <= datetime.now(UTC):
-            raise ValueError("payout window must be in the future")
-        return self
 
 
 class SalarySettingResponse(BaseModel):
@@ -44,6 +27,3 @@ class SalarySettingResponse(BaseModel):
     amount: Decimal
     currency: Currency
     priority: int
-    payout_date: date
-    payout_time: time
-    timezone: str

@@ -1,0 +1,26 @@
+info:
+  name: "Preview period"
+  type: http
+  seq: 8
+http:
+  method: GET
+  url: "{{baseUrl}}/api/payroll/periods/{{periodId}}/preview"
+  auth:
+    type: bearer
+    token: "{{accountantToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.payout_count
+      operator: eq
+      value: "1"
+    - expression: res.body.total_zat
+      operator: gt
+      value: "0"
+    - expression: res.body.lines[0].payable
+      operator: eq
+      value: "true"
+    - expression: res.body.lines[0].full_name
+      operator: isDefined

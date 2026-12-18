@@ -1,0 +1,5 @@
+info:
+  name: Periods
+  type: folder
+  seq: 12
+docs: "The whole payroll of one month: create, preview, approve, send, confirm. Needs the verified employee and the salary from the earlier folders."

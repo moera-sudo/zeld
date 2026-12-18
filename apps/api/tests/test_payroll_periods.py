@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 import uuid
-from datetime import UTC, date, datetime
+from datetime import UTC, datetime
 from decimal import Decimal
 
 import pytest
@@ -67,9 +67,6 @@ async def test_queue_pays_by_priority_and_resumes_after_funding(
                     amount=Decimal("100.00"),
                     currency=Currency.USD,
                     priority=priority,
-                    payout_date=date(2027, 1, 1),
-                    payout_time=datetime.min.time(),
-                    timezone="UTC",
                 )
             )
         await session.commit()
@@ -135,9 +132,6 @@ async def test_period_approval_freezes_rates_and_processes_payouts(
                 amount=Decimal("100.00"),
                 currency=Currency.USD,
                 priority=10,
-                payout_date=date(2027, 1, 1),
-                payout_time=datetime.min.time(),
-                timezone="UTC",
             )
         )
         await session.commit()

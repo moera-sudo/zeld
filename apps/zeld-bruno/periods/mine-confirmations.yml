@@ -1,0 +1,18 @@
+info:
+  name: "Confirm the payout"
+  type: http
+  seq: 12
+http:
+  method: POST
+  url: "{{baseUrl}}/api/dev/wallet/mine"
+  body:
+    type: json
+    data: |-
+      {
+        "blocks": 10
+      }
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"

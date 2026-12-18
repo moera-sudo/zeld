@@ -1,0 +1,20 @@
+info:
+  name: "Check my payslip against the chain"
+  type: http
+  seq: 8
+http:
+  method: GET
+  url: "{{baseUrl}}/api/documents/my/payslips/{{payoutId}}/chain-check"
+  auth:
+    type: bearer
+    token: "{{employeeToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.status
+      operator: eq
+      value: "match"
+    - expression: res.body.problem
+      operator: isNull

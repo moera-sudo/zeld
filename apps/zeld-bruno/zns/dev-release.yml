@@ -1,0 +1,12 @@
+info:
+  name: "Mock indexer: release the name"
+  type: http
+  seq: 15
+http:
+  method: DELETE
+  url: "{{baseUrl}}/api/dev/zns/bruno-employee"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "204"

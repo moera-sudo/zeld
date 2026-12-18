@@ -1,0 +1,22 @@
+info:
+  name: "Create period: as employee"
+  type: http
+  seq: 6
+http:
+  method: POST
+  url: "{{baseUrl}}/api/payroll/periods"
+  body:
+    type: json
+    data: |-
+      {
+        "period_start": "2026-10-01",
+        "period_end": "2026-10-31"
+      }
+  auth:
+    type: bearer
+    token: "{{employeeToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "403"

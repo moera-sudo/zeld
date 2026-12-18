@@ -4,8 +4,9 @@
 import logging
 import uuid
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, time, timedelta
 from decimal import ROUND_HALF_UP, Decimal
+from zoneinfo import ZoneInfo
 
 from sqlalchemy import and_, or_, select
 from sqlalchemy.exc import IntegrityError
@@ -209,22 +210,30 @@ async def process_period(
 
 
 async def salaries_waiting(db: AsyncSession, company_id: uuid.UUID) -> bool:
-    """True while salaries of an approved period wait to be sent or wait for funds.
+    """True while salaries of a due period wait to be sent or wait for funds.
 
-    Payouts paused because of one employee do not count: they must not hold the others.
+    Payouts paused because of one employee do not count: they must not hold the others. An
+    approved period that waits for its payout day does not hold bonuses either.
     """
-    waiting = await db.scalar(
-        select(Payout.id)
-        .join(PayrollPeriod, PayrollPeriod.id == Payout.period_id)
+    periods = await db.scalars(
+        select(PayrollPeriod)
+        .join(Payout, Payout.period_id == PayrollPeriod.id)
         .where(
             PayrollPeriod.company_id == company_id,
             PayrollPeriod.status.in_(ACTIVE_PERIOD_STATUSES),
             Payout.status == PayoutStatus.PENDING,
             or_(Payout.error_code.is_(None), Payout.error_code.in_(FUNDS_ERROR_CODES)),
         )
-        .limit(1)
+        .distinct()
     )
-    return waiting is not None
+    company = await db.get_one(Company, company_id)
+    return any(_is_due(period, company) for period in periods)
+
+
+def _is_due(period: PayrollPeriod, company: Company) -> bool:
+    return period.status is PayrollPeriodStatus.PROCESSING or payout_starts_at(
+        period, company
+    ) <= datetime.now(UTC)
 
 
 async def _start_processing(
@@ -309,17 +318,37 @@ def _add_period_entry(db: AsyncSession, period: PayrollPeriod, action: str) -> N
     )
 
 
-async def list_active_period_ids(db: AsyncSession, company_id: uuid.UUID) -> list[uuid.UUID]:
-    """Approved periods and periods being paid, in the order of approval."""
+async def list_due_period_ids(db: AsyncSession, company: Company) -> list[uuid.UUID]:
+    """Periods the scheduler pays now, in the order of approval.
+
+    A period being paid always continues. An approved one waits for the payout day of the
+    company, the accountant may start it earlier with the process endpoint.
+    """
     result = await db.scalars(
-        select(PayrollPeriod.id)
+        select(PayrollPeriod)
         .where(
-            PayrollPeriod.company_id == company_id,
+            PayrollPeriod.company_id == company.id,
             PayrollPeriod.status.in_(ACTIVE_PERIOD_STATUSES),
         )
         .order_by(PayrollPeriod.approved_at, PayrollPeriod.id)
     )
-    return list(result)
+    return [period.id for period in result if _is_due(period, company)]
+
+
+def payout_starts_at(period: PayrollPeriod, company: Company) -> datetime:
+    """The first payout day of the company on or after the last day of the period, local hour."""
+    day = _payout_day_on_or_after(period.period_end, company.payout_day)
+    local = datetime.combine(day, time(payroll_settings.payout_start_hour))
+    return local.replace(tzinfo=ZoneInfo(company.timezone)).astimezone(UTC)
+
+
+def _payout_day_on_or_after(start: date, payout_day: int) -> date:
+    # payout_day is 1..28, so every month has it
+    candidate = start.replace(day=payout_day)
+    if candidate >= start:
+        return candidate
+    next_month = start.replace(day=28) + timedelta(days=4)
+    return next_month.replace(day=payout_day)
 
 
 def period_label(period: PayrollPeriod) -> str:
@@ -355,6 +384,9 @@ async def describe_periods(
     db: AsyncSession, periods: list[PayrollPeriod]
 ) -> list[PayrollPeriodResponse]:
     """Periods with their progress and the reason they wait, one query for all of them."""
+    if not periods:
+        return []
+    company = await db.get_one(Company, periods[0].company_id)
     rows = await db.execute(
         select(Payout.period_id, Payout.status, Payout.error_code)
         .where(Payout.period_id.in_([period.id for period in periods]))
@@ -363,7 +395,10 @@ async def describe_periods(
     payouts_by_period: dict[uuid.UUID, list[tuple[PayoutStatus, str | None]]] = {}
     for period_id, status, error_code in rows:
         payouts_by_period.setdefault(period_id, []).append((status, error_code))
-    return [_describe_period(period, payouts_by_period.get(period.id, [])) for period in periods]
+    return [
+        _describe_period(period, company, payouts_by_period.get(period.id, []))
+        for period in periods
+    ]
 
 
 async def describe_period(db: AsyncSession, period: PayrollPeriod) -> PayrollPeriodResponse:
@@ -371,7 +406,7 @@ async def describe_period(db: AsyncSession, period: PayrollPeriod) -> PayrollPer
 
 
 def _describe_period(
-    period: PayrollPeriod, payouts: list[tuple[PayoutStatus, str | None]]
+    period: PayrollPeriod, company: Company, payouts: list[tuple[PayoutStatus, str | None]]
 ) -> PayrollPeriodResponse:
     statuses = [status for status, _ in payouts]
     progress = PeriodProgress(
@@ -383,8 +418,22 @@ def _describe_period(
     )
     response = PayrollPeriodResponse.model_validate(period)
     response.progress = progress
-    response.problem = _period_problem(payouts)
+    response.payout_starts_at = payout_starts_at(period, company)
+    if period.status is PayrollPeriodStatus.APPROVED and response.payout_starts_at > datetime.now(
+        UTC
+    ):
+        response.problem = WAITING_FOR_PAYOUT_DAY
+    else:
+        response.problem = _period_problem(payouts)
     return response
+
+
+WAITING_FOR_PAYOUT_DAY = Problem(
+    code="waiting_for_payout_day",
+    message="Payouts start on the payout day of the company, at payout_starts_at. Send them "
+    "now with the process button if they are needed earlier",
+    resolution=Resolution.WAIT,
+)
 
 
 def _period_problem(payouts: list[tuple[PayoutStatus, str | None]]) -> Problem | None:

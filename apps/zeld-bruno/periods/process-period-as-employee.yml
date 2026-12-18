@@ -1,0 +1,15 @@
+info:
+  name: "Send payouts: as employee"
+  type: http
+  seq: 14
+http:
+  method: POST
+  url: "{{baseUrl}}/api/payroll/periods/{{periodId}}/process"
+  auth:
+    type: bearer
+    token: "{{employeeToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "403"

@@ -1,5 +1,5 @@
 info:
   name: Notifications
   type: folder
-  seq: 18
+  seq: 19
 docs: "Telegram is configured in .env, in tests it is off."

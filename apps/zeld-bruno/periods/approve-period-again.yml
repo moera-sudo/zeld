@@ -1,0 +1,18 @@
+info:
+  name: "Approve period: already approved"
+  type: http
+  seq: 10
+http:
+  method: POST
+  url: "{{baseUrl}}/api/payroll/periods/{{periodId}}/approve"
+  auth:
+    type: bearer
+    token: "{{accountantToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "409"
+    - expression: res.body.code
+      operator: eq
+      value: "payroll_period_invalid_state"

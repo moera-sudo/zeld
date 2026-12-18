@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 import uuid
-from datetime import date, datetime, time
+from datetime import date, datetime
 from decimal import Decimal
 from enum import StrEnum
 
-from sqlalchemy import CheckConstraint, ForeignKey, Numeric, String, Time, UniqueConstraint
+from sqlalchemy import CheckConstraint, ForeignKey, Numeric, String, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from src.config.database import Base, IdMixin, TimestampMixin, str_enum
@@ -13,7 +13,7 @@ from src.utils.encryption import EncryptedDecimal
 
 
 class SalarySetting(IdMixin, TimestampMixin, Base):
-    """An employee's salary and the next local payout window."""
+    """An employee's salary and priority. Payouts start on the payout day of the company."""
 
     __tablename__ = "salary_setting"
     __table_args__ = (
@@ -25,9 +25,6 @@ class SalarySetting(IdMixin, TimestampMixin, Base):
     amount: Mapped[Decimal] = mapped_column(EncryptedDecimal)
     currency: Mapped[Currency] = mapped_column(str_enum(Currency, "salary_currency"))
     priority: Mapped[int] = mapped_column()
-    payout_date: Mapped[date] = mapped_column()
-    payout_time: Mapped[time] = mapped_column(Time(timezone=False))
-    timezone: Mapped[str] = mapped_column(String(64))
 
 
 class PayrollPeriodStatus(StrEnum):

@@ -6,8 +6,13 @@ export function saveBlob(blob: Blob, fileName: string): void {
   const link = document.createElement('a');
   link.href = url;
   link.download = fileName;
+  // Some browsers, e.g. Safari, need the link in the page to start the download
+  link.style.display = 'none';
+  document.body.appendChild(link);
   link.click();
-  URL.revokeObjectURL(url);
+  link.remove();
+  // Revoked at once, Safari and Firefox may cancel the download that just started
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
 export function saveJson(data: unknown, fileName: string): void {

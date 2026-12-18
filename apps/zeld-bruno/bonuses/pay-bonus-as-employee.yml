@@ -1,0 +1,15 @@
+info:
+  name: "Pay bonus: as employee"
+  type: http
+  seq: 9
+http:
+  method: POST
+  url: "{{baseUrl}}/api/bonuses/{{bonusId}}/pay"
+  auth:
+    type: bearer
+    token: "{{employeeToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "403"

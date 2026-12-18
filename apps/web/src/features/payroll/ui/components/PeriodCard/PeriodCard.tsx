@@ -2,7 +2,7 @@
 // One payroll period with its state and the next step: approve a draft, then send the payouts.
 import React, { useState } from 'react';
 import { ChevronDown, ChevronUp, Send, ShieldCheck } from 'lucide-react';
-import { formatDate } from '../../../../../shared/lib/format';
+import { formatDate, formatDateTime } from '../../../../../shared/lib/format';
 import { Badge, BadgeTone } from '../../../../../shared/ui/Badge/Badge';
 import { Button } from '../../../../../shared/ui/Button/Button';
 import { Card } from '../../../../../shared/ui/Card/Card';
@@ -70,6 +70,11 @@ export const PeriodCard: React.FC<{ period: PayrollPeriod }> = ({ period }) => {
     >
       <div className={s.body}>
         <PeriodProgress progress={period.progress} />
+        {period.status === 'approved' && period.payoutStartsAt && (
+          <span className={s.startsAt}>
+            Payouts start {formatDateTime(period.payoutStartsAt)}, or send them now
+          </span>
+        )}
         {period.problem && <ProblemNote problem={period.problem} />}
         {period.status === 'partial' && (
           <Notice tone="warning">Some payouts failed, retry them on the Payouts page.</Notice>

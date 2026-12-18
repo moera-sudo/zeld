@@ -1,0 +1,18 @@
+info:
+  name: "Confirm the new address of my name: too soon after the last transfer"
+  type: http
+  seq: 12
+http:
+  method: POST
+  url: "{{baseUrl}}/api/employee/zns/reverify"
+  auth:
+    type: bearer
+    token: "{{employeeToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "429"
+    - expression: res.body.code
+      operator: eq
+      value: "too_many_transfers"

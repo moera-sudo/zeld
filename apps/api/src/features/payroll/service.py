@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# Salary, priority and payout window of each employee.
+# Salary and priority of each employee.
 import uuid
 
 from sqlalchemy import select

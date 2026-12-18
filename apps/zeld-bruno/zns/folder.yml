@@ -1,5 +1,5 @@
 info:
   name: ZNS names
   type: folder
-  seq: 15
+  seq: 16
 docs: "The mock ZNS is filled through /api/dev/zns. Needs the verified address of the employee from the Employee cabinet folder."

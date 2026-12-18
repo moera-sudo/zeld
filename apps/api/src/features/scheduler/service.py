@@ -40,7 +40,8 @@ async def run_company_cycle(
     """One pass over the money of a company. Every step commits, an error stops only the rest."""
     # Sent payouts first: their state decides what the queue may send now
     await payouts_service.reconcile(db, wallet, company_id)
-    for period_id in await period_service.list_active_period_ids(db, company_id):
+    company = await db.get_one(Company, company_id)
+    for period_id in await period_service.list_due_period_ids(db, company):
         before = (await period_service.get_period(db, company_id, period_id)).status
         period, payouts = await period_service.process_period(db, wallet, company_id, period_id)
         await period_service.notify_progress(notifier, before, period, payouts)

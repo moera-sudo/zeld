@@ -1,0 +1,25 @@
+info:
+  name: "Create period: same dates"
+  type: http
+  seq: 5
+http:
+  method: POST
+  url: "{{baseUrl}}/api/payroll/periods"
+  body:
+    type: json
+    data: |-
+      {
+        "period_start": "2026-11-01",
+        "period_end": "2026-11-30"
+      }
+  auth:
+    type: bearer
+    token: "{{accountantToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "409"
+    - expression: res.body.code
+      operator: eq
+      value: "payroll_period_already_exists"

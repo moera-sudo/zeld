@@ -13,7 +13,7 @@ The deploy compose file must take everything from these variables and must not n
 
 | Variable | Value | Use in the compose file |
 |---|---|---|
-| `ZELD_VERSION` | `v0.1.0` | Image tag: `ghcr.io/moera-sudo/zeld-api:${ZELD_VERSION}`, the same for `zeld-wallet` |
+| `ZELD_VERSION` | `v0.1.0` | Image tag: `ghcr.io/moera-sudo/zeld-api:${ZELD_VERSION}`, the same for `zeld-wallet` and `zeld-web` |
 | `ZELD_HOST` | `pay.example.com` or `192.168.1.10` | Caddy site address. A domain gets a Let's Encrypt certificate, an IP address gets a certificate from the own authority of Caddy |
 | `ZELD_HTTPS_PORT` | `443`, by IP may be another | Published as `${ZELD_HTTPS_PORT}:443` |
 | `ZELD_HTTP_PORT` | `80`, by IP may be another | Published as `${ZELD_HTTP_PORT}:80`, only redirects to HTTPS and answers Let's Encrypt |
@@ -42,6 +42,10 @@ configs:
         default_sni ${ZELD_HOST}
         skip_install_trust
         auto_https disable_redirects
+        # Only TCP is published, HTTP/3 over UDP would be advertised on a port nobody listens
+        servers {
+          protocols h1 h2
+        }
       }
       https://${ZELD_HOST} {
         # nginx of the web container serves the page and proxies /api to the api service

@@ -11,20 +11,12 @@ http:
       {
         "amount": "0",
         "currency": "USD",
-        "priority": 1,
-        "payout_date": "{{payoutDate}}",
-        "payout_time": "12:00:00",
-        "timezone": "Asia/Almaty"
+        "priority": 1
       }
   auth:
     type: bearer
     token: "{{accountantToken}}"
 runtime:
-  scripts:
-    - type: before-request
-      code: |-
-        const inTwoDays = new Date(Date.now() + 2 * 24 * 60 * 60 * 1000);
-        bru.setVar("payoutDate", inTwoDays.toISOString().slice(0, 10));
   assertions:
     - expression: res.status
       operator: eq

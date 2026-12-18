@@ -1,0 +1,18 @@
+info:
+  name: "Confirm the top-up"
+  type: http
+  seq: 3
+http:
+  method: POST
+  url: "{{baseUrl}}/api/dev/wallet/mine"
+  body:
+    type: json
+    data: |-
+      {
+        "blocks": 10
+      }
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"

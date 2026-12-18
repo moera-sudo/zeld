@@ -11,3 +11,8 @@
   flex-direction: column;
   gap: 16px;
 }
+
+.startsAt {
+  color: var(--text-muted);
+  font-size: 14px;
+}

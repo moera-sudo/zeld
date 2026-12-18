@@ -3,7 +3,7 @@
 import uuid
 from collections.abc import AsyncIterator, Iterator
 from dataclasses import dataclass
-from datetime import UTC, date, datetime
+from datetime import UTC, datetime
 from decimal import Decimal
 
 import pytest
@@ -127,9 +127,6 @@ async def add_paid_employee(
             amount=salary,
             currency=Currency.USD,
             priority=priority,
-            payout_date=date(2027, 1, 1),
-            payout_time=datetime.min.time(),
-            timezone="UTC",
         )
     )
     await session.commit()

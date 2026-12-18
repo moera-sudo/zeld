@@ -34,6 +34,11 @@ const TEXTS: Record<string, ProblemText> = {
   },
   transaction_expired: { accountant: ERROR_TEXTS.transaction_expired },
   salaries_first: { accountant: ERROR_TEXTS.salaries_first },
+  waiting_for_payout_day: {
+    accountant:
+      'The payouts start on the payout day of the company. Send them now if they are needed earlier.',
+    employee: 'Your salary is approved and goes out on the payout day.',
+  },
   wallet_not_initialized: { accountant: ERROR_TEXTS.wallet_not_initialized },
 
   // The employee has to act

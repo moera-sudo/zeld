@@ -1,0 +1,18 @@
+info:
+  name: "Get a payslip as accountant"
+  type: http
+  seq: 9
+http:
+  method: GET
+  url: "{{baseUrl}}/api/documents/payslips/{{payoutId}}"
+  auth:
+    type: bearer
+    token: "{{accountantToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.memo_consistent
+      operator: eq
+      value: "true"

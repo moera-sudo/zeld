@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-# On a version tag: build Docker images into ghcr.io and attach zeld binaries to a GitHub release
+# On a version tag: build Docker images for amd64 and arm64 into ghcr.io and attach zeld binaries
+# and deploy/docker-compose.yml to a GitHub release. A tag with a dash, e.g. v0.1.0-rc1, is a test
 name: release
 
 on:
@@ -11,11 +12,20 @@ permissions:
   packages: write
 
 jobs:
+  # Every image is built on a machine of its own CPU: the wallet takes hours under emulation
   images:
-    runs-on: ubuntu-latest
     strategy:
       matrix:
         app: [api, wallet, web]
+        platform: [linux/amd64, linux/arm64]
+        include:
+          - platform: linux/amd64
+            runner: ubuntu-latest
+            arch: amd64
+          - platform: linux/arm64
+            runner: ubuntu-24.04-arm
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
@@ -27,28 +37,70 @@ jobs:
       # Image names must be lower case, the owner name may not be
       - id: name
         run: echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/zeld-${{ matrix.app }}" >> "$GITHUB_OUTPUT"
-      - uses: docker/build-push-action@v6
+      # Pushed without a tag, the manifests job joins both CPUs under the version tag
+      - id: build
+        uses: docker/build-push-action@v6
         with:
           context: apps/${{ matrix.app }}
-          push: true
-          tags: |
-            ${{ steps.name.outputs.image }}:${{ github.ref_name }}
-            ${{ steps.name.outputs.image }}:latest
-          # The wallet takes 15-20 minutes without the cache
-          cache-from: type=gha,scope=${{ matrix.app }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.app }}
+          platforms: ${{ matrix.platform }}
+          outputs: type=image,name=${{ steps.name.outputs.image }},push-by-digest=true,name-canonical=true,push=true
+          # Each CPU has its own cache, otherwise they overwrite each other
+          cache-from: type=gha,scope=${{ matrix.app }}-${{ matrix.arch }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.app }}-${{ matrix.arch }}
+      - run: mkdir digests && touch "digests/${DIGEST#sha256:}"
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: digests-${{ matrix.app }}-${{ matrix.arch }}
+          path: digests/*
+          retention-days: 1
+
+  # One tag for both CPUs, Docker on the server downloads the one it needs
+  manifests:
+    runs-on: ubuntu-latest
+    needs: images
+    strategy:
+      matrix:
+        app: [api, wallet, web]
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: digests-${{ matrix.app }}-*
+          merge-multiple: true
+          path: digests
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - working-directory: digests
+        run: |
+          image="ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/zeld-${{ matrix.app }}"
+          tags=(-t "$image:$GITHUB_REF_NAME")
+          # A test tag does not move latest
+          [[ "$GITHUB_REF_NAME" == *-* ]] || tags+=(-t "$image:latest")
+          docker buildx imagetools create "${tags[@]}" $(printf "$image@sha256:%s " *)
+          docker buildx imagetools inspect "$image:$GITHUB_REF_NAME"
 
   cli:
     runs-on: ubuntu-latest
     # The release appears only when its images can be downloaded
-    needs: images
+    needs: manifests
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-go@v5
         with:
           go-version-file: cli/go.mod
+      # zeld install downloads it from the release, a release without it cannot be installed
+      - run: test -f deploy/docker-compose.yml
       # make creates a throwaway .env from .env.example first, the CLI does not use it
       - run: make cli-test cli-release version=${{ github.ref_name }}
-      - run: gh release create "${{ github.ref_name }}" cli/dist/* --title "Zeld ${{ github.ref_name }}" --generate-notes
+      # A test release is a pre-release: zeld install and update take only the latest full one
+      - run: |
+          flags=()
+          [[ "$GITHUB_REF_NAME" == *-* ]] && flags+=(--prerelease)
+          gh release create "$GITHUB_REF_NAME" cli/dist/* --title "Zeld $GITHUB_REF_NAME" --generate-notes "${flags[@]}"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

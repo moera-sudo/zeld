@@ -1,0 +1,31 @@
+info:
+  name: "Create period"
+  type: http
+  seq: 4
+http:
+  method: POST
+  url: "{{baseUrl}}/api/payroll/periods"
+  body:
+    type: json
+    data: |-
+      {
+        "period_start": "2026-11-01",
+        "period_end": "2026-11-30"
+      }
+  auth:
+    type: bearer
+    token: "{{accountantToken}}"
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("periodId", res.body.id);
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "201"
+    - expression: res.body.status
+      operator: eq
+      value: "draft"
+    - expression: res.body.payout_starts_at
+      operator: isDefined

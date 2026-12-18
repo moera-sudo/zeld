@@ -18,9 +18,6 @@ interface SalarySettingDto {
   amount: string;
   currency: Currency;
   priority: number;
-  payout_date: string;
-  payout_time: string;
-  timezone: string;
 }
 
 interface PeriodDto {
@@ -39,6 +36,7 @@ interface PeriodDto {
     waiting: number;
     failed: number;
   };
+  payout_starts_at: string | null;
   problem: Problem | null;
 }
 
@@ -74,9 +72,6 @@ const toSalary = (dto: SalarySettingDto): SalarySetting => ({
   amount: dto.amount,
   currency: dto.currency,
   priority: dto.priority,
-  payoutDate: dto.payout_date,
-  payoutTime: dto.payout_time,
-  timezone: dto.timezone,
 });
 
 const toPeriod = (dto: PeriodDto): PayrollPeriod => ({
@@ -94,6 +89,7 @@ const toPeriod = (dto: PeriodDto): PayrollPeriod => ({
     waiting: dto.progress.waiting,
     failed: dto.progress.failed,
   },
+  payoutStartsAt: dto.payout_starts_at,
   problem: dto.problem,
 });
 
@@ -132,9 +128,6 @@ export const payrollApi = (http: HttpClient): PayrollGateway => ({
       amount: setting.amount,
       currency: setting.currency,
       priority: setting.priority,
-      payout_date: setting.payoutDate,
-      payout_time: setting.payoutTime,
-      timezone: setting.timezone,
     });
     return toSalary(dto);
   },

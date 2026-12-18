@@ -1,6 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 import asyncio
-from datetime import date, timedelta
 from decimal import Decimal
 
 import pytest
@@ -29,9 +28,6 @@ def _valid_body() -> dict[str, object]:
         "amount": "1250.50",
         "currency": Currency.USD,
         "priority": 2,
-        "payout_date": (date.today() + timedelta(days=1)).isoformat(),
-        "payout_time": "23:59:00",
-        "timezone": "Asia/Almaty",
     }
 
 
@@ -62,8 +58,8 @@ async def test_salary_setting_can_be_created_and_read(
     [
         {"amount": "0"},
         {"amount": "-1"},
-        {"payout_date": (date.today() - timedelta(days=1)).isoformat()},
-        {"timezone": "Not/A_Timezone"},
+        {"priority": 0},
+        {"currency": "EUR"},
     ],
 )
 async def test_salary_setting_rejects_invalid_values(

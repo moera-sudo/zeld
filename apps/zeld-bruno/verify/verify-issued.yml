@@ -1,0 +1,25 @@
+info:
+  name: "Verify the issued certificate"
+  type: http
+  seq: 4
+http:
+  method: POST
+  url: "{{baseUrl}}/api/verify/certificate"
+  body:
+    type: json
+    data: |-
+      {{certificateDocument}}
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.status
+      operator: eq
+      value: "valid"
+    - expression: res.body.checks.signature
+      operator: eq
+      value: "true"
+    - expression: res.body.chain.status
+      operator: eq
+      value: "match"

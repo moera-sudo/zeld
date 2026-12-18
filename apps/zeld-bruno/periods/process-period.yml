@@ -1,0 +1,27 @@
+info:
+  name: "Send payouts now"
+  type: http
+  seq: 11
+http:
+  method: POST
+  url: "{{baseUrl}}/api/payroll/periods/{{periodId}}/process"
+  auth:
+    type: bearer
+    token: "{{accountantToken}}"
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("payoutId", res.body.payouts[0].id);
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.period.status
+      operator: eq
+      value: "processing"
+    - expression: res.body.payouts[0].status
+      operator: eq
+      value: "sent"
+    - expression: res.body.payouts[0].problem
+      operator: isNull

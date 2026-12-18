@@ -1,0 +1,30 @@
+info:
+  name: "Create bonus"
+  type: http
+  seq: 6
+http:
+  method: POST
+  url: "{{baseUrl}}/api/bonuses"
+  body:
+    type: json
+    data: |-
+      {
+        "employee_id": "{{employeeId}}",
+        "amount": "10.00",
+        "currency": "USD",
+        "reason": "Release on time"
+      }
+  auth:
+    type: bearer
+    token: "{{accountantToken}}"
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("bonusId", res.body.id);
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "201"
+    - expression: res.body.status
+      operator: isDefined

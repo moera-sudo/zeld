@@ -45,6 +45,11 @@ class PayrollPeriodResponse(BaseModel):
     excluded_payee_count: int = Field(ge=0)
     created_at: datetime
     progress: PeriodProgress = Field(default_factory=PeriodProgress)
+    payout_starts_at: datetime | None = Field(
+        default=None,
+        description="When the scheduler starts the payouts: the first payout day of the company "
+        "on or after the last day of the period, at PAYOUT_START_HOUR local time",
+    )
     problem: Problem | None = Field(
         default=None,
         description="Why the period does not move, in plain words: the reason of the first "

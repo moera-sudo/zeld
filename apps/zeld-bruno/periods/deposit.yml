@@ -1,0 +1,19 @@
+info:
+  name: "Top up the mock wallet for the salary"
+  type: http
+  seq: 2
+http:
+  method: POST
+  url: "{{baseUrl}}/api/dev/wallet/deposit"
+  body:
+    type: json
+    data: |-
+      {
+        "amount_zat": 1000000000,
+        "memo": "Salary money"
+      }
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"

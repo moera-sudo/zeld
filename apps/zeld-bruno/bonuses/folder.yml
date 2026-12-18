@@ -1,5 +1,5 @@
 info:
   name: Bonuses
   type: folder
-  seq: 16
+  seq: 17
 docs: "Accountant only. Paying needs a live exchange rate, so only drafts are made here."

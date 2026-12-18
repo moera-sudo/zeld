@@ -14,6 +14,8 @@ class PayrollSettings(EnvSettings):
     rates_max_age_seconds: int = Field(default=300, gt=0)
     # Tolerated clock difference with the rate source
     rates_max_future_seconds: int = Field(default=60, ge=0)
+    # Local hour of the company payout day when the scheduler starts an approved period
+    payout_start_hour: int = Field(default=9, ge=0, le=23)
 
 
 payroll_settings = PayrollSettings()

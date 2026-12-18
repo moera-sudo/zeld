@@ -150,8 +150,12 @@ async def approve_period(
 @router.post(
     "/{period_id}/process",
     response_model=PayrollPeriodProcessResponse,
-    summary="Start or continue a payroll period",
-    description="Requires a recently confirmed accountant password. Repeating is idempotent.",
+    summary="Send the payouts of a period now",
+    description=(
+        "Requires a recently confirmed accountant password. Repeating is idempotent. Without "
+        "this call the scheduler starts an approved period by itself at `payout_starts_at`, "
+        "the payout day of the company. This call starts it at once, also before that day."
+    ),
     responses=error_responses(
         *access_errors,
         PasswordConfirmationRequiredError,
