@@ -21,7 +21,7 @@ export const HealthCard: React.FC<{ health: AccountHealth }> = ({ health }) => {
         <div className={s.facts}>
           {health.waitingPayouts > 0 && (
             <span>
-              {payouts(health.waitingPayouts)} waiting · {formatCoins(health.waitingAmount, 4)} TAZ
+              {payouts(health.waitingPayouts)} waiting, {formatCoins(health.waitingAmount, 4)} TAZ
             </span>
           )}
           {health.shortfall > 0n && (

@@ -6,11 +6,10 @@ import { getErrorMessage } from '../../../../../shared/domain/errors';
 import { formatDate } from '../../../../../shared/lib/format';
 import { Badge, BadgeTone } from '../../../../../shared/ui/Badge/Badge';
 import { Button } from '../../../../../shared/ui/Button/Button';
-import { Card } from '../../../../../shared/ui/Card/Card';
 import { PageHeader } from '../../../../../shared/ui/PageHeader/PageHeader';
 import { QueryState } from '../../../../../shared/ui/QueryState/QueryState';
 import { SelectField } from '../../../../../shared/ui/SelectField/SelectField';
-import { Table } from '../../../../../shared/ui/Table/Table';
+import { TableCard } from '../../../../../shared/ui/TableCard/TableCard';
 import { CompanyUser, InviteLink, USER_STATUSES, UserStatus } from '../../../domain/userTypes';
 import { EditUserModal } from '../../components/EditUserModal/EditUserModal';
 import { InviteUserModal } from '../../components/InviteUserModal/InviteUserModal';
@@ -54,7 +53,7 @@ const UserRow: React.FC<{ user: CompanyUser; onOpen: (modal: OpenModal) => void 
       <td>
         <Badge tone={badge.tone}>{badge.label}</Badge>
       </td>
-      <td className={s.muted}>{formatDate(user.createdAt)}</td>
+      <td data-muted>{formatDate(user.createdAt)}</td>
       <td>
         <div className={s.actions}>
           <Button variant="ghost" size="sm" onClick={() => onOpen({ kind: 'edit', user })}>
@@ -138,30 +137,25 @@ export const AdminUsersPage: React.FC<{
 
       <QueryState query={users} errorTitle="The user list is not updated">
         {(list) => (
-          <Card flush>
-            {list.length === 0 ? (
-              <p className={s.empty}>
-                {status ? 'No employees with this status' : 'No employees yet'}
-              </p>
-            ) : (
-              <Table>
-                <thead>
-                  <tr>
-                    <th>Name</th>
-                    <th>Job title</th>
-                    <th>Status</th>
-                    <th>Created</th>
-                    <th className={s.right}>Actions</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {list.map((user) => (
-                    <UserRow key={user.id} user={user} onOpen={setModal} />
-                  ))}
-                </tbody>
-              </Table>
-            )}
-          </Card>
+          <TableCard
+            isEmpty={list.length === 0}
+            empty={status ? 'No employees with this status' : 'No employees yet'}
+          >
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Job title</th>
+                <th>Status</th>
+                <th>Created</th>
+                <th data-right>Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              {list.map((user) => (
+                <UserRow key={user.id} user={user} onOpen={setModal} />
+              ))}
+            </tbody>
+          </TableCard>
         )}
       </QueryState>
       {footer}

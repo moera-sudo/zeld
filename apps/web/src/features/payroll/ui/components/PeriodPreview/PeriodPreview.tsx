@@ -72,7 +72,6 @@ export const PeriodPreview: React.FC<{ preview: Preview }> = ({ preview }) => {
               </td>
               <td className={s.muted}>
                 {line.rate && line.currency ? formatFiat(line.rate, line.currency) : '—'}
-                {line.rateSource && ` • ${line.rateSource}`}
               </td>
               <td className={s.mono}>
                 {line.amount === null ? '—' : `${formatCoins(line.amount, 4)} TAZ`}

@@ -9,7 +9,7 @@ import {
   TriangleAlert,
   UserRound,
 } from 'lucide-react';
-import { Audience, Problem, Resolution } from '../../domain/problem';
+import { Problem, Resolution } from '../../domain/problem';
 import { getProblemText } from '../../domain/problemTexts';
 import { useProblemSettings } from './problemSettings';
 import s from './ProblemNote.module.css';
@@ -28,12 +28,6 @@ const LOOKS: Record<Resolution, Look> = {
   accountant: { icon: AlertCircle, tone: 'warning' },
 };
 
-// What to do when the workspace gives no button for it
-const HINTS: Record<Audience, Partial<Record<Resolution, string>>> = {
-  accountant: { wait: 'Waiting', employee: 'Waiting for the employee' },
-  employee: { wait: 'Waiting', accountant: 'Ask the accountant' },
-};
-
 export const ProblemNote: React.FC<{
   problem: Problem;
   // Overrides the button of the workspace, e.g. a link to the employee
@@ -42,17 +36,12 @@ export const ProblemNote: React.FC<{
   const { audience, actions } = useProblemSettings();
   const { icon: Icon, tone } = LOOKS[problem.resolution] ?? LOOKS.check_server;
   const resolve = action ?? actions?.[problem.resolution];
-  const hint = HINTS[audience][problem.resolution];
 
   return (
     <div className={`${s.note} ${s[tone]}`}>
       <Icon size={16} className={s.icon} />
       <span className={s.text}>{getProblemText(problem, audience)}</span>
-      {resolve ? (
-        <span className={s.action}>{resolve}</span>
-      ) : (
-        hint && <span className={s.hint}>{hint}</span>
-      )}
+      {resolve && <span className={s.action}>{resolve}</span>}
     </div>
   );
 };

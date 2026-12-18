@@ -86,7 +86,6 @@ const toPeriod = (dto: PeriodDto): PayrollPeriod => ({
   status: dto.status,
   approvedAt: dto.approved_at,
   completedAt: dto.completed_at,
-  excludedPayeeCount: dto.excluded_payee_count,
   createdAt: dto.created_at,
   progress: {
     total: dto.progress.total,
@@ -107,7 +106,6 @@ const toPreview = (dto: PreviewDto): PeriodPreview => ({
     salaryAmount: line.fiat_amount,
     amount: toZatoshi(line.amount_zat),
     rate: line.rate,
-    rateSource: line.rate_source,
     networkFee: toZatoshi(line.network_fee_zat),
     payable: line.payable,
     reason: line.reason,

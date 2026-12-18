@@ -13,7 +13,7 @@ import { TextField } from '../../../../../shared/ui/TextField/TextField';
 import { EmployeeSelect } from '../../../../users';
 import { newBonusSchema } from '../../../domain/bonusTypes';
 import { useBonusActions } from '../../hooks/useBonuses';
-import s from './NewBonusModal.module.css';
+import { FormRow, FormStack } from '../../../../../shared/ui/FormLayout/FormLayout';
 
 type FormValues = z.infer<typeof newBonusSchema>;
 
@@ -32,11 +32,7 @@ export const NewBonusModal: React.FC<{ onClose: () => void }> = ({ onClose }) =>
 
   return (
     <Modal open onClose={onClose} title="New bonus" size="md">
-      <form
-        className={s.form}
-        noValidate
-        onSubmit={handleSubmit((bonus) => create.mutate(bonus, { onSuccess: onClose }))}
-      >
+      <FormStack onSubmit={handleSubmit((bonus) => create.mutate(bonus, { onSuccess: onClose }))}>
         <Controller
           control={control}
           name="employeeId"
@@ -49,7 +45,7 @@ export const NewBonusModal: React.FC<{ onClose: () => void }> = ({ onClose }) =>
             />
           )}
         />
-        <div className={s.row}>
+        <FormRow>
           <TextField
             label="Amount"
             inputMode="decimal"
@@ -61,7 +57,7 @@ export const NewBonusModal: React.FC<{ onClose: () => void }> = ({ onClose }) =>
             <option value="USD">USD</option>
             <option value="KZT">KZT</option>
           </SelectField>
-        </div>
+        </FormRow>
         <TextField
           label="Reason"
           placeholder="For example, project finished early"
@@ -77,7 +73,7 @@ export const NewBonusModal: React.FC<{ onClose: () => void }> = ({ onClose }) =>
             Create bonus
           </Button>
         </ModalFooter>
-      </form>
+      </FormStack>
     </Modal>
   );
 };

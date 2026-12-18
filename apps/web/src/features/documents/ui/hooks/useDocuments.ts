@@ -3,11 +3,12 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useContainer } from '../../../../app/di/ContainerContext';
 import { saveBlob, saveJson } from '../../../../shared/lib/download';
-import { CertificateSummary } from '../../domain/documentTypes';
+import { CertificateSummary, PayslipOwner } from '../../domain/documentTypes';
 
 export const documentsKeys = {
   payslips: ['documents', 'payslips'] as const,
-  payslip: (payoutId: string) => ['documents', 'payslips', payoutId] as const,
+  payslip: (payoutId: string, owner: PayslipOwner) =>
+    ['documents', 'payslips', owner, payoutId] as const,
   certificates: ['documents', 'certificates'] as const,
 };
 
@@ -16,18 +17,20 @@ export const usePayslips = () => {
   return useQuery({ queryKey: documentsKeys.payslips, queryFn: documentsGateway.listPayslips });
 };
 
-export const usePayslip = (payoutId: string) => {
+export const usePayslip = (payoutId: string, owner: PayslipOwner) => {
   const { documentsGateway } = useContainer();
   return useQuery({
-    queryKey: documentsKeys.payslip(payoutId),
-    queryFn: () => documentsGateway.getPayslip(payoutId),
+    queryKey: documentsKeys.payslip(payoutId, owner),
+    queryFn: () => documentsGateway.getPayslip(payoutId, owner),
   });
 };
 
 // Asked on demand: the check looks at the Zcash network every time
-export const useChainCheck = () => {
+export const useChainCheck = (owner: PayslipOwner) => {
   const { documentsGateway } = useContainer();
-  return useMutation({ mutationFn: documentsGateway.checkChain });
+  return useMutation({
+    mutationFn: (payoutId: string) => documentsGateway.checkChain(payoutId, owner),
+  });
 };
 
 export const useCertificates = () => {

@@ -38,7 +38,6 @@ export interface PayrollPeriod {
   status: PeriodStatus;
   approvedAt: string | null;
   completedAt: string | null;
-  excludedPayeeCount: number;
   createdAt: string;
   progress: PeriodProgress;
   // The main reason why the period does not move on
@@ -62,7 +61,6 @@ export interface PreviewLine {
   salaryAmount: string | null;
   amount: Zatoshi | null;
   rate: string | null;
-  rateSource: string | null;
   networkFee: Zatoshi | null;
   payable: boolean;
   reason: NotPayableReason | null;

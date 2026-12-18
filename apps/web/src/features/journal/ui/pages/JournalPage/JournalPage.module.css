@@ -5,29 +5,8 @@
   gap: 16px;
 }
 
-.empty {
-  margin: 0;
-  padding: 48px 24px;
-  font-size: 14px;
-  text-align: center;
-  color: var(--text-muted);
-}
-
-.muted {
-  font-size: 13px;
-  color: var(--text-muted);
-  white-space: nowrap;
-}
-
 .action {
   font-weight: 500;
-}
-
-.details {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  color: var(--text-muted);
-  word-break: break-word;
 }
 
 .pager {

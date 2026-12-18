@@ -37,10 +37,7 @@ export const ForecastCard: React.FC = () => {
   const forecast = useForecast(horizon);
 
   return (
-    <Card
-      title="Forecast"
-      description="How long the money on the company wallet lasts, with today's salaries and ZEC price."
-    >
+    <Card title="Forecast">
       <div className={s.filters}>
         <SelectField
           label="Period"

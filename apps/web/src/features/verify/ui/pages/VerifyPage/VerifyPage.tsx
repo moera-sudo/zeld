@@ -3,16 +3,18 @@
 import React, { useState } from 'react';
 import { getErrorMessage, hasCode } from '../../../../../shared/domain/errors';
 import { Button } from '../../../../../shared/ui/Button/Button';
+import { Notice } from '../../../../../shared/ui/Notice/Notice';
 import { AuthCard, AuthField, AuthForm } from '../../../../auth';
 import { parseCertificateFile } from '../../../domain/verifyTypes';
 import { VerificationResult } from '../../components/VerificationResult/VerificationResult';
-import { useVerifyCertificate } from '../../hooks/useVerify';
+import { useIssuer, useVerifyCertificate } from '../../hooks/useVerify';
 
 const NOT_A_CERTIFICATE =
   'This file is not a Zeld certificate. Choose the .json file you got from the employee.';
 
 export const VerifyPage: React.FC = () => {
   const verify = useVerifyCertificate();
+  const issuer = useIssuer();
   const [file, setFile] = useState<File | null>(null);
   const [fileError, setFileError] = useState<string | null>(null);
 
@@ -38,9 +40,11 @@ export const VerifyPage: React.FC = () => {
   return (
     <AuthCard
       title="Check a certificate"
-      subtitle="Upload the income certificate the employee gave you. Zeld checks the company signature and the payment on the Zcash network."
+      subtitle={issuer.data && `Income certificates of ${issuer.data}`}
     >
-      {verify.data ? (
+      {issuer.data === null ? (
+        <Notice tone="info">This company has not issued certificates yet.</Notice>
+      ) : verify.data ? (
         <>
           <VerificationResult result={verify.data} />
           <Button variant="secondary" onClick={startOver}>

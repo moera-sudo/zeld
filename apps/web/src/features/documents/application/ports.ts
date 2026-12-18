@@ -6,12 +6,13 @@ import {
   ChainCheck,
   Payslip,
   PayslipDetails,
+  PayslipOwner,
 } from '../domain/documentTypes';
 
 export interface DocumentsGateway {
   listPayslips(): Promise<Payslip[]>;
-  getPayslip(payoutId: string): Promise<PayslipDetails>;
-  checkChain(payoutId: string): Promise<ChainCheck>;
+  getPayslip(payoutId: string, owner: PayslipOwner): Promise<PayslipDetails>;
+  checkChain(payoutId: string, owner: PayslipOwner): Promise<ChainCheck>;
   listCertificates(): Promise<CertificateSummary[]>;
   issueCertificate(payoutId: string): Promise<CertificateSummary>;
   getCertificate(certificateId: string): Promise<CertificateDocument>;

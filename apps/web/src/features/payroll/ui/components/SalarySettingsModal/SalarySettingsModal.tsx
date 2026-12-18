@@ -20,7 +20,7 @@ import {
   salarySettingSchema,
 } from '../../../domain/payrollTypes';
 import { useSalarySetting, useSaveSalary } from '../../hooks/usePayroll';
-import s from './SalarySettingsModal.module.css';
+import { FormRow, FormStack } from '../../../../../shared/ui/FormLayout/FormLayout';
 
 type FormValues = z.infer<typeof salarySettingSchema>;
 
@@ -46,9 +46,7 @@ const SalaryForm: React.FC<{
   const serverErrors = getFieldErrors(save.error);
 
   return (
-    <form
-      className={s.form}
-      noValidate
+    <FormStack
       onSubmit={handleSubmit((values) =>
         save.mutate(
           { employeeId, ...values, timezone, ...nextPayoutMoment(timezone) },
@@ -56,7 +54,7 @@ const SalaryForm: React.FC<{
         ),
       )}
     >
-      <div className={s.row}>
+      <FormRow>
         <TextField
           label="Salary amount"
           inputMode="decimal"
@@ -73,7 +71,7 @@ const SalaryForm: React.FC<{
           <option value="USD">USD</option>
           <option value="KZT">KZT</option>
         </SelectField>
-      </div>
+      </FormRow>
       <TextField
         label="Priority"
         type="number"
@@ -92,7 +90,7 @@ const SalaryForm: React.FC<{
           Save salary
         </Button>
       </ModalFooter>
-    </form>
+    </FormStack>
   );
 };
 

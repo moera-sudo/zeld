@@ -34,7 +34,6 @@ const toAddress = (dto: AddressDto): PayoutAddress => ({
   status: dto.status,
   codeExpiresAt: dto.code_expires_at,
   attemptsLeft: dto.attempts_left,
-  verifiedAt: dto.verified_at,
 });
 
 interface MyPayoutDto {
@@ -77,7 +76,6 @@ const toZns = (dto: ZnsDto): ZnsBinding => ({
   name: dto.name,
   address: dto.address,
   status: dto.status,
-  checkedAt: dto.checked_at,
   problem: dto.problem,
 });
 

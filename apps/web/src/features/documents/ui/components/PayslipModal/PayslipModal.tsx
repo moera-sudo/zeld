@@ -1,21 +1,28 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// One payslip in detail with its fingerprint, which the payment carries in its note.
+// One payslip in detail with its fingerprint and a check against the payment on the Zcash network.
 import React from 'react';
+import { ScanSearch } from 'lucide-react';
 import { formatCoins } from '../../../../../shared/domain/money';
 import { formatDate, formatFiat } from '../../../../../shared/lib/format';
+import { Button } from '../../../../../shared/ui/Button/Button';
+import { ErrorNotice } from '../../../../../shared/ui/ErrorNotice/ErrorNotice';
 import { Loader } from '../../../../../shared/ui/Loader/Loader';
 import { Modal } from '../../../../../shared/ui/Modal/Modal';
 import { Notice } from '../../../../../shared/ui/Notice/Notice';
 import { QueryState } from '../../../../../shared/ui/QueryState/QueryState';
 import { PayoutStatusBadge, TransferId } from '../../../../payouts';
-import { usePayslip } from '../../hooks/useDocuments';
+import { PayslipOwner } from '../../../domain/documentTypes';
+import { useChainCheck, usePayslip } from '../../hooks/useDocuments';
+import { ChainCheckResult } from '../ChainCheckResult/ChainCheckResult';
 import s from './PayslipModal.module.css';
 
-export const PayslipModal: React.FC<{ payoutId: string; onClose: () => void }> = ({
-  payoutId,
-  onClose,
-}) => {
-  const payslip = usePayslip(payoutId);
+export const PayslipModal: React.FC<{
+  payoutId: string;
+  owner: PayslipOwner;
+  onClose: () => void;
+}> = ({ payoutId, owner, onClose }) => {
+  const payslip = usePayslip(payoutId, owner);
+  const check = useChainCheck(owner);
 
   return (
     <Modal open onClose={onClose} title="Payslip" size="md">
@@ -43,15 +50,22 @@ export const PayslipModal: React.FC<{ payoutId: string; onClose: () => void }> =
               <dd className={s.hash}>{data.sha256}</dd>
             </dl>
             {data.memoConsistent ? (
-              <Notice tone="success">
-                The payment note holds this fingerprint, so the payslip was not changed.
-              </Notice>
+              <Notice tone="success">The payment note holds this fingerprint.</Notice>
             ) : (
-              <Notice tone="warning">
-                The payment note does not hold this fingerprint yet. Check it on the Zcash network
-                after the payout is sent.
-              </Notice>
+              <Notice tone="warning">The payment note does not hold this fingerprint yet.</Notice>
             )}
+            {check.data && <ChainCheckResult check={check.data} />}
+            <ErrorNotice error={check.error} />
+            <div className={s.actions}>
+              <Button
+                variant="secondary"
+                loading={check.isPending}
+                onClick={() => check.mutate(payoutId)}
+              >
+                {!check.isPending && <ScanSearch size={16} />}
+                Check on the Zcash network
+              </Button>
+            </div>
           </div>
         )}
       </QueryState>

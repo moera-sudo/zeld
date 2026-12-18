@@ -5,26 +5,10 @@
   gap: 16px;
 }
 
-.empty {
-  margin: 0;
-  padding: 48px 24px;
-  font-size: 14px;
-  text-align: center;
-  color: var(--text-muted);
-}
-
-.mono {
-  font-family: var(--font-mono);
-  white-space: nowrap;
-}
-
-.muted {
-  font-size: 13px;
-  color: var(--text-muted);
-}
-
-.right {
-  text-align: right;
+.actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
 }
 
 .error {

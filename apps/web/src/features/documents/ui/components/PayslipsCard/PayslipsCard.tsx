@@ -15,7 +15,7 @@ import { PayslipModal } from '../PayslipModal/PayslipModal';
 import s from './PayslipsCard.module.css';
 
 const PayslipRow: React.FC<{ payslip: Payslip; onOpen: () => void }> = ({ payslip, onOpen }) => {
-  const check = useChainCheck();
+  const check = useChainCheck('mine');
   const issue = useIssueCertificate();
 
   return (
@@ -92,7 +92,7 @@ export const PayslipsCard: React.FC<{ payslips: Payslip[] }> = ({ payslips }) =>
           ))}
         </tbody>
       </TableCard>
-      {openId && <PayslipModal payoutId={openId} onClose={() => setOpenId(null)} />}
+      {openId && <PayslipModal payoutId={openId} owner="mine" onClose={() => setOpenId(null)} />}
     </>
   );
 };

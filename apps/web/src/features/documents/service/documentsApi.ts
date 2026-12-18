@@ -9,6 +9,7 @@ import {
   CertificateSummary,
   ChainCheck,
   Payslip,
+  PayslipOwner,
 } from '../domain/documentTypes';
 
 interface PayslipDto {
@@ -32,6 +33,11 @@ interface CertificateDto {
 
 const MY = '/documents/my';
 
+const PAYSLIPS: Record<PayslipOwner, string> = {
+  mine: `${MY}/payslips`,
+  company: '/documents/payslips',
+};
+
 const toPayslip = (dto: PayslipDto): Payslip => ({
   payoutId: dto.payout_id,
   periodStart: dto.period_start,
@@ -52,16 +58,17 @@ const toCertificate = (dto: CertificateDto): CertificateSummary => ({
 });
 
 export const documentsApi = (http: HttpClient): DocumentsGateway => ({
-  listPayslips: async () => (await http.get<PayslipDto[]>(`${MY}/payslips`)).map(toPayslip),
+  listPayslips: async () => (await http.get<PayslipDto[]>(PAYSLIPS.mine)).map(toPayslip),
 
-  getPayslip: async (payoutId) => {
+  getPayslip: async (payoutId, owner) => {
     const dto = await http.get<PayslipDto & { memo_consistent: boolean }>(
-      `${MY}/payslips/${payoutId}`,
+      `${PAYSLIPS[owner]}/${payoutId}`,
     );
     return { ...toPayslip(dto), memoConsistent: dto.memo_consistent };
   },
 
-  checkChain: (payoutId) => http.get<ChainCheck>(`${MY}/payslips/${payoutId}/chain-check`),
+  checkChain: (payoutId, owner) =>
+    http.get<ChainCheck>(`${PAYSLIPS[owner]}/${payoutId}/chain-check`),
 
   listCertificates: async () =>
     (await http.get<CertificateDto[]>(`${MY}/certificates`)).map(toCertificate),

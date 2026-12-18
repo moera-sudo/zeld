@@ -20,7 +20,6 @@ export const NotificationsPanel: React.FC = () => {
       {({ configured }) => (
         <Card
           title="Telegram"
-          description="Zeld writes when payouts stop, for example when money runs out or the wallet is locked."
           actions={
             <Badge tone={configured ? 'success' : 'neutral'}>
               {configured ? 'Set up' : 'Not set up'}
@@ -28,24 +27,15 @@ export const NotificationsPanel: React.FC = () => {
           }
         >
           <div className={s.body}>
-            {configured ? (
+            {configured && (
               <div>
                 <Button variant="secondary" loading={test.isPending} onClick={() => test.mutate()}>
                   {!test.isPending && <Send size={16} />} Send test message
                 </Button>
               </div>
-            ) : (
-              <Notice tone="info">
-                Telegram is set up on the server by the person who installed Zeld.
-              </Notice>
             )}
             {test.data === true && <Notice tone="success">The message was delivered.</Notice>}
-            {test.data === false && (
-              <Notice tone="warning">
-                The message was not delivered. Ask the person who installed Zeld to check the
-                Telegram settings.
-              </Notice>
-            )}
+            {test.data === false && <Notice tone="warning">The message was not delivered.</Notice>}
             <ErrorNotice error={test.error} />
           </div>
         </Card>

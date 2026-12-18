@@ -5,6 +5,9 @@ import { Problem } from '../../../shared/domain/problem';
 import { Currency } from '../../../shared/domain/types';
 import type { PayoutStatus } from '../../payouts';
 
+// Whose payslips: the employee's own, or any payslip of the company for the accountant
+export type PayslipOwner = 'mine' | 'company';
+
 export interface Payslip {
   payoutId: string;
   periodStart: string;

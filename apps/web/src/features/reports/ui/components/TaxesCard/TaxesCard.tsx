@@ -29,7 +29,7 @@ export const TaxesCard: React.FC = () => {
   };
 
   return (
-    <Card title="Taxes" description="How much tax the paid salaries may need.">
+    <Card title="Taxes">
       <div className={s.filters}>
         <SelectField label="Year" value={year} onChange={(e) => setYear(Number(e.target.value))}>
           {YEARS.map((value) => (
@@ -52,51 +52,52 @@ export const TaxesCard: React.FC = () => {
           data.lines.length === 0 ? (
             <p className={s.empty}>No salaries were paid in {data.year}</p>
           ) : (
-            <>
-              <Table bordered>
-                <thead>
-                  <tr>
-                    <th>Employee</th>
-                    <th data-right>Payouts</th>
-                    <th data-right>Paid</th>
-                    <th data-right>In ZEC</th>
-                    <th data-right>Tax at {data.ratePercent}%</th>
+            <Table bordered>
+              <thead>
+                <tr>
+                  <th>Employee</th>
+                  <th data-right>Payouts</th>
+                  <th data-right>Paid</th>
+                  <th data-right>In ZEC</th>
+                  <th data-right>Tax at {data.ratePercent}%</th>
+                </tr>
+              </thead>
+              <tbody>
+                {data.lines.map((line) => (
+                  <tr key={`${line.employeeId}-${line.currency}`}>
+                    <td>{line.fullName}</td>
+                    <td data-right>{line.payoutCount}</td>
+                    <td data-right data-mono>
+                      {formatFiat(line.fiatAmount, line.currency)}
+                    </td>
+                    <td data-right data-mono>
+                      {formatCoins(line.amount, 4)}
+                    </td>
+                    <td data-right data-mono>
+                      {formatFiat(line.estimatedTax, line.currency)}
+                    </td>
                   </tr>
-                </thead>
-                <tbody>
-                  {data.lines.map((line) => (
-                    <tr key={`${line.employeeId}-${line.currency}`}>
-                      <td>{line.fullName}</td>
-                      <td data-right>{line.payoutCount}</td>
-                      <td data-right data-mono>
-                        {formatFiat(line.fiatAmount, line.currency)}
-                      </td>
-                      <td data-right data-mono>
-                        {formatCoins(line.amount, 4)}
-                      </td>
-                      <td data-right data-mono>
-                        {formatFiat(line.estimatedTax, line.currency)}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </Table>
-              <div className={s.totals}>
-                {data.totals.map((total) => (
-                  <span key={total.currency}>
-                    Total {formatFiat(total.fiatAmount, total.currency)} · tax{' '}
-                    <b>{formatFiat(total.estimatedTax, total.currency)}</b>
-                  </span>
                 ))}
-              </div>
-            </>
+              </tbody>
+              <tfoot className={s.totals}>
+                {data.totals.map((total) => (
+                  <tr key={total.currency}>
+                    <td colSpan={2}>Total</td>
+                    <td data-right data-mono>
+                      {formatFiat(total.fiatAmount, total.currency)}
+                    </td>
+                    <td />
+                    <td data-right data-mono>
+                      {formatFiat(total.estimatedTax, total.currency)}
+                    </td>
+                  </tr>
+                ))}
+              </tfoot>
+            </Table>
           )
         }
       </QueryState>
-      <Notice tone="info">
-        A rough estimate with one flat rate, for planning only. It is not tax advice: deductions,
-        brackets and local rules are not counted.
-      </Notice>
+      <Notice tone="info">Estimate only, not tax advice.</Notice>
     </Card>
   );
 };

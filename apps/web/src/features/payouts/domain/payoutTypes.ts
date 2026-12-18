@@ -15,10 +15,14 @@ export const PAYOUT_STATUSES: PayoutStatus[] = [
   'failed',
 ];
 
+export type PayoutKind = 'salary' | 'bonus';
+
+export const PAYOUT_KIND: Record<PayoutKind, string> = { salary: 'Salary', bonus: 'Bonus' };
+
 export interface Payout {
   id: string;
   employeeId: string;
-  kind: 'salary' | 'bonus';
+  kind: PayoutKind;
   status: PayoutStatus;
   // Why the payout waits or failed, null once it is sent
   problem: Problem | null;

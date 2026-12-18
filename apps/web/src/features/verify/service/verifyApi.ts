@@ -13,6 +13,11 @@ interface PayloadDto {
   issued_at?: string;
 }
 
+interface PublicKeyDto {
+  company_name: string;
+  active: boolean;
+}
+
 interface VerificationDto {
   status: VerificationStatus;
   checks: {
@@ -55,5 +60,10 @@ export const verifyApi = (http: HttpClient): VerifyGateway => ({
       income: toIncome(dto.payload),
       chain: dto.chain,
     };
+  },
+
+  getIssuer: async () => {
+    const keys = await http.get<PublicKeyDto[]>('/verify/keys', { token: null });
+    return (keys.find((key) => key.active) ?? keys[0])?.company_name ?? null;
   },
 });

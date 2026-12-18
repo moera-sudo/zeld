@@ -41,11 +41,6 @@ export const PeriodCard: React.FC<{ period: PayrollPeriod }> = ({ period }) => {
           <Badge tone={status.tone}>{status.label}</Badge>
         </span>
       }
-      description={
-        period.excludedPayeeCount > 0
-          ? `${period.excludedPayeeCount} not paid in this period`
-          : undefined
-      }
       actions={
         <>
           <Button variant="ghost" onClick={() => setIsOpen((value) => !value)}>

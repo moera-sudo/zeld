@@ -22,7 +22,6 @@ export interface PayoutAddress {
   // The code from the test transfer works until then
   codeExpiresAt: string;
   attemptsLeft: number;
-  verifiedAt: string | null;
 }
 
 export const addressSchema = z.object({
@@ -58,7 +57,6 @@ export interface ZnsBinding {
   name: string;
   address: string | null;
   status: ZnsStatus;
-  checkedAt: string;
   problem: Problem | null;
 }
 

@@ -18,7 +18,7 @@ import {
 import { AccountPage, UnlockWalletButton, WalletIndicator } from '../../features/account';
 import { LoginPage } from '../../features/auth';
 import { BonusesPage } from '../../features/bonuses';
-import { DocumentsPage } from '../../features/documents';
+import { DocumentsPage, PayslipButton } from '../../features/documents';
 import {
   AddressPage,
   EMPLOYEE_PATHS,
@@ -30,7 +30,7 @@ import {
 import { InvitePage } from '../../features/invites';
 import { JournalPage } from '../../features/journal';
 import { NotificationsPanel } from '../../features/notifications';
-import { PayoutsPage } from '../../features/payouts';
+import { PayoutsPage, PayslipSlot } from '../../features/payouts';
 import { AdminApprovalsPage, SalarySettingsModal, usePayrollPeriods } from '../../features/payroll';
 import { ReportsPage } from '../../features/reports';
 import { AdminSettingsPage, ExtraSettingsTab } from '../../features/settings';
@@ -62,6 +62,10 @@ const ACCOUNTANT_PROBLEMS: ProblemSettings = {
     unlock_wallet: <UnlockWalletButton size="sm" />,
   },
 };
+const COMPANY_PAYSLIP: PayslipSlot = (payoutId) => (
+  <PayslipButton payoutId={payoutId} owner="company" />
+);
+
 const SETTINGS_TABS: ExtraSettingsTab[] = [
   {
     id: 'notifications',
@@ -124,7 +128,7 @@ export const AppRouter: React.FC = () => (
               />
               <Route path="payroll" element={<AdminApprovalsPage />} />
               <Route path="bonuses" element={<BonusesPage />} />
-              <Route path="payouts" element={<PayoutsPage />} />
+              <Route path="payouts" element={<PayoutsPage payslip={COMPANY_PAYSLIP} />} />
               <Route path="journal" element={<JournalPage />} />
               <Route path="reports" element={<ReportsPage />} />
               <Route path="settings" element={<AdminSettingsPage extraTabs={SETTINGS_TABS} />} />

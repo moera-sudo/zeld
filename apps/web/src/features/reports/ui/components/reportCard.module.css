@@ -14,17 +14,10 @@
   color: var(--text-muted);
 }
 
-.totals {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: flex-end;
-  gap: 8px 24px;
-  font-size: 14px;
-  color: var(--text-muted);
-}
-
-.totals b {
-  color: var(--text);
+.totals td {
+  font-weight: 600;
+  background: var(--surface-soft);
+  border-top: 1px solid var(--border);
 }
 
 .negative {

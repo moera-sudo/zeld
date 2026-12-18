@@ -38,7 +38,6 @@ const PasswordForm: React.FC = () => {
       <h2 className={s.title} id="password-dialog-title">
         Confirm your password
       </h2>
-      <p className={s.text}>This action is sensitive. Enter your login password to continue.</p>
       <PasswordField
         label="Login password"
         autoComplete="current-password"

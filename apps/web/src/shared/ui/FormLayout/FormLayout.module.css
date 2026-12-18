@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
-.form {
+.stack {
   display: flex;
   flex-direction: column;
   gap: 18px;

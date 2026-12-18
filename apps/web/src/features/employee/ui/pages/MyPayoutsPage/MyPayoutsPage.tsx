@@ -7,10 +7,8 @@ import { PageHeader } from '../../../../../shared/ui/PageHeader/PageHeader';
 import { ProblemNote } from '../../../../../shared/ui/ProblemNote/ProblemNote';
 import { QueryState } from '../../../../../shared/ui/QueryState/QueryState';
 import { TableCard } from '../../../../../shared/ui/TableCard/TableCard';
-import { PayoutStatusBadge, TransferId } from '../../../../payouts';
+import { PAYOUT_KIND, PayoutStatusBadge, TransferId } from '../../../../payouts';
 import { useMyPayouts } from '../../hooks/useEmployee';
-
-const KIND = { salary: 'Salary', bonus: 'Bonus' } as const;
 
 export const MyPayoutsPage: React.FC = () => {
   const payouts = useMyPayouts();
@@ -36,7 +34,7 @@ export const MyPayoutsPage: React.FC = () => {
               {list.map((payout) => (
                 <tr key={payout.id}>
                   <td data-muted>{formatDate(payout.createdAt)}</td>
-                  <td>{KIND[payout.kind]}</td>
+                  <td>{PAYOUT_KIND[payout.kind]}</td>
                   <td data-mono>{formatCoins(payout.amount, 4)} TAZ</td>
                   <td data-mono>{formatFiat(payout.fiatAmount, payout.currency)}</td>
                   <td data-mono>{formatFiat(payout.rate, payout.currency)}</td>

@@ -5,7 +5,6 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { getFieldError, hasCode } from '../../../../../shared/domain/errors';
-import { formatDate } from '../../../../../shared/lib/format';
 import { AddressChip } from '../../../../../shared/ui/AddressChip/AddressChip';
 import { Badge, BadgeTone } from '../../../../../shared/ui/Badge/Badge';
 import { Button } from '../../../../../shared/ui/Button/Button';
@@ -153,9 +152,6 @@ export const AddressCard: React.FC<{ address: PayoutAddress | null }> = ({ addre
               <span className={s.label}>Current address</span>
               <AddressChip address={address.address} />
             </div>
-            {address.verifiedAt && (
-              <span className={s.verified}>Confirmed {formatDate(address.verifiedAt)}</span>
-            )}
           </div>
         )}
         {address?.status === 'pending' && (

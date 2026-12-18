@@ -24,16 +24,6 @@
   flex-shrink: 0;
 }
 
-.hint {
-  flex-shrink: 0;
-  padding: 1px 8px;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text-muted);
-  background: var(--surface-soft);
-  border-radius: var(--radius-full);
-}
-
 .muted .icon {
   color: var(--text-muted);
 }

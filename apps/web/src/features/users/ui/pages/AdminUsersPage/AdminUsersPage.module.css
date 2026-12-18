@@ -1,23 +1,6 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
-.empty {
-  margin: 0;
-  padding: 48px 24px;
-  font-size: 14px;
-  text-align: center;
-  color: var(--text-muted);
-}
-
 .name {
   font-weight: 500;
-}
-
-.muted {
-  font-size: 13px;
-  color: var(--text-muted);
-}
-
-.right {
-  text-align: right;
 }
 
 .actions {

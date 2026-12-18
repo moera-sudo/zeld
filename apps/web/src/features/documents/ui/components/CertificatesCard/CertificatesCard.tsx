@@ -51,7 +51,7 @@ export const CertificatesCard: React.FC<{ certificates: CertificateSummary[] }> 
     <TableCard
       title="Income certificates"
       isEmpty={certificates.length === 0}
-      empty="No certificates yet. Get one for a confirmed payout above."
+      empty="No certificates yet"
     >
       <thead>
         <tr>
@@ -66,8 +66,10 @@ export const CertificatesCard: React.FC<{ certificates: CertificateSummary[] }> 
         ))}
       </tbody>
     </TableCard>
-    <p className={s.hint}>
-      Give the downloaded file to your bank. The bank checks it at <b>{VERIFY_URL}</b>.
-    </p>
+    {certificates.length > 0 && (
+      <p className={s.hint}>
+        Give the file to your bank: <b>{VERIFY_URL}</b>
+      </p>
+    )}
   </div>
 );

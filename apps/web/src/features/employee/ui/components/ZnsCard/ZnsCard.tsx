@@ -5,12 +5,10 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { getFieldError } from '../../../../../shared/domain/errors';
-import { formatDateTime } from '../../../../../shared/lib/format';
 import { Badge, BadgeTone } from '../../../../../shared/ui/Badge/Badge';
 import { Button } from '../../../../../shared/ui/Button/Button';
 import { Card } from '../../../../../shared/ui/Card/Card';
 import { ErrorNotice } from '../../../../../shared/ui/ErrorNotice/ErrorNotice';
-import { Notice } from '../../../../../shared/ui/Notice/Notice';
 import { ProblemNote } from '../../../../../shared/ui/ProblemNote/ProblemNote';
 import { TextField } from '../../../../../shared/ui/TextField/TextField';
 import { ZnsBinding, znsNameSchema, ZnsStatus } from '../../../domain/employeeTypes';
@@ -80,12 +78,8 @@ const LinkedName: React.FC<{ binding: ZnsBinding }> = ({ binding }) => {
           <span className={s.label}>Your name</span>
           <span className={s.name}>{binding.name}</span>
         </div>
-        <span className={s.verified}>Checked {formatDateTime(binding.checkedAt)}</span>
       </div>
       {binding.problem && <ProblemNote problem={binding.problem} />}
-      {binding.status === 'pending' && (
-        <Notice tone="info">The code form is in the payout address card above.</Notice>
-      )}
       <div className={s.actions}>
         {binding.status === 'changed' && (
           <Button loading={reverify.isPending} onClick={() => reverify.mutate()}>
@@ -105,15 +99,7 @@ export const ZnsCard: React.FC<{ binding: ZnsBinding | null }> = ({ binding }) =
   const status = binding && STATUS[binding.status];
 
   return (
-    <Card
-      title="Zcash name"
-      description={
-        binding
-          ? undefined
-          : 'Link a name instead of a long address: payouts follow the address it points to.'
-      }
-      actions={status && <Badge tone={status.tone}>{status.label}</Badge>}
-    >
+    <Card title="Zcash name" actions={status && <Badge tone={status.tone}>{status.label}</Badge>}>
       <div className={s.body}>{binding ? <LinkedName binding={binding} /> : <LinkForm />}</div>
     </Card>
   );

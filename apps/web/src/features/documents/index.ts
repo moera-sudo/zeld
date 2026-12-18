@@ -2,6 +2,7 @@
 // Public interface of the documents feature.
 export { DocumentsPage } from './ui/pages/DocumentsPage/DocumentsPage';
 export { AuditPackageButton } from './ui/components/AuditPackageButton/AuditPackageButton';
+export { PayslipButton } from './ui/components/PayslipButton/PayslipButton';
 export { ChainCheckResult } from './ui/components/ChainCheckResult/ChainCheckResult';
 export type { ChainCheck } from './domain/documentTypes';
 export { documentsApi } from './service/documentsApi';
