@@ -1,0 +1,23 @@
+info:
+  name: "Login: malformed request looks like wrong credentials"
+  type: http
+  seq: 12
+http:
+  method: POST
+  url: "{{baseUrl}}/api/auth/login"
+  body:
+    type: json
+    data: |-
+      {
+        "login": ""
+      }
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "401"
+    - expression: res.body.code
+      operator: eq
+      value: "invalid_credentials"
+    - expression: res.body.fields
+      operator: isUndefined

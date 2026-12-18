@@ -3,9 +3,11 @@ from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, computed_field
 
+from src.features.zns import problems
 from src.features.zns.constants import ZnsBindingStatus
+from src.problems import Problem
 
 ZnsName = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=64)]
 
@@ -29,6 +31,11 @@ class ZnsBindingResponse(BaseModel):
     checked_at: datetime
     changed_at: datetime | None
 
+    @computed_field(description="What the employee has to do, empty for an active name")
+    @property
+    def problem(self) -> Problem | None:
+        return problems.describe_for_employee(self.status)
+
 
 class LinkZnsResponse(ZnsBindingResponse):
     test_transfer_sent: bool = Field(
@@ -46,6 +53,11 @@ class CompanyZnsBinding(BaseModel):
     status: ZnsBindingStatus = Field(description=STATUS_DESCRIPTION)
     checked_at: datetime
     changed_at: datetime | None
+
+    @computed_field(description="Why payouts of the employee wait, empty for an active name")
+    @property
+    def problem(self) -> Problem | None:
+        return problems.describe_for_accountant(self.status)
 
 
 class ZnsRefreshResponse(BaseModel):

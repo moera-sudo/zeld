@@ -3,6 +3,7 @@ from datetime import timedelta
 from http import HTTPStatus
 
 from src.exceptions import AppError, ConflictError, ForbiddenError, UnauthorizedError
+from src.problems import Resolution
 
 
 class InvalidCredentialsError(UnauthorizedError):
@@ -25,6 +26,7 @@ class TooManyAttemptsError(AppError):
     status_code = HTTPStatus.TOO_MANY_REQUESTS
     code = "too_many_attempts"
     message = "Too many failed attempts, try again later"
+    resolution = Resolution.WAIT
 
     def __init__(self, retry_after: timedelta = timedelta(minutes=1)) -> None:
         super().__init__()

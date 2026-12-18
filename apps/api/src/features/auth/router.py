@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.config.database import get_db
 from src.dependencies import get_auth
-from src.exceptions import UnauthorizedError, error_responses
+from src.exceptions import UnauthorizedError, error_responses, private_validation
 from src.features.auth import service as auth_service
 from src.features.auth.config import auth_settings
 from src.features.auth.exceptions import (
@@ -43,6 +43,7 @@ refresh_cookie = Cookie(
     ),
     responses=error_responses(InvalidCredentialsError, TooManyAttemptsError),
 )
+@private_validation(InvalidCredentialsError)
 async def login(
     payload: LoginRequest, response: Response, db: AsyncSession = Depends(get_db)
 ) -> TokenResponse:
@@ -110,6 +111,7 @@ async def get_me(auth: CurrentAuth = Depends(get_auth)) -> MeResponse:
     ),
     responses=error_responses(UnauthorizedError, WrongPasswordError, TooManyAttemptsError),
 )
+@private_validation(WrongPasswordError)
 async def confirm_password(
     payload: PasswordConfirmRequest,
     auth: CurrentAuth = Depends(get_auth),

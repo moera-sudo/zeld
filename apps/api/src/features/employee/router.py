@@ -5,7 +5,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.config.database import get_db
 from src.dependencies import get_wallet, require_employee, require_recent_password
-from src.exceptions import UnauthorizedError, error_responses
+from src.exceptions import UnauthorizedError, error_responses, private_validation
 from src.features.auth.exceptions import EmployeeOnlyError, PasswordConfirmationRequiredError
 from src.features.auth.service import CurrentAuth
 from src.features.employee.dependencies import get_current_employee
@@ -129,6 +129,7 @@ async def add_my_address(
     ),
     responses=error_responses(*access_errors, NoPendingCodeError, WrongCodeError),
 )
+@private_validation(WrongCodeError)
 async def confirm_my_address(
     payload: ConfirmAddressRequest,
     auth: CurrentAuth = Depends(require_employee),

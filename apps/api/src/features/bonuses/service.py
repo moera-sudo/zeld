@@ -24,16 +24,12 @@ from src.features.payouts.exceptions import PayoutPausedError
 from src.features.payouts.models import Payout
 from src.features.payouts.schemas import PayoutData
 from src.features.payroll import period_service
-from src.features.payroll.exceptions import (
-    ExchangeRateUnavailableError,
-    PayrollPreviewUnavailableError,
-)
+from src.features.payroll.exceptions import ExchangeRateUnavailableError
 from src.features.payroll.rates import ExchangeRateProvider, RateUnavailableError
 from src.features.team import service as team_service
 from src.features.team.constants import EmployeeStatus
 from src.wallet.client import WalletClient
-from src.wallet.constants import MAX_MONEY_ZAT
-from src.wallet.exceptions import WalletError
+from src.wallet.exceptions import WalletNotInitializedError
 
 logger = logging.getLogger(__name__)
 
@@ -167,19 +163,14 @@ async def _approve(
         raise BonusNotPayableError
     account_id = auth.company.wallet_account_id
     if not account_id:
-        raise PayrollPreviewUnavailableError("Company wallet is not initialized")
+        raise WalletNotInitializedError
     try:
         quotes = await rate_provider.get_rates({bonus.currency})
         quote = period_service.validate_quote(quotes[bonus.currency])
     except (RateUnavailableError, KeyError, ValueError) as exc:
         raise ExchangeRateUnavailableError from exc
     amount_zat = period_service.fiat_to_zatoshi(bonus.amount, quote)
-    try:
-        fee_zat = await wallet.estimate_fee(account_id, verified.address, amount_zat)
-    except WalletError as exc:
-        raise PayrollPreviewUnavailableError from exc
-    if fee_zat < 0 or fee_zat > MAX_MONEY_ZAT:
-        raise PayrollPreviewUnavailableError("Wallet returned an invalid fee")
+    fee_zat = await period_service.estimate_fee(wallet, account_id, verified.address, amount_zat)
 
     payout = await payouts_service.prepare(
         db,

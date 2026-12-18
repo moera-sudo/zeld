@@ -139,6 +139,10 @@ async def test_zns_change_pauses_payouts_and_approved_period_keeps_its_address(
         (str(alice.employee.id), "changed")
     ]
     assert "address" not in bindings[0]
+    assert (bindings[0]["problem"]["code"], bindings[0]["problem"]["resolution"]) == (
+        "changed",
+        "employee",
+    )
 
     # Alice waits, Bob is paid: the pause does not block the queue
     await process(accountant, approved_before)
@@ -155,13 +159,29 @@ async def test_zns_change_pauses_payouts_and_approved_period_keeps_its_address(
     # Alice confirms the new address of her name
     await allow_new_transfer(session)
     await as_employee(accountant, alice)
-    assert (await accountant.get("/api/employee/zns")).json()["status"] == "changed"
+    mine_binding = (await accountant.get("/api/employee/zns")).json()
+    assert (mine_binding["status"], mine_binding["problem"]["resolution"]) == (
+        "changed",
+        "employee",
+    )
+    # The cabinet tells Alice why her salary waits, without internal fields
+    [waiting] = [
+        item
+        for item in (await accountant.get("/api/employee/payouts")).json()
+        if item["status"] == "pending"
+    ]
+    assert "error_code" not in waiting
+    assert (waiting["problem"]["code"], waiting["problem"]["resolution"]) == (
+        "zns_address_changed",
+        "employee",
+    )
     reverified = await accountant.post("/api/employee/zns/reverify")
     assert reverified.status_code == 200, reverified.text
     assert reverified.json()["test_transfer_sent"] is True
     assert transfers[-1].to == new_address
     await confirm_code(accountant, transfers)
-    assert (await accountant.get("/api/employee/zns")).json()["status"] == "active"
+    active = (await accountant.get("/api/employee/zns")).json()
+    assert (active["status"], active["problem"]) == ("active", None)
 
     # **Important: the period approved before the change is paid to the approved address
     await as_accountant(accountant)

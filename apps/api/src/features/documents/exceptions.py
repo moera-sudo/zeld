@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 from src.exceptions import ConflictError, NotFoundError
+from src.problems import Resolution
 
 
 class PayslipNotFoundError(NotFoundError):
@@ -14,7 +15,11 @@ class CertificateNotFoundError(NotFoundError):
 
 class PayoutNotConfirmedError(ConflictError):
     code = "payout_not_confirmed"
-    message = "A certificate can be issued only for a confirmed salary payout"
+    message = (
+        "A certificate can be issued only for a confirmed salary payout, wait until the "
+        "payout gets its confirmations"
+    )
+    resolution = Resolution.WAIT
 
 
 class SigningKeyMissingError(NotFoundError):

@@ -35,13 +35,13 @@ interface PeriodDto {
 
 interface PreviewLineDto {
   employee_id: string;
-  employee_name: string;
+  full_name: string;
   currency: Currency | null;
-  salary_amount: string | null;
-  zec_amount_zatoshi: number | null;
-  rate_fiat_per_zec: string | null;
+  fiat_amount: string | null;
+  amount_zat: number | null;
+  rate: string | null;
   rate_source: string | null;
-  network_fee_zatoshi: number | null;
+  network_fee_zat: number | null;
   payable: boolean;
   reason: NotPayableReason | null;
 }
@@ -50,9 +50,9 @@ interface PreviewDto {
   period: PeriodDto;
   lines: PreviewLineDto[];
   total_fiat_by_currency: Partial<Record<Currency, string>>;
-  total_zatoshi: number;
-  estimated_fee_zatoshi: number;
-  total_with_fees_zatoshi: number;
+  total_zat: number;
+  estimated_fee_zat: number;
+  total_with_fees_zat: number;
   payout_count: number;
 }
 
@@ -85,20 +85,20 @@ const toPreview = (dto: PreviewDto): PeriodPreview => ({
   period: toPeriod(dto.period),
   lines: dto.lines.map((line) => ({
     employeeId: line.employee_id,
-    employeeName: line.employee_name,
+    employeeName: line.full_name,
     currency: line.currency,
-    salaryAmount: line.salary_amount,
-    amount: toZatoshi(line.zec_amount_zatoshi),
-    rate: line.rate_fiat_per_zec,
+    salaryAmount: line.fiat_amount,
+    amount: toZatoshi(line.amount_zat),
+    rate: line.rate,
     rateSource: line.rate_source,
-    networkFee: toZatoshi(line.network_fee_zatoshi),
+    networkFee: toZatoshi(line.network_fee_zat),
     payable: line.payable,
     reason: line.reason,
   })),
   totalFiat: dto.total_fiat_by_currency,
-  total: BigInt(dto.total_zatoshi),
-  estimatedFee: BigInt(dto.estimated_fee_zatoshi),
-  totalWithFees: BigInt(dto.total_with_fees_zatoshi),
+  total: BigInt(dto.total_zat),
+  estimatedFee: BigInt(dto.estimated_fee_zat),
+  totalWithFees: BigInt(dto.total_with_fees_zat),
   payoutCount: dto.payout_count,
 });
 

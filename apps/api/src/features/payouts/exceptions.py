@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 from src.exceptions import ConflictError, NotFoundError
+from src.problems import Resolution
 
 
 class PayoutNotFoundError(NotFoundError):
@@ -15,6 +16,7 @@ class PayoutFrozenError(ConflictError):
 class EmployeeNotPayableError(ConflictError):
     code = "employee_not_payable"
     message = "The employee is paused or has no confirmed address"
+    resolution = Resolution.ACCOUNTANT
 
 
 class PayoutPausedError(EmployeeNotPayableError):
@@ -22,6 +24,7 @@ class PayoutPausedError(EmployeeNotPayableError):
 
     code = "payout_paused"
     message = "The payout is paused until the employee confirms the payout address"
+    resolution = Resolution.EMPLOYEE
 
 
 class ZnsAddressChangedPauseError(PayoutPausedError):

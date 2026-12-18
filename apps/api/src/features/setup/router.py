@@ -6,7 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.config.database import get_db
 from src.config.settings import get_settings
 from src.dependencies import get_wallet, require_accountant
-from src.exceptions import UnauthorizedError, error_responses
+from src.exceptions import UnauthorizedError, error_responses, private_validation
 from src.features.auth.exceptions import AccountantOnlyError
 from src.features.auth.schemas import TokenResponse
 from src.features.auth.service import CurrentAuth
@@ -85,6 +85,7 @@ async def get_setup_status(
     ),
     responses=error_responses(WrongSetupCodeError, SetupCompletedError),
 )
+@private_validation(WrongSetupCodeError, "setup_code")
 async def create_company(
     payload: CreateCompanyRequest, response: Response, db: AsyncSession = Depends(get_db)
 ) -> TokenResponse:

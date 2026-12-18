@@ -8,12 +8,15 @@ from decimal import Decimal
 
 import pytest
 from httpx import AsyncClient
+from pydantic import SecretStr
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from src.features.notifications.service import get_notifier
+from src.dependencies import get_wallet
+from src.features.notifications.service import DisabledNotifier, get_notifier
 from src.features.payroll.models import SalarySetting
 from src.features.payroll.rates import RateQuote, get_exchange_rate_provider
+from src.features.scheduler import service as scheduler_service
 from src.features.team.constants import Currency, EmployeeStatus
 from src.features.team.models import Company, Employee
 from src.features.zns.resolver import MockZnsResolver, get_zns_resolver
@@ -187,3 +190,24 @@ async def as_employee(client: AsyncClient, person: PaidEmployee) -> None:
 async def as_accountant(client: AsyncClient) -> None:
     response = await sign_in(client)
     assert response.status_code == 200, response.text
+
+
+@pytest.fixture
+async def poor_wallet(session: AsyncSession, company: Company) -> AsyncIterator[MockWalletClient]:
+    """A company wallet with 0.25 ZEC: one salary of 100 USD at 500 USD/ZEC fits, two do not."""
+    wallet = MockWalletClient(initial_balance_zat=25_000_000, seconds_per_block=86_400)
+    created = await wallet.create_wallet(SecretStr("scheduler-wallet-password"))
+    first_word = created.seed_phrase.get_secret_value().split()[0]
+    await wallet.confirm_seed({1: SecretStr(first_word)})
+    company.wallet_account_id = created.account_id
+    await session.commit()
+    app.dependency_overrides[get_wallet] = lambda: wallet
+    yield wallet
+    app.dependency_overrides.pop(get_wallet, None)
+
+
+async def run_cycles(session: AsyncSession, wallet: MockWalletClient, company: Company) -> None:
+    """A few scheduler cycles with blocks between them, the mock wallet waits for its change."""
+    for _ in range(4):
+        await scheduler_service.run_company_cycle(session, wallet, DisabledNotifier(), company.id)
+        wallet.mine(10)

@@ -2,11 +2,13 @@
 from http import HTTPStatus
 
 from src.exceptions import AppError, NotFoundError, ServiceUnavailableError
+from src.problems import Resolution
 
 
 class ZnsNameNotFoundError(NotFoundError):
     code = "zns_name_not_found"
-    message = "The ZNS name is not registered or has no address"
+    message = "The ZNS name is not registered or has no address, check the spelling"
+    resolution = Resolution.EMPLOYEE
 
 
 class ZnsBindingNotFoundError(NotFoundError):

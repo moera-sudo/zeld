@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.config.database import get_db
 from src.dependencies import require_accountant
-from src.exceptions import UnauthorizedError, error_responses
+from src.exceptions import UnauthorizedError, error_responses, private_validation
 from src.features.auth.exceptions import AccountantOnlyError, LoginTakenError
 from src.features.auth.schemas import TokenResponse
 from src.features.auth.service import CurrentAuth
@@ -61,6 +61,7 @@ async def create_invite(
     ),
     responses=error_responses(InvalidInviteError),
 )
+@private_validation(InvalidInviteError, "token")
 async def start_invite(
     payload: StartInviteRequest, response: Response, db: AsyncSession = Depends(get_db)
 ) -> StartInviteResponse:
@@ -86,6 +87,7 @@ async def start_invite(
     ),
     responses=error_responses(InvalidInviteError, LoginTakenError),
 )
+@private_validation(InvalidInviteError, "registration_token")
 async def register(
     payload: RegisterRequest, response: Response, db: AsyncSession = Depends(get_db)
 ) -> TokenResponse:
@@ -103,6 +105,7 @@ async def register(
     ),
     responses=error_responses(InvalidInviteError),
 )
+@private_validation(InvalidInviteError, "registration_token")
 async def reset_password(
     payload: ResetPasswordRequest, response: Response, db: AsyncSession = Depends(get_db)
 ) -> TokenResponse:

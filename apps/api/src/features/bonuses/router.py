@@ -23,13 +23,17 @@ from src.features.notifications.service import Notifier, get_notifier
 from src.features.payouts.exceptions import EmployeeNotPayableError, PayoutAddressChangedError
 from src.features.payouts.schemas import PayoutResponse
 from src.features.payroll.exceptions import (
+    AmountOutOfRangeError,
     ExchangeRateUnavailableError,
-    PayrollPreviewUnavailableError,
 )
 from src.features.payroll.rates import ExchangeRateProvider, get_exchange_rate_provider
 from src.features.team.exceptions import EmployeeNotFoundError
 from src.wallet.client import WalletClient
-from src.wallet.exceptions import WalletUnavailableError
+from src.wallet.exceptions import (
+    WalletLockedError,
+    WalletNotInitializedError,
+    WalletUnavailableError,
+)
 
 router = APIRouter(prefix="/bonuses", tags=["Bonuses"])
 access_errors = (UnauthorizedError, AccountantOnlyError)
@@ -86,7 +90,9 @@ async def list_bonuses(
         EmployeeNotPayableError,
         PayoutAddressChangedError,
         ExchangeRateUnavailableError,
-        PayrollPreviewUnavailableError,
+        AmountOutOfRangeError,
+        WalletNotInitializedError,
+        WalletLockedError,
         WalletUnavailableError,
     ),
 )

@@ -14,12 +14,12 @@ from src.features.notifications.constants import NotificationEvent
 from src.features.notifications.service import Notifier, get_notifier
 from src.features.payroll import period_service
 from src.features.payroll.exceptions import (
+    AmountOutOfRangeError,
     ExchangeRateUnavailableError,
     PayrollPeriodAlreadyExistsError,
     PayrollPeriodHasNoPayeesError,
     PayrollPeriodNotFoundError,
     PayrollPeriodStateError,
-    PayrollPreviewUnavailableError,
 )
 from src.features.payroll.period_schemas import (
     PayrollPeriodCreate,
@@ -29,6 +29,11 @@ from src.features.payroll.period_schemas import (
 )
 from src.features.payroll.rates import ExchangeRateProvider, get_exchange_rate_provider
 from src.wallet.client import WalletClient
+from src.wallet.exceptions import (
+    WalletLockedError,
+    WalletNotInitializedError,
+    WalletUnavailableError,
+)
 
 router = APIRouter(prefix="/payroll/periods", tags=["Payroll periods"])
 access_errors = (UnauthorizedError, AccountantOnlyError)
@@ -51,13 +56,23 @@ async def create_period(
     )
 
 
-@router.get("", response_model=list[PayrollPeriodResponse], summary="List payroll periods")
+@router.get(
+    "",
+    response_model=list[PayrollPeriodResponse],
+    summary="List payroll periods",
+    description=(
+        "Accountant only. Newest first. `progress` counts the payouts by state, `problem` "
+        "explains in plain words why a period waits. Payouts are sent by the scheduler on its "
+        "own, poll this list to follow them."
+    ),
+    responses=error_responses(*access_errors),
+)
 async def list_periods(
     auth: CurrentAuth = Depends(require_accountant),
     db: AsyncSession = Depends(get_db),
 ) -> list[PayrollPeriodResponse]:
     periods = await period_service.list_periods(db, auth.company.id)
-    return [PayrollPeriodResponse.model_validate(period) for period in periods]
+    return await period_service.describe_periods(db, periods)
 
 
 @router.get(
@@ -71,7 +86,10 @@ async def list_periods(
         *access_errors,
         PayrollPeriodNotFoundError,
         ExchangeRateUnavailableError,
-        PayrollPreviewUnavailableError,
+        AmountOutOfRangeError,
+        WalletNotInitializedError,
+        WalletLockedError,
+        WalletUnavailableError,
     ),
 )
 async def preview_period(
@@ -101,7 +119,10 @@ async def preview_period(
         PayrollPeriodStateError,
         PayrollPeriodHasNoPayeesError,
         ExchangeRateUnavailableError,
-        PayrollPreviewUnavailableError,
+        AmountOutOfRangeError,
+        WalletNotInitializedError,
+        WalletLockedError,
+        WalletUnavailableError,
     ),
 )
 async def approve_period(
@@ -149,5 +170,5 @@ async def process_period(
     period, payouts = await period_service.process_period(db, wallet, auth.company.id, period_id)
     await period_service.notify_progress(notifier, before, period, payouts)
     return PayrollPeriodProcessResponse(
-        period=PayrollPeriodResponse.model_validate(period), payouts=payouts
+        period=await period_service.describe_period(db, period), payouts=payouts
     )

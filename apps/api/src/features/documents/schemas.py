@@ -4,11 +4,13 @@ from decimal import Decimal
 from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, computed_field
 
+from src.features.documents import problems
 from src.features.documents.constants import ChainCheckStatus
 from src.features.payouts.constants import PayoutStatus
 from src.features.team.constants import Currency
+from src.problems import Problem
 
 CHAIN_STATUS_DESCRIPTION = (
     "`match`: the memo of the transaction holds this payslip hash, `mismatch`: it holds another "
@@ -24,9 +26,9 @@ class PayslipSummary(BaseModel):
     employee_id: UUID
     period_start: date
     period_end: date
-    salary_amount: Decimal
+    fiat_amount: Decimal
     currency: Currency
-    zec_amount_zatoshi: int
+    amount_zat: int
     payout_status: PayoutStatus
     txid: str | None
     sha256: str = Field(description="SHA-256 of the canonical JSON, the same hash is in the memo")
@@ -46,6 +48,11 @@ class ChainCheckResponse(BaseModel):
     txid: str | None
     expected_sha256: str = Field(description="Hash of the payslip in Zeld")
     memo_sha256: str | None = Field(description="Hash found in the memo on the chain")
+
+    @computed_field(description="What the result means and what to do, empty for a match")
+    @property
+    def problem(self) -> Problem | None:
+        return problems.describe(self.status)
 
 
 class IssueCertificateRequest(BaseModel):

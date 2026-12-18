@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 from src.exceptions import ConflictError, NotFoundError
+from src.problems import Resolution
 
 
 class BonusNotFoundError(NotFoundError):
@@ -15,3 +16,4 @@ class BonusStateError(ConflictError):
 class BonusNotPayableError(ConflictError):
     code = "bonus_not_payable"
     message = "The employee must be active and have a confirmed address"
+    resolution = Resolution.EMPLOYEE

@@ -3,6 +3,7 @@ from http import HTTPStatus
 
 from src.exceptions import AppError, ConflictError, NotFoundError, ServiceUnavailableError
 from src.features.auth.exceptions import TooManyAttemptsError
+from src.problems import Resolution
 
 
 class EmployeeNotFoundError(NotFoundError):
@@ -66,6 +67,7 @@ class TestTransferFailedError(ServiceUnavailableError):
     # The reason is not shown: the state of the company wallet is not for employees
     code = "test_transfer_failed"
     message = "The test transfer cannot be sent now, contact the accountant"
+    resolution = Resolution.ACCOUNTANT
 
 
 class TestTransferDelayedError(ServiceUnavailableError):

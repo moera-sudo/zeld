@@ -151,14 +151,14 @@ async def test_period_approval_freezes_rates_and_processes_payouts(
         preview = await accountant.get(f"/api/payroll/periods/{period_id}/preview")
         assert preview.status_code == 200, preview.text
         preview_body = preview.json()
-        assert preview_body["total_zatoshi"] == 20_000_000
+        assert preview_body["total_zat"] == 20_000_000
         assert preview_body["payout_count"] == 1
         assert preview_body["lines"][0]["rate_source"] == "test-provider"
 
         approved = await accountant.post(f"/api/payroll/periods/{period_id}/approve")
         assert approved.status_code == 200, approved.text
         assert approved.json()["period"]["status"] == "approved"
-        assert approved.json()["lines"][0]["rate_fiat_per_zec"] == "500.000000000000"
+        assert approved.json()["lines"][0]["rate"] == "500.000000000000"
         repeated_approval = await accountant.post(f"/api/payroll/periods/{period_id}/approve")
         assert (repeated_approval.status_code, repeated_approval.json()["code"]) == (
             409,
@@ -167,7 +167,7 @@ async def test_period_approval_freezes_rates_and_processes_payouts(
 
         provider.usd = Decimal("900.000000000000")
         frozen = await accountant.get(f"/api/payroll/periods/{period_id}/preview")
-        assert frozen.json()["lines"][0]["rate_fiat_per_zec"] == "500.000000000000"
+        assert frozen.json()["lines"][0]["rate"] == "500.000000000000"
         async with session.begin():
             saved_quote = await session.scalar(
                 select(PayrollPeriodRate).where(PayrollPeriodRate.period_id == uuid.UUID(period_id))

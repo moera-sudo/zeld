@@ -5,10 +5,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.config.database import get_db
 from src.dependencies import get_wallet, require_accountant
-from src.exceptions import UnauthorizedError, error_responses
+from src.exceptions import UnauthorizedError, error_responses, private_validation
+from src.features.account import service as account_service
 from src.features.account.dependencies import get_account_id
 from src.features.account.exceptions import AccountNotReadyError
 from src.features.account.schemas import (
+    AccountHealthResponse,
     AccountResponse,
     AddressResponse,
     PaymentLinkRequest,
@@ -57,6 +59,26 @@ async def get_account(
 
 
 @router.get(
+    "/health",
+    response_model=AccountHealthResponse,
+    summary="Explain whether payouts can go now",
+    description=(
+        "Accountant only. Never fails because of the wallet: when the wallet service, the "
+        "Zcash network or the money is the problem, it is listed in `problems` with a plain "
+        "message and who has to act. `shortfall_zat` tells how much to top up for all waiting "
+        "payouts. Poll it to show a banner."
+    ),
+    responses=error_responses(UnauthorizedError, AccountantOnlyError),
+)
+async def get_account_health(
+    auth: CurrentAuth = Depends(require_accountant),
+    wallet: WalletClient = Depends(get_wallet),
+    db: AsyncSession = Depends(get_db),
+) -> AccountHealthResponse:
+    return await account_service.get_health(db, wallet, auth.company)
+
+
+@router.get(
     "/address",
     response_model=AddressResponse,
     summary="Get the top-up address",
@@ -95,6 +117,7 @@ async def create_payment_link(
     responses=error_responses(*common_errors, WrongWalletPasswordError),
     dependencies=[Depends(get_account_id)],
 )
+@private_validation(WrongWalletPasswordError)
 async def unlock_wallet(
     payload: UnlockRequest,
     auth: CurrentAuth = Depends(require_accountant),

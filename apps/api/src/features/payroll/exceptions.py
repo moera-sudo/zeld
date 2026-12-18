@@ -1,10 +1,14 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-from src.exceptions import ConflictError, NotFoundError, ServiceUnavailableError
+from http import HTTPStatus
+
+from src.exceptions import AppError, ConflictError, NotFoundError, ServiceUnavailableError
+from src.problems import Resolution
 
 
 class SalarySettingNotFoundError(NotFoundError):
     code = "salary_setting_not_found"
     message = "The salary has not been set yet"
+    resolution = Resolution.ACCOUNTANT
 
 
 class PayrollPeriodNotFoundError(NotFoundError):
@@ -24,14 +28,20 @@ class PayrollPeriodStateError(ConflictError):
 
 class PayrollPeriodHasNoPayeesError(ConflictError):
     code = "payroll_period_no_payees"
-    message = "The payroll period has no payable employees"
+    message = (
+        "No employee can be paid in this period: set salaries and make sure employees "
+        "confirmed their addresses"
+    )
+    resolution = Resolution.ACCOUNTANT
 
 
-class PayrollPreviewUnavailableError(ServiceUnavailableError):
-    code = "payroll_preview_unavailable"
-    message = "The payroll preview could not be calculated"
+class AmountOutOfRangeError(AppError):
+    status_code = HTTPStatus.UNPROCESSABLE_ENTITY
+    code = "amount_out_of_range"
+    message = "The amount converted to ZEC is zero or larger than a payment allows, check it"
+    resolution = Resolution.ACCOUNTANT
 
 
 class ExchangeRateUnavailableError(ServiceUnavailableError):
     code = "exchange_rate_unavailable"
-    message = "No sufficiently recent exchange rate is available"
+    message = "No fresh exchange rate of ZEC right now, try again in a minute"

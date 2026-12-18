@@ -26,15 +26,16 @@ from src.features.payouts.exceptions import (
     ZnsAddressChangedPauseError,
 )
 from src.features.payouts.models import Payout
+from src.features.payouts.problems import describe
 from src.features.payouts.schemas import PayoutData
 from src.features.payroll.config import payroll_settings
 from src.features.payroll.exceptions import (
+    AmountOutOfRangeError,
     ExchangeRateUnavailableError,
     PayrollPeriodAlreadyExistsError,
     PayrollPeriodHasNoPayeesError,
     PayrollPeriodNotFoundError,
     PayrollPeriodStateError,
-    PayrollPreviewUnavailableError,
 )
 from src.features.payroll.models import (
     PayrollPeriod,
@@ -47,13 +48,16 @@ from src.features.payroll.period_schemas import (
     PayrollPeriodCreate,
     PayrollPeriodPreview,
     PayrollPeriodPreviewLine,
+    PayrollPeriodResponse,
+    PeriodProgress,
 )
 from src.features.payroll.rates import ExchangeRateProvider, RateQuote, RateUnavailableError
 from src.features.team.constants import AddressStatus, Currency, EmployeeStatus
 from src.features.team.models import Company, Employee, EmployeeAddress
+from src.problems import Problem, Resolution
 from src.wallet.client import WalletClient
 from src.wallet.constants import MAX_MONEY_ZAT
-from src.wallet.exceptions import WalletError
+from src.wallet.exceptions import WalletNotInitializedError, WalletProtocolError
 
 logger = logging.getLogger(__name__)
 
@@ -140,7 +144,7 @@ async def preview_period(
     if period.status is not PayrollPeriodStatus.DRAFT:
         return await _approved_preview(db, period)
     lines = await _calculate_lines(db, wallet, rate_provider, period, persist=False)
-    return _make_preview(period, [result.line for result in lines])
+    return _make_preview(await describe_period(db, period), [result.line for result in lines])
 
 
 async def approve_period(
@@ -165,7 +169,7 @@ async def approve_period(
         if item.payout_data is not None:
             payouts.append(await payouts_service.prepare(db, auth.company.id, item.payout_data))
     period.excluded_payee_count = sum(
-        item.line.salary_amount is not None and not item.line.payable for item in calculated
+        item.line.fiat_amount is not None and not item.line.payable for item in calculated
     )
     for currency, quote in quote_by_currency.items():
         db.add(
@@ -347,6 +351,55 @@ async def notify_progress(
         )
 
 
+async def describe_periods(
+    db: AsyncSession, periods: list[PayrollPeriod]
+) -> list[PayrollPeriodResponse]:
+    """Periods with their progress and the reason they wait, one query for all of them."""
+    rows = await db.execute(
+        select(Payout.period_id, Payout.status, Payout.error_code)
+        .where(Payout.period_id.in_([period.id for period in periods]))
+        .order_by(Payout.priority, Payout.created_at, Payout.employee_id, Payout.id)
+    )
+    payouts_by_period: dict[uuid.UUID, list[tuple[PayoutStatus, str | None]]] = {}
+    for period_id, status, error_code in rows:
+        payouts_by_period.setdefault(period_id, []).append((status, error_code))
+    return [_describe_period(period, payouts_by_period.get(period.id, [])) for period in periods]
+
+
+async def describe_period(db: AsyncSession, period: PayrollPeriod) -> PayrollPeriodResponse:
+    return (await describe_periods(db, [period]))[0]
+
+
+def _describe_period(
+    period: PayrollPeriod, payouts: list[tuple[PayoutStatus, str | None]]
+) -> PayrollPeriodResponse:
+    statuses = [status for status, _ in payouts]
+    progress = PeriodProgress(
+        total=len(payouts),
+        confirmed=statuses.count(PayoutStatus.CONFIRMED),
+        in_progress=sum(status in IN_FLIGHT_STATUSES for status in statuses),
+        waiting=statuses.count(PayoutStatus.PENDING),
+        failed=statuses.count(PayoutStatus.FAILED),
+    )
+    response = PayrollPeriodResponse.model_validate(period)
+    response.progress = progress
+    response.problem = _period_problem(payouts)
+    return response
+
+
+def _period_problem(payouts: list[tuple[PayoutStatus, str | None]]) -> Problem | None:
+    waiting = [describe(code) for status, code in payouts if status is PayoutStatus.PENDING]
+    problems = [problem for problem in waiting if problem is not None]
+    # The queue stops at the first payout the company must solve, an employee holds only their own
+    for problem in problems:
+        if problem.resolution is not Resolution.EMPLOYEE:
+            return problem
+    if problems:
+        return problems[0]
+    failed = [code for status, code in payouts if status is PayoutStatus.FAILED]
+    return describe(failed[0] or "employee_not_payable") if failed else None
+
+
 async def _period_payouts(db: AsyncSession, period_id: uuid.UUID) -> list[Payout]:
     result = await db.scalars(
         select(Payout)
@@ -389,7 +442,7 @@ async def _calculate_lines(
 
     company = await db.get(Company, period.company_id)
     if persist and company is not None and not company.wallet_account_id:
-        raise PayrollPreviewUnavailableError("Company wallet is not initialized")
+        raise WalletNotInitializedError
 
     calculated: list[_CalculatedLine] = []
     payable_count = 0
@@ -399,14 +452,14 @@ async def _calculate_lines(
                 _CalculatedLine(
                     PayrollPeriodPreviewLine(
                         employee_id=employee.id,
-                        employee_name=employee.full_name,
+                        full_name=employee.full_name,
                         currency=None,
-                        salary_amount=None,
-                        zec_amount_zatoshi=None,
-                        rate_fiat_per_zec=None,
+                        fiat_amount=None,
+                        amount_zat=None,
+                        rate=None,
                         rate_observed_at=None,
                         rate_source=None,
-                        network_fee_zatoshi=None,
+                        network_fee_zat=None,
                         payable=False,
                         reason="salary_not_configured",
                     ),
@@ -431,14 +484,9 @@ async def _calculate_lines(
             if company is None or not company.wallet_account_id:
                 reason = "company_wallet_not_initialized"
             else:
-                try:
-                    fee_zat = await wallet.estimate_fee(
-                        company.wallet_account_id, address.address, amount_zat
-                    )
-                except WalletError as exc:
-                    raise PayrollPreviewUnavailableError from exc
-                if fee_zat < 0 or fee_zat > MAX_MONEY_ZAT:
-                    raise PayrollPreviewUnavailableError("Wallet returned an invalid fee")
+                fee_zat = await estimate_fee(
+                    wallet, company.wallet_account_id, address.address, amount_zat
+                )
                 payslip_id = payslip_id_for(period.id, employee.id)
                 proof = build_payslip_proof(
                     PayslipDocument(
@@ -474,14 +522,14 @@ async def _calculate_lines(
                 payable_count += 1
         line = PayrollPeriodPreviewLine(
             employee_id=employee.id,
-            employee_name=employee.full_name,
+            full_name=employee.full_name,
             currency=setting.currency,
-            salary_amount=setting.amount,
-            zec_amount_zatoshi=amount_zat,
-            rate_fiat_per_zec=quote.fiat_per_zec,
+            fiat_amount=setting.amount,
+            amount_zat=amount_zat,
+            rate=quote.fiat_per_zec,
             rate_observed_at=quote.observed_at,
             rate_source=quote.source,
-            network_fee_zatoshi=fee_zat if reason is None else None,
+            network_fee_zat=fee_zat if reason is None else None,
             payable=reason is None,
             reason=reason,
         )
@@ -490,6 +538,14 @@ async def _calculate_lines(
     if require_payees and payable_count == 0:
         raise PayrollPeriodHasNoPayeesError
     return calculated
+
+
+async def estimate_fee(wallet: WalletClient, account_id: str, address: str, amount_zat: int) -> int:
+    """Network fee of one payout. Wallet errors are raised as they are: locked, down, syncing."""
+    fee_zat = await wallet.estimate_fee(account_id, address, amount_zat)
+    if fee_zat < 0 or fee_zat > MAX_MONEY_ZAT:
+        raise WalletProtocolError("The wallet returned an impossible network fee")
+    return fee_zat
 
 
 def validate_quote(quote: RateQuote) -> RateQuote:
@@ -528,29 +584,29 @@ def fiat_to_zatoshi(amount: Decimal, quote: RateQuote) -> int:
         )
     )
     if amount_zat <= 0 or amount_zat > MAX_MONEY_ZAT:
-        raise PayrollPreviewUnavailableError("Converted salary is outside the wallet limits")
+        raise AmountOutOfRangeError
     return amount_zat
 
 
 def _make_preview(
-    period: PayrollPeriod, lines: list[PayrollPeriodPreviewLine]
+    period: PayrollPeriodResponse, lines: list[PayrollPeriodPreviewLine]
 ) -> PayrollPeriodPreview:
     fiat_totals: dict[Currency, Decimal] = {}
     total_zat = fee_zat = payout_count = 0
     for line in lines:
-        if not line.payable or line.currency is None or line.salary_amount is None:
+        if not line.payable or line.currency is None or line.fiat_amount is None:
             continue
-        fiat_totals[line.currency] = fiat_totals.get(line.currency, Decimal(0)) + line.salary_amount
-        total_zat += line.zec_amount_zatoshi or 0
-        fee_zat += line.network_fee_zatoshi or 0
+        fiat_totals[line.currency] = fiat_totals.get(line.currency, Decimal(0)) + line.fiat_amount
+        total_zat += line.amount_zat or 0
+        fee_zat += line.network_fee_zat or 0
         payout_count += 1
     return PayrollPeriodPreview(
         period=period,
         lines=lines,
         total_fiat_by_currency=fiat_totals,
-        total_zatoshi=total_zat,
-        estimated_fee_zatoshi=fee_zat,
-        total_with_fees_zatoshi=total_zat + fee_zat,
+        total_zat=total_zat,
+        estimated_fee_zat=fee_zat,
+        total_with_fees_zat=total_zat + fee_zat,
         payout_count=payout_count,
     )
 
@@ -566,17 +622,17 @@ async def _approved_preview(db: AsyncSession, period: PayrollPeriod) -> PayrollP
     lines = [
         PayrollPeriodPreviewLine(
             employee_id=payout.employee_id,
-            employee_name=full_name,
+            full_name=full_name,
             currency=payout.currency,
-            salary_amount=payout.fiat_amount,
-            zec_amount_zatoshi=payout.amount_zat,
-            rate_fiat_per_zec=payout.rate,
+            fiat_amount=payout.fiat_amount,
+            amount_zat=payout.amount_zat,
+            rate=payout.rate,
             rate_observed_at=payout.rate_observed_at,
             rate_source=payout.rate_source,
-            network_fee_zatoshi=payout.network_fee_zat,
+            network_fee_zat=payout.network_fee_zat,
             payable=True,
             reason=None,
         )
         for payout, full_name in rows
     ]
-    return _make_preview(period, lines)
+    return _make_preview(await describe_period(db, period), lines)

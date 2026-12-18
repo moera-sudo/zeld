@@ -3,6 +3,7 @@ from typing import Annotated
 
 from pydantic import BaseModel, Field, SecretStr, field_validator
 
+from src.problems import Problem
 from src.wallet.constants import MAX_MONEY_ZAT, MEMO_MAX_BYTES
 
 
@@ -39,3 +40,21 @@ class PaymentLinkResponse(BaseModel):
 
 class UnlockRequest(BaseModel):
     password: Annotated[SecretStr, Field(min_length=1, max_length=128)]
+
+
+class AccountHealthResponse(BaseModel):
+    """Always answered, even when the wallet is down: `problems` then says what is wrong."""
+
+    ok: bool = Field(description="True when payouts can go now")
+    wallet_reachable: bool = Field(description="False when the wallet service does not answer")
+    connected: bool | None = Field(description="The wallet reaches the Zcash network")
+    locked: bool | None = Field(description="Payouts stop until the wallet password is entered")
+    synced: bool | None = Field(description="While false, the balance may be incomplete")
+    spendable_zat: int | None = Field(description="Can be paid out now, in zatoshi")
+    pending_zat: int | None = Field(description="Waits for network confirmations, in zatoshi")
+    waiting_payouts: int = Field(ge=0, description="Payouts that are not sent yet")
+    waiting_payouts_zat: int = Field(ge=0, description="Their amounts with network fees")
+    shortfall_zat: int = Field(
+        ge=0, description="Top up at least this much to pay every waiting payout, 0 when enough"
+    )
+    problems: list[Problem] = Field(description="Most important first, empty when all is well")

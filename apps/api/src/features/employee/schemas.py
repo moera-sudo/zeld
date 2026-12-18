@@ -4,10 +4,12 @@ from decimal import Decimal
 from typing import Annotated
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field, SecretStr, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, StringConstraints, computed_field
 
+from src.features.payouts import problems
 from src.features.payouts.constants import PayoutKind, PayoutStatus
 from src.features.team.constants import AddressStatus, Currency, EmployeeStatus
+from src.problems import Problem
 
 
 class EmployeeProfileResponse(BaseModel):
@@ -64,3 +66,14 @@ class MyPayoutResponse(BaseModel):
     created_at: datetime
     sent_at: datetime | None
     confirmed_at: datetime | None
+    # The internal code is not shown, only its explanation for the employee
+    error_code: str | None = Field(default=None, exclude=True)
+
+    @computed_field(description="Why the payout waits or failed and whether I can help")
+    @property
+    def problem(self) -> Problem | None:
+        if self.status in (PayoutStatus.SENT, PayoutStatus.CONFIRMED):
+            return None
+        return problems.describe_for_employee(
+            self.error_code, failed=self.status is PayoutStatus.FAILED
+        )

@@ -66,25 +66,25 @@ async def tax_report(
     lines = [
         TaxLine(
             employee_id=employee_id,
-            employee_name=names[employee_id],
+            full_name=names[employee_id],
             currency=currency,
             payout_count=count,
-            gross_fiat=gross.quantize(CENT),
-            gross_zatoshi=zatoshi,
+            fiat_amount=gross.quantize(CENT),
+            amount_zat=zatoshi,
             estimated_tax=_tax(gross, rate),
         )
         for (employee_id, currency), (count, gross, zatoshi) in sums.items()
     ]
-    lines.sort(key=lambda line: (line.currency.value, line.employee_name))
+    lines.sort(key=lambda line: (line.currency.value, line.full_name))
     totals: dict[Currency, Decimal] = defaultdict(Decimal)
     for line in lines:
-        totals[line.currency] += line.gross_fiat
+        totals[line.currency] += line.fiat_amount
     return TaxReport(
         year=year,
         rate_percent=rate_percent,
         lines=lines,
         totals=[
-            TaxTotal(currency=currency, gross_fiat=gross, estimated_tax=_tax(gross, rate))
+            TaxTotal(currency=currency, fiat_amount=gross, estimated_tax=_tax(gross, rate))
             for currency, gross in sorted(totals.items())
         ],
     )
@@ -124,8 +124,8 @@ async def forecast(
     forecast_months = [
         ForecastMonth(
             month=month,
-            need_zatoshi=need,
-            balance_after_zatoshi=free - need * month if free is not None else None,
+            need_zat=need,
+            balance_after_zat=free - need * month if free is not None else None,
         )
         for month in range(1, months + 1)
     ]
@@ -138,14 +138,14 @@ async def forecast(
         monthly_fiat_by_currency={
             key: value.quantize(CENT) for key, value in fiat_by_currency.items()
         },
-        monthly_payroll_zatoshi=monthly_zat,
-        estimated_fee_per_payout_zatoshi=fee,
+        monthly_payroll_zat=monthly_zat,
+        estimated_fee_per_payout_zat=fee,
         employees_counted=len(settings),
-        committed_zatoshi=committed,
-        spendable_zatoshi=spendable,
-        pending_zatoshi=pending,
+        committed_zat=committed,
+        spendable_zat=spendable,
+        pending_zat=pending,
         months_covered=months_covered,
-        shortfall_zatoshi=shortfall,
+        shortfall_zat=shortfall,
     )
 
 

@@ -4,10 +4,12 @@ from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, computed_field
 
 from src.features.payouts.constants import PayoutKind, PayoutStatus
+from src.features.payouts.problems import describe
 from src.features.team.constants import Currency
+from src.problems import Problem
 
 
 @dataclass(frozen=True)
@@ -67,3 +69,12 @@ class PayoutResponse(BaseModel):
     created_at: datetime
     sent_at: datetime | None
     confirmed_at: datetime | None
+
+    @computed_field(
+        description="Why the payout waits or failed, in plain words. Empty while it moves normally"
+    )
+    @property
+    def problem(self) -> Problem | None:
+        if self.status in (PayoutStatus.SENT, PayoutStatus.CONFIRMED):
+            return None
+        return describe(self.error_code)

@@ -73,6 +73,7 @@ async def test_payslip_hash_is_in_the_memo(
         "txid": summary["txid"],
         "expected_sha256": body["sha256"],
         "memo_sha256": body["sha256"],
+        "problem": None,
     }
 
 
@@ -90,6 +91,10 @@ async def test_changed_database_is_caught_by_the_chain_check(
     assert payslip["memo_consistent"] is False
     check = (await accountant.get(f"/api/documents/payslips/{payout.id}/chain-check")).json()
     assert check["status"] == "mismatch"
+    assert (check["problem"]["code"], check["problem"]["resolution"]) == (
+        "mismatch",
+        "check_server",
+    )
     assert check["memo_sha256"] != check["expected_sha256"]
 
 
@@ -229,6 +234,7 @@ async def test_certificate_needs_a_confirmed_payout(
     assert (refused.status_code, refused.json()["code"]) == (409, "payout_not_confirmed")
     check = await accountant.get(f"/api/documents/my/payslips/{payout_id}/chain-check")
     assert check.json()["status"] == "not_sent"
+    assert check.json()["problem"]["resolution"] == "wait"
 
     await as_accountant(accountant)
     await process(accountant, period_id)
