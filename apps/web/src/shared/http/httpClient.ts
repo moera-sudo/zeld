@@ -14,7 +14,7 @@ export interface HttpClient {
   patch<T>(path: string, body: unknown, options?: RequestOptions): Promise<T>;
   put<T>(path: string, body: unknown, options?: RequestOptions): Promise<T>;
   delete<T>(path: string, options?: RequestOptions): Promise<T>;
-  // A file answer, e.g. a CSV export, that needs the access token like any other request
+  // A file answer, e.g. an Excel export, that needs the access token like any other request
   getBlob(path: string, options?: RequestOptions): Promise<Blob>;
 }
 

@@ -46,7 +46,7 @@ installations that must serve banks run on a public domain.
 ## Audit package
 
 `GET /api/documents/periods/{period_id}/audit-package` (accountant, recent password) is a ZIP with
-`payroll.csv`, `payslips/*.json` (the exact hashed bytes), issued `certificates/*.json`,
+`payroll.xlsx`, `payslips/*.json` (the exact hashed bytes), issued `certificates/*.json`,
 `signing_keys.json`, `period.json` with the frozen rates, `README.txt` and `SHA256SUMS`
 (`sha256sum -c SHA256SUMS`). The same period gives the same archive.
 

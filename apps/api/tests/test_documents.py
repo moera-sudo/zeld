@@ -1,6 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 import copy
-import csv
 import hashlib
 import io
 import json
@@ -27,6 +26,7 @@ from tests.payroll_helpers import (
     pay_period,
     process,
 )
+from tests.xlsx_reader import read_cells, read_table
 
 
 async def first_payslip(client: AsyncClient) -> dict:
@@ -308,13 +308,24 @@ async def test_audit_package(
     for name, data in files.items():
         assert hashlib.sha256(data).hexdigest() == sums[name], name
 
-    rows = list(csv.DictReader(io.StringIO(files["payroll.csv"].decode())))
-    assert [row["employee_id"] for row in rows] == [str(bob.employee.id), str(alice.employee.id)]
+    sheet = files["payroll.xlsx"]
+    assert read_cells(sheet)["A1"].value == "Payroll Nov 01, 2026 to Nov 30, 2026"
+    rows = read_table(sheet, first_header="Priority")
+    assert [row["Employee ID"].value for row in rows] == [
+        str(bob.employee.id),
+        str(alice.employee.id),
+    ]
     for row in rows:
-        assert row["status"] == "confirmed" and row["chain_check"] == "match"
-        payslip = files[row["payslip_file"]]
-        assert hashlib.sha256(payslip).hexdigest() == row["payslip_sha256"]
-    assert {row["employee_name"] for row in rows} == {"Person alice", "Person bob"}
+        assert row["Status"].value == "Confirmed" and row["Chain check"].value == "Match"
+        payslip = files[row["Payslip file"].value]
+        assert hashlib.sha256(payslip).hexdigest() == row["Payslip SHA-256"].value
+        # Amounts are numbers, so a spreadsheet can sum them; ZEC is the exact zatoshi amount
+        assert row["Amount, ZEC"].kind == ""
+        zatoshi = Decimal(row["Amount, zatoshi"].value)
+        assert Decimal(row["Amount, ZEC"].value) * 100_000_000 == zatoshi
+    assert {row["Employee"].value for row in rows} == {"Person alice", "Person bob"}
+    totals = [cell for cell in read_cells(sheet).values() if cell.formula]
+    assert any(cell.formula.startswith("SUBTOTAL(109,F") for cell in totals)
 
     stored = json.loads(files[f"certificates/{certificate['id']}.json"])
     assert stored == certificate["document"]

@@ -4,6 +4,6 @@ import { JournalFilter, JournalPage } from '../domain/journalTypes';
 
 export interface JournalGateway {
   getPage(filter: JournalFilter, page: number, pageSize: number): Promise<JournalPage>;
-  // The whole filtered journal as a CSV file
-  exportCsv(filter: JournalFilter): Promise<Blob>;
+  // The whole filtered journal as an Excel workbook
+  exportExcel(filter: JournalFilter): Promise<Blob>;
 }

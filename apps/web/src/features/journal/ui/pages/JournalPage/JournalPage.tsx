@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Audit journal of the company with filters and a CSV export.
+// Audit journal of the company with filters and an Excel export.
 import React, { useState } from 'react';
 import { Download } from 'lucide-react';
 import { getFieldError } from '../../../../../shared/domain/errors';
@@ -19,7 +19,7 @@ export const JournalPage: React.FC = () => {
   const [filter, setFilter] = useState<JournalFilter>({});
   const [page, setPage] = useState(1);
   const journal = useJournal(filter, page);
-  const exportCsv = useJournalExport();
+  const exportExcel = useJournalExport();
   const names = useEmployeeNames();
 
   const changeFilter = (changes: JournalFilter) => {
@@ -35,11 +35,11 @@ export const JournalPage: React.FC = () => {
         actions={
           <Button
             variant="secondary"
-            loading={exportCsv.isPending}
-            onClick={() => exportCsv.mutate(filter)}
+            loading={exportExcel.isPending}
+            onClick={() => exportExcel.mutate(filter)}
           >
-            {!exportCsv.isPending && <Download size={16} />}
-            Export CSV
+            {!exportExcel.isPending && <Download size={16} />}
+            Export to Excel
           </Button>
         }
       />
@@ -62,7 +62,7 @@ export const JournalPage: React.FC = () => {
           onChange={(employeeId) => changeFilter({ employeeId: employeeId || undefined })}
         />
       </div>
-      <ErrorNotice error={exportCsv.error} />
+      <ErrorNotice error={exportExcel.error} />
 
       {!dateError && (
         <QueryState query={journal} errorTitle="The journal is not loaded">

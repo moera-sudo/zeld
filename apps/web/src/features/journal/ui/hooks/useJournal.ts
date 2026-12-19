@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Server state of the journal and its CSV export.
+// Server state of the journal and its Excel export.
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query';
 import { useContainer } from '../../../../app/di/ContainerContext';
 import { saveBlob } from '../../../../shared/lib/download';
@@ -23,6 +23,9 @@ export const useJournalExport = () => {
   const { journalGateway } = useContainer();
   return useMutation({
     mutationFn: async (filter: JournalFilter) =>
-      saveBlob(await journalGateway.exportCsv(filter), 'journal.csv'),
+      saveBlob(
+        await journalGateway.exportExcel(filter),
+        `zeld-journal-${new Date().toISOString().slice(0, 10)}.xlsx`,
+      ),
   });
 };

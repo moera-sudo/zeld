@@ -40,11 +40,7 @@ export const MyPayoutsPage: React.FC = () => {
                   <td data-mono>{formatFiat(payout.rate, payout.currency)}</td>
                   <td>
                     <PayoutStatusBadge status={payout.status} />
-                    {payout.problem && (
-                      <div data-below>
-                        <ProblemNote problem={payout.problem} />
-                      </div>
-                    )}
+                    {payout.problem && <ProblemNote compact problem={payout.problem} />}
                   </td>
                   <td>
                     <TransferId txid={payout.txid} />

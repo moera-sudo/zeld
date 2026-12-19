@@ -34,11 +34,7 @@ const CertificateRow: React.FC<{ certificate: CertificateSummary }> = ({ certifi
         >
           {!download.isPending && <Download size={14} />} Download
         </Button>
-        {download.error && (
-          <div data-below>
-            <ErrorNotice error={download.error} />
-          </div>
-        )}
+        <ErrorNotice compact error={download.error} />
       </td>
     </tr>
   );

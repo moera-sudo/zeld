@@ -1,16 +1,15 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
-import csv
-import io
 import uuid
 
-import pytest
 from httpx import AsyncClient
 from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from src.features.journal import service as journal_service
 from src.features.team.models import Employee
+from src.utils.xlsx import XLSX_MEDIA_TYPE
 from tests.helpers import add_employee
+from tests.xlsx_reader import read_cells, read_table
 
 URL = "/api/journal"
 
@@ -64,10 +63,10 @@ async def test_journal_rejects_foreign_employee_and_reversed_dates(accountant: A
     assert (invalid.status_code, invalid.json()["code"]) == (422, "invalid_journal_filter")
 
 
-async def test_csv_stream_escapes_formula_cells(
+async def test_excel_export_is_readable_and_never_runs_formulas(
     accountant: AsyncClient, session: AsyncSession
 ) -> None:
-    employee_id = await add_employee(accountant, "CSV employee")
+    employee_id = await add_employee(accountant, "Excel employee")
     async with session.begin():
         employee = await session.scalar(select(Employee).where(Employee.id == employee_id))
         assert employee is not None
@@ -77,27 +76,29 @@ async def test_csv_stream_escapes_formula_cells(
             '=HYPERLINK("x")',
             entity="employee",
             entity_id=employee.id,
+            details={"fields": ["job_title", "full_name"]},
         )
 
-    response = await accountant.get(f"{URL}/export.csv", params={"employee_id": employee_id})
+    response = await accountant.get(f"{URL}/export.xlsx", params={"employee_id": employee_id})
     assert response.status_code == 200, response.text
-    assert "text/csv" in response.headers["content-type"]
-    rows = list(csv.reader(io.StringIO(response.text)))
-    assert rows[0] == [
-        "id",
-        "created_at",
-        "actor_user_id",
-        "action",
-        "entity",
-        "entity_id",
-        "details",
-    ]
-    assert rows[1][3] == '\'=HYPERLINK("x")'
-    assert rows[1][6] == "{}"
+    assert response.headers["content-type"] == XLSX_MEDIA_TYPE
+    assert ".xlsx" in response.headers["content-disposition"]
+    rows = read_table(response.content, first_header="Time (")
+    assert read_cells(response.content)["A1"].value == "Zeld journal"
+
+    injected = next(row for row in rows if row["Action code"].value == '=HYPERLINK("x")')
+    # Text cells are inline strings without a formula, a spreadsheet shows them as they are
+    assert injected["Action code"].kind == "inlineStr" and injected["Action code"].formula is None
+    assert injected["Subject"].value == "Employee: Excel employee"
+    assert injected["Details"].value == "fields: job_title, full_name"
+    assert injected["Subject ID"].value == employee_id
+    created = next(row for row in rows if row["Action code"].value == "employee.created")
+    assert created["Action"].value == "Employee created"
+    assert created["Performed by"].value.startswith("Accountant (")
+    # A real date, so it sorts and filters as a date
+    assert float(created[next(key for key in created if key.startswith("Time"))].value) > 46000
 
 
-@pytest.mark.parametrize("value", ["=1", "+1", "-1", "@SUM(A1:A2)", " \t=1"])
-def test_spreadsheet_safe_prefixes_formula_values(value: str) -> None:
-    from src.features.journal.service import _spreadsheet_safe
-
-    assert _spreadsheet_safe(value) == "'" + value
+async def test_excel_export_needs_sign_in(client: AsyncClient) -> None:
+    response = await client.get(f"{URL}/export.xlsx")
+    assert response.status_code == 401

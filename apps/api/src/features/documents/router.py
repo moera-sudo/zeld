@@ -252,7 +252,7 @@ async def check_payslip(
     "/periods/{period_id}/audit-package",
     summary="Download the audit package of a period",
     description=(
-        "Accountant only, needs a recently confirmed password. A ZIP with payroll.csv, every "
+        "Accountant only, needs a recently confirmed password. A ZIP with payroll.xlsx, every "
         "payslip as canonical JSON, issued income certificates, public signing keys, the "
         "period with its frozen rates and SHA256SUMS of all files. With `check_chain` every "
         "payslip hash is compared with the memo on the chain."

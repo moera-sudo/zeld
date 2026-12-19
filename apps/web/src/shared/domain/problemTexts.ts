@@ -70,12 +70,11 @@ const TEXTS: Record<string, ProblemText> = {
     accountant: 'The employee changed the address after the payout started. Check it, then retry.',
   },
   payout_cancelled: {
-    accountant:
-      'You cancelled this payout, no money left. Pay it as a bonus if it is still needed.',
+    accountant: 'You cancelled this payout, no money was sent. Pay a bonus if it is still needed.',
     employee: 'The accountant cancelled this payout, no money was sent. Ask the accountant.',
   },
   employee_dismissed: {
-    accountant: 'Cancelled because the employee was dismissed, no money left.',
+    accountant: 'Cancelled because the employee was dismissed, no money was sent.',
   },
 
   // Checks of a payslip against the Zcash network

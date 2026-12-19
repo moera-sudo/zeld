@@ -39,3 +39,24 @@
 .info .icon {
   color: var(--info);
 }
+
+/* An icon beside a status in a table cell */
+.compact {
+  margin-left: 6px;
+}
+
+.compact .icon {
+  margin-top: 0;
+}
+
+/* Inside the hover card: the icon beside the text, the button under the text */
+.inCard {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  gap: 10px 8px;
+}
+
+.inCard .action {
+  grid-column: 2;
+  justify-self: start;
+}

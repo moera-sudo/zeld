@@ -35,16 +35,8 @@ const BonusRow: React.FC<{ bonus: Bonus; employeeName: string }> = ({ bonus, emp
       <td data-muted>{bonus.reason ?? '—'}</td>
       <td>
         <Badge tone={status.tone}>{status.label}</Badge>
-        {payoutProblem && (
-          <div data-below>
-            <ProblemNote problem={payoutProblem} />
-          </div>
-        )}
-        {(pay.error || cancel.error) && (
-          <div data-below>
-            <ErrorNotice error={pay.error ?? cancel.error} />
-          </div>
-        )}
+        {payoutProblem && <ProblemNote compact problem={payoutProblem} />}
+        <ErrorNotice compact error={pay.error ?? cancel.error} />
       </td>
       <td data-right>
         {bonus.status === 'draft' && (

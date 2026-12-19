@@ -1,6 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Audit package of one payroll period: the payroll sheet, payslips, certificates and their hashes.
-import csv
 import io
 import json
 import uuid
@@ -14,35 +13,16 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.features.auth.service import CurrentAuth
 from src.features.documents import service as documents_service
 from src.features.documents import utils
+from src.features.documents.payroll_sheet import PayrollLine, build_payroll_workbook
 from src.features.journal import service as journal_service
 from src.features.payroll import period_service
 from src.features.payroll.models import PayrollPeriod, PayrollPeriodRate
 from src.features.team.models import Employee
 from src.wallet.client import WalletClient
 
-PAYROLL_COLUMNS = (
-    "payout_id",
-    "employee_id",
-    "employee_name",
-    "priority",
-    "fiat_amount",
-    "currency",
-    "zec_amount_zatoshi",
-    "rate_fiat_per_zec",
-    "rate_observed_at",
-    "rate_source",
-    "network_fee_zatoshi",
-    "status",
-    "txid",
-    "payslip_id",
-    "payslip_sha256",
-    "payslip_file",
-    "chain_check",
-)
-
 README = """Zeld audit package
 
-payroll.csv         the payroll sheet of the period, one row per payout
+payroll.xlsx        the payroll sheet of the period, one row per payout
 payslips/*.json     payslips as canonical JSON, the exact bytes behind payslip_sha256
 certificates/*.json income certificates issued for these payouts, Ed25519 signed
 signing_keys.json   public keys of the company that sign certificates
@@ -50,7 +30,7 @@ period.json         dates, status and the frozen exchange rates of the period
 SHA256SUMS          SHA-256 of every other file, check it with: sha256sum -c SHA256SUMS
 
 The memo of every payout transaction is zeld:payslip:v1:<payslip_id>:<payslip_sha256>.
-chain_check in payroll.csv compares that memo, read by the company wallet, with the payslip.
+Chain check in payroll.xlsx compares that memo, read by the company wallet, with the payslip.
 """
 
 
@@ -69,7 +49,7 @@ async def build_period_package(
     files: dict[str, bytes] = {}
 
     names = await _employee_names(db, [item.payout.employee_id for item in payslips])
-    rows: list[dict[str, Any]] = []
+    lines: list[PayrollLine] = []
     for payslip in payslips:
         payout = payslip.payout
         file_name = f"payslips/{payslip.proof.document.payslip_id}.json"
@@ -79,30 +59,17 @@ async def build_period_package(
             if check_chain
             else "not_checked"
         )
-        rows.append(
-            {
-                "payout_id": payout.id,
-                "employee_id": payout.employee_id,
-                "employee_name": names.get(payout.employee_id, ""),
-                "priority": payout.priority,
-                "fiat_amount": payout.fiat_amount,
-                "currency": payout.currency.value,
-                "zec_amount_zatoshi": payout.amount_zat,
-                "rate_fiat_per_zec": payout.rate,
-                "rate_observed_at": payout.rate_observed_at.isoformat()
-                if payout.rate_observed_at
-                else "",
-                "rate_source": payout.rate_source,
-                "network_fee_zatoshi": payout.network_fee_zat or 0,
-                "status": payout.status.value,
-                "txid": payout.txid or "",
-                "payslip_id": payslip.proof.document.payslip_id,
-                "payslip_sha256": payslip.proof.sha256,
-                "payslip_file": file_name,
-                "chain_check": chain,
-            }
+        lines.append(
+            PayrollLine(
+                payout=payout,
+                employee_name=names.get(payout.employee_id, ""),
+                payslip_id=payslip.proof.document.payslip_id,
+                payslip_sha256=payslip.proof.sha256,
+                payslip_file=file_name,
+                chain_check=chain,
+            )
         )
-    files["payroll.csv"] = _csv(rows)
+    files["payroll.xlsx"] = build_payroll_workbook(period, lines, auth.company.timezone)
 
     payout_ids = [item.payout.id for item in payslips]
     certificates = await documents_service.list_certificates(
@@ -182,23 +149,6 @@ async def _period_summary(
             for rate in rates
         ],
     }
-
-
-def _csv(rows: list[dict[str, Any]]) -> bytes:
-    buffer = io.StringIO()
-    writer = csv.DictWriter(buffer, fieldnames=PAYROLL_COLUMNS, lineterminator="\n")
-    writer.writeheader()
-    for row in rows:
-        writer.writerow({key: _csv_safe(value) for key, value in row.items()})
-    return buffer.getvalue().encode("utf-8")
-
-
-def _csv_safe(value: Any) -> str:
-    text = str(value)
-    # A spreadsheet must not run a name as a formula
-    if text[:1] in ("=", "+", "-", "@", "\t", "\r"):
-        return "'" + text
-    return text
 
 
 def _pretty_json(value: Any) -> bytes:

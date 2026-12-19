@@ -65,11 +65,7 @@ export const ZnsBindingsCard: React.FC = () => {
               <td data-mono>{binding.name}</td>
               <td>
                 <Badge tone={STATUS[binding.status].tone}>{STATUS[binding.status].label}</Badge>
-                {binding.problem && (
-                  <div data-below>
-                    <ProblemNote problem={binding.problem} />
-                  </div>
-                )}
+                {binding.problem && <ProblemNote compact problem={binding.problem} />}
               </td>
               <td data-muted>{formatDateTime(binding.checkedAt)}</td>
             </tr>

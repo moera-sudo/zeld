@@ -52,5 +52,5 @@ export const journalApi = (http: HttpClient): JournalGateway => ({
     };
   },
 
-  exportCsv: (filter) => http.getBlob(`/journal/export.csv${toQuery(filter)}`),
+  exportExcel: (filter) => http.getBlob(`/journal/export.xlsx${toQuery(filter)}`),
 });

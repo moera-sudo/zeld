@@ -63,7 +63,7 @@ _PROBLEMS: dict[str, ProblemText] = {
         Resolution.CHECK_SERVER,
     ),
     "transaction_expired": ProblemText(
-        "The transaction was not included in a block in time and expired, no money left. "
+        "The transaction was not included in a block in time and expired, no money was spent. "
         "Zeld sends it again on its own.",
         Resolution.WAIT,
     ),
@@ -97,11 +97,11 @@ _PROBLEMS: dict[str, ProblemText] = {
         Resolution.EMPLOYEE,
     ),
     "payout_cancelled": ProblemText(
-        "The payout was cancelled by the accountant, no money left. Pay it as a bonus if needed.",
+        "The payout was cancelled by the accountant, no money was sent. Pay a bonus if needed.",
         Resolution.ACCOUNTANT,
     ),
     "employee_dismissed": ProblemText(
-        "The payout was cancelled because the employee was dismissed, no money left.",
+        "The payout was cancelled because the employee was dismissed, no money was sent.",
         Resolution.ACCOUNTANT,
     ),
 }

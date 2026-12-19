@@ -1,0 +1,22 @@
+/* SPDX-License-Identifier: AGPL-3.0-or-later */
+.compact {
+  margin-left: 6px;
+}
+
+.icon {
+  flex-shrink: 0;
+  color: var(--danger);
+}
+
+.message {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text);
+}
+
+.message .icon {
+  margin-top: 2px;
+}

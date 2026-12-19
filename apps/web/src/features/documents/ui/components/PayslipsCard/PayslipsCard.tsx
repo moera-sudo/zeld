@@ -41,11 +41,7 @@ const PayslipRow: React.FC<{ payslip: Payslip }> = ({ payslip }) => {
             </Button>
           )}
         </div>
-        {issue.error && (
-          <div data-below>
-            <ErrorNotice error={issue.error} />
-          </div>
-        )}
+        <ErrorNotice compact error={issue.error} />
       </td>
     </tr>
   );
