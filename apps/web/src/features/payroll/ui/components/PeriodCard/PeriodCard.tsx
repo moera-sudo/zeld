@@ -30,7 +30,8 @@ export const PeriodCard: React.FC<{ period: PayrollPeriod }> = ({ period }) => {
   const preview = usePeriodPreview(period.id, isOpen);
   const { approve, process } = usePeriodActions();
   const status = STATUS[period.status];
-  const canSend = period.status === 'approved' || period.status === 'processing';
+  // A sending period goes on by itself: the scheduler continues it every minute
+  const canSend = period.status === 'approved';
   const error = approve.error ?? process.error;
 
   return (
@@ -62,7 +63,7 @@ export const PeriodCard: React.FC<{ period: PayrollPeriod }> = ({ period }) => {
           {canSend && (
             <Button loading={process.isPending} onClick={() => process.mutate(period.id)}>
               {!process.isPending && <Send size={16} />}
-              {period.status === 'processing' ? 'Continue sending' : 'Send payouts'}
+              Send payouts
             </Button>
           )}
         </>
