@@ -110,8 +110,3 @@
   font-size: 12px;
   color: var(--danger);
 }
-
-.hint {
-  font-size: 12px;
-  color: var(--text-muted);
-}

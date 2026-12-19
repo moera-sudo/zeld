@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: AGPL-3.0-or-later */
-/* Frame of the sign-in and invitation pages: the visual on the left, the form on the right. */
+/* Frame of the public pages: the visual on the left and the form on the right, or only the form. */
 
 .card {
   display: grid;
@@ -13,6 +13,12 @@
   box-shadow: var(--shadow-card);
   font-family: var(--font-base);
   color: var(--text);
+}
+
+.plain {
+  grid-template-columns: 1fr;
+  max-width: 480px;
+  min-height: auto;
 }
 
 .formSide {
@@ -59,7 +65,7 @@
     min-height: 0;
   }
 
-  .card > :first-child {
+  .card:not(.plain) > :first-child {
     min-height: 200px;
   }
 

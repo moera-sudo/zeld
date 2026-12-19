@@ -11,8 +11,6 @@ export interface FileFieldProps {
   accept?: string;
   placeholder?: string;
   error?: string;
-  hint?: string;
-  name?: string;
 }
 
 export const FileField: React.FC<FileFieldProps> = ({
@@ -22,8 +20,6 @@ export const FileField: React.FC<FileFieldProps> = ({
   accept,
   placeholder = 'Choose or drop a file',
   error,
-  hint,
-  name,
 }) => {
   const inputId = useId();
   const [isDragging, setDragging] = useState(false);
@@ -46,7 +42,6 @@ export const FileField: React.FC<FileFieldProps> = ({
         </span>
         <input
           id={inputId}
-          name={name}
           type="file"
           accept={accept}
           className={s.input}
@@ -57,11 +52,7 @@ export const FileField: React.FC<FileFieldProps> = ({
           onDrop={() => setDragging(false)}
         />
       </div>
-      {error ? (
-        <span className={s.error}>{error}</span>
-      ) : (
-        hint && <span className={s.hint}>{hint}</span>
-      )}
+      {error && <span className={s.error}>{error}</span>}
     </div>
   );
 };

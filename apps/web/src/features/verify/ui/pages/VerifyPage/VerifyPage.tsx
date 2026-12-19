@@ -3,12 +3,13 @@
 import React, { useState } from 'react';
 import { getErrorMessage, hasCode } from '../../../../../shared/domain/errors';
 import { Button } from '../../../../../shared/ui/Button/Button';
-import { Notice } from '../../../../../shared/ui/Notice/Notice';
 import { FileField } from '../../../../../shared/ui/FileField/FileField';
+import { Notice } from '../../../../../shared/ui/Notice/Notice';
 import { AuthCard, AuthForm } from '../../../../auth';
 import { parseCertificateFile } from '../../../domain/verifyTypes';
 import { VerificationResult } from '../../components/VerificationResult/VerificationResult';
 import { useIssuer, useVerifyCertificate } from '../../hooks/useVerify';
+import s from './VerifyPage.module.css';
 
 const NOT_A_CERTIFICATE =
   'This file is not a Zeld certificate. Choose the .json file you got from the employee.';
@@ -40,18 +41,19 @@ export const VerifyPage: React.FC = () => {
 
   return (
     <AuthCard
+      plain
       title="Check a certificate"
       subtitle={issuer.data && `Income certificates of ${issuer.data}`}
     >
       {issuer.data === null ? (
         <Notice tone="info">This company has not issued certificates yet.</Notice>
       ) : verify.data ? (
-        <>
+        <div className={s.result}>
           <VerificationResult result={verify.data} />
           <Button variant="secondary" onClick={startOver}>
             Check another file
           </Button>
-        </>
+        </div>
       ) : (
         <AuthForm
           submitLabel="Check certificate"
@@ -61,7 +63,6 @@ export const VerifyPage: React.FC = () => {
         >
           <FileField
             label="Certificate file"
-            name="certificate"
             accept=".json,application/json"
             placeholder="Choose or drop the .json file"
             file={file}
