@@ -75,6 +75,9 @@ demo: ## Fill a fresh make up installation with demo data, mock wallet only
 		cd $(API) && SETUP_CODE="$$code" ZELD_API="http://127.0.0.1:$(API_PORT)" \
 		ZELD_PUBLIC_URL="http://localhost:$(WEB_PORT)" uv run python ../../scripts/demo_seed.py
 
+demo-testnet: ## Payroll demo on the real testnet wallet: ZELD_URL=https://host [INSECURE=1] for an IP install
+	@cd $(API) && uv run python ../../scripts/demo_testnet.py --url "$${ZELD_URL:-http://localhost:$(WEB_PORT)}" $(if $(INSECURE),--insecure)
+
 # !Critically dangerous: removes the Docker volumes, so it refuses to run with a real wallet
 demo-reset: ## Delete all data of the make up installation and start it empty, mock wallet only
 	@test "$(WALLET_BACKEND)" = mock || (echo "demo-reset deletes the wallet volume, only for WALLET_BACKEND=mock" && exit 1)
