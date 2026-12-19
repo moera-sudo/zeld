@@ -4,7 +4,6 @@ import React from 'react';
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import {
   BarChart3,
-  Bell,
   CheckSquare,
   FileText,
   Gift,
@@ -29,11 +28,10 @@ import {
 } from '../../features/employee';
 import { InvitePage } from '../../features/invites';
 import { JournalPage } from '../../features/journal';
-import { NotificationsPanel } from '../../features/notifications';
 import { PayoutsPage, PayslipSlot } from '../../features/payouts';
 import { AdminApprovalsPage, SalarySettingsModal, usePayrollPeriods } from '../../features/payroll';
 import { ReportsPage } from '../../features/reports';
-import { AdminSettingsPage, ExtraSettingsTab } from '../../features/settings';
+import { AdminSettingsPage } from '../../features/settings';
 import { SetupNotice, SetupPage } from '../../features/setup';
 import { AdminUsersPage } from '../../features/users';
 import { VerifyPage } from '../../features/verify';
@@ -65,15 +63,6 @@ const ACCOUNTANT_PROBLEMS: ProblemSettings = {
 const COMPANY_PAYSLIP: PayslipSlot = (payoutId) => (
   <PayslipButton payoutId={payoutId} owner="company" />
 );
-
-const SETTINGS_TABS: ExtraSettingsTab[] = [
-  {
-    id: 'notifications',
-    label: 'Notifications',
-    icon: <Bell size={16} />,
-    content: <NotificationsPanel />,
-  },
-];
 
 const EMPLOYEE_PROBLEMS: ProblemSettings = {
   audience: 'employee',
@@ -131,7 +120,7 @@ export const AppRouter: React.FC = () => (
               <Route path="payouts" element={<PayoutsPage payslip={COMPANY_PAYSLIP} />} />
               <Route path="journal" element={<JournalPage />} />
               <Route path="reports" element={<ReportsPage />} />
-              <Route path="settings" element={<AdminSettingsPage extraTabs={SETTINGS_TABS} />} />
+              <Route path="settings" element={<AdminSettingsPage />} />
             </Route>
           </Route>
         </Route>
