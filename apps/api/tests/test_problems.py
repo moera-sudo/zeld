@@ -36,6 +36,7 @@ async def test_period_payout_and_account_explain_missing_money(
         "in_progress": 0,
         "waiting": 1,
         "failed": 0,
+        "cancelled": 0,
     }
     assert (period["problem"]["code"], period["problem"]["resolution"]) == (
         "insufficient_funds",

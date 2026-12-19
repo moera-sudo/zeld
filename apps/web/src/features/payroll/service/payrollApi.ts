@@ -35,6 +35,7 @@ interface PeriodDto {
     in_progress: number;
     waiting: number;
     failed: number;
+    cancelled: number;
   };
   payout_starts_at: string | null;
   problem: Problem | null;
@@ -88,6 +89,7 @@ const toPeriod = (dto: PeriodDto): PayrollPeriod => ({
     inProgress: dto.progress.in_progress,
     waiting: dto.progress.waiting,
     failed: dto.progress.failed,
+    cancelled: dto.progress.cancelled,
   },
   payoutStartsAt: dto.payout_starts_at,
   problem: dto.problem,

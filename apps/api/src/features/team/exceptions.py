@@ -21,6 +21,17 @@ class EmployeeNotPausedError(ConflictError):
     message = "Only a paused employee can be resumed"
 
 
+class EmployeeDismissedError(ConflictError):
+    code = "employee_dismissed"
+    message = "The employee is dismissed, restore them first"
+    resolution = Resolution.ACCOUNTANT
+
+
+class EmployeeNotDismissedError(ConflictError):
+    code = "employee_not_dismissed"
+    message = "Only a dismissed employee can be restored"
+
+
 class InvalidAddressError(AppError):
     status_code = HTTPStatus.UNPROCESSABLE_ENTITY
     code = "invalid_address"

@@ -1,0 +1,24 @@
+info:
+  name: "Dismiss employee"
+  type: http
+  seq: 11
+http:
+  method: POST
+  url: "{{baseUrl}}/api/team/employees/{{dismissEmployeeId}}/dismiss"
+  auth:
+    type: bearer
+    token: "{{accountantToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.employee.status
+      operator: eq
+      value: "dismissed"
+    - expression: res.body.cancelled_payouts
+      operator: eq
+      value: "0"
+    - expression: res.body.payouts_in_flight
+      operator: eq
+      value: "0"

@@ -11,7 +11,7 @@ esac
 
 PORT=8011
 WORK_DIR=$(mktemp -d)
-export WALLET_BACKEND=mock WALLET_MOCK_STATE_FILE="$WORK_DIR/wallet.json" ENVIRONMENT=development
+export WALLET_BACKEND=mock WALLET_MOCK_STATE_FILE="$WORK_DIR/wallet.json" ZNS_BACKEND=mock ENVIRONMENT=development
 
 uv run python - <<'PYTHON'
 import asyncio

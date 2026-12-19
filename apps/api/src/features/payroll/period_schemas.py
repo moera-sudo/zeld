@@ -29,6 +29,7 @@ class PeriodProgress(BaseModel):
     in_progress: int = Field(default=0, ge=0, description="Sent or being sent")
     waiting: int = Field(default=0, ge=0, description="Not sent yet, see `problem`")
     failed: int = Field(default=0, ge=0, description="Not paid, retry them on the payouts page")
+    cancelled: int = Field(default=0, ge=0, description="Cancelled by the accountant, not paid")
 
 
 class PayrollPeriodResponse(BaseModel):

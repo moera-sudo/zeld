@@ -19,6 +19,8 @@ from src.features.payouts.exceptions import (
     EmployeeNotPayableError,
     PayoutAddressChangedError,
     PayoutFrozenError,
+    PayoutInFlightError,
+    PayoutNotCancellableError,
     PayoutNotFoundError,
 )
 from src.features.payouts.models import Payout
@@ -60,6 +62,12 @@ class Payroll:
     async def reload(self, payout: Payout) -> Payout:
         async with self.sessions() as db:
             return await payouts_service.get_payout(db, self.company.id, payout.id)
+
+    async def cancel(self, payout: Payout) -> Payout:
+        async with self.sessions() as db:
+            return await payouts_service.cancel(
+                db, self.wallet, self.company.id, payout.id, user_id=None
+            )
 
     async def reserved(self) -> int:
         async with self.sessions() as db:
@@ -381,3 +389,69 @@ async def test_api(accountant: AsyncClient, session: AsyncSession) -> None:
     accountant.headers.pop("Authorization")
     for method, path in [("GET", "/api/payouts"), *requests]:
         assert (await accountant.request(method, path)).status_code == 401
+
+
+async def test_cancelled_payout_is_never_sent(payroll: Payroll) -> None:
+    payout = await payroll.prepare(replace(payroll.data, amount_zat=50 * TAZ))
+    assert (await payroll.execute(payout)).error_code == "insufficient_funds"
+    cancelled = await payroll.cancel(payout)
+    assert (cancelled.status, cancelled.error_code) == (PayoutStatus.CANCELLED, "payout_cancelled")
+
+    payroll.wallet.deposit(50 * TAZ)
+    payroll.wallet.mine(10)
+    assert (await payroll.execute(payout)).status is PayoutStatus.CANCELLED
+    assert payroll.transactions == 0
+    async with payroll.sessions() as db:
+        actions = await db.scalars(select(JournalEntry.action))
+        assert "payout.cancelled" in set(actions)
+
+
+async def test_payout_that_may_have_left_cannot_be_cancelled(payroll: Payroll) -> None:
+    unknown = await payroll.prepare()
+    payroll.wallet.fail_next(MockFault.TIMEOUT_AFTER_SEND)
+    assert (await payroll.execute(unknown)).status is PayoutStatus.UNKNOWN
+    with pytest.raises(PayoutNotCancellableError):
+        await payroll.cancel(unknown)
+
+    await payroll.reconcile()
+    assert (await payroll.reload(unknown)).status is PayoutStatus.SENT
+    with pytest.raises(PayoutNotCancellableError):
+        await payroll.cancel(unknown)
+    assert payroll.transactions == 1
+
+
+async def test_frozen_payout_is_cancelled_only_without_a_live_transaction(
+    payroll: Payroll,
+) -> None:
+    payout = await payroll.prepare()
+    await payroll.execute(payout)
+    # The database says pending, but the wallet has the transaction: the wallet wins
+    async with payroll.sessions() as db:
+        await db.execute(update(Payout).values(status=PayoutStatus.PENDING))
+        await db.commit()
+    with pytest.raises(PayoutInFlightError):
+        await payroll.cancel(payout)
+    assert (await payroll.reload(payout)).status is PayoutStatus.PENDING
+
+
+async def test_lost_request_can_be_cancelled(payroll: Payroll) -> None:
+    payout = await payroll.prepare()
+    payroll.wallet.fail_next(MockFault.TIMEOUT_BEFORE_SEND)
+    await payroll.execute(payout)
+    await payroll.reconcile()
+    assert (await payroll.reload(payout)).is_frozen
+    assert (await payroll.cancel(payout)).status is PayoutStatus.CANCELLED
+    assert (await payroll.execute(payout)).status is PayoutStatus.CANCELLED
+    assert payroll.transactions == 0
+
+
+async def test_expired_transaction_can_be_cancelled(payroll: Payroll) -> None:
+    payout = await payroll.prepare()
+    payroll.wallet.chain.mining_paused = True
+    await payroll.execute(payout)
+    payroll.wallet.mine(135)
+    await payroll.reconcile()
+    assert (await payroll.reload(payout)).error_code == "transaction_expired"
+    assert (await payroll.cancel(payout)).status is PayoutStatus.CANCELLED
+    payroll.wallet.chain.mining_paused = False
+    assert (await payroll.execute(payout)).status is PayoutStatus.CANCELLED

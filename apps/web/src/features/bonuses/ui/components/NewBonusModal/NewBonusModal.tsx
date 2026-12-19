@@ -41,6 +41,7 @@ export const NewBonusModal: React.FC<{ onClose: () => void }> = ({ onClose }) =>
               value={field.value}
               onChange={field.onChange}
               emptyLabel="Choose the employee"
+              hideDismissed
               error={errors.employeeId?.message ?? serverErrors.employee_id}
             />
           )}

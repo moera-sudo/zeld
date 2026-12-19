@@ -10,4 +10,5 @@ export const PAYOUT_STATUS: Record<PayoutStatus, { label: string; tone: BadgeTon
   sent: { label: 'Sent', tone: 'info' },
   confirmed: { label: 'Confirmed', tone: 'success' },
   failed: { label: 'Failed', tone: 'danger' },
+  cancelled: { label: 'Cancelled', tone: 'neutral' },
 };

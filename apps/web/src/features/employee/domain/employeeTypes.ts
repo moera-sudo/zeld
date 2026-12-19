@@ -6,7 +6,7 @@ import { Problem } from '../../../shared/domain/problem';
 import { Currency } from '../../../shared/domain/types';
 import type { PayoutStatus } from '../../payouts';
 
-export type EmployeeStatus = 'invited' | 'pending_verification' | 'active' | 'paused';
+export type EmployeeStatus = 'invited' | 'pending_verification' | 'active' | 'paused' | 'dismissed';
 
 export interface EmployeeProfile {
   fullName: string;

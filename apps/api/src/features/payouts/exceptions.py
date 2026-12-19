@@ -50,3 +50,14 @@ class PayoutAlreadySentError(ConflictError):
 class PayoutOutcomeUnknownError(ConflictError):
     code = "payout_outcome_unknown"
     message = "It is not known yet whether the money has left, try again later"
+
+
+class PayoutNotCancellableError(ConflictError):
+    code = "payout_not_cancellable"
+    message = "Only a payout that has not been sent can be cancelled"
+
+
+class PayoutInFlightError(ConflictError):
+    code = "payout_in_flight"
+    message = "The wallet still has a transaction of this payout, it cannot be cancelled now"
+    resolution = Resolution.WAIT

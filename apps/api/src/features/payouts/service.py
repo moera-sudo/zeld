@@ -10,13 +10,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from src.features.auth.service import CurrentAuth
 from src.features.journal import service as journal_service
 from src.features.payouts.config import payout_settings
-from src.features.payouts.constants import PayoutStatus
+from src.features.payouts.constants import CancelReason, PayoutStatus
 from src.features.payouts.exceptions import (
     AddressCheckPauseError,
     EmployeeNotPayableError,
     PayoutAddressChangedError,
     PayoutAlreadySentError,
     PayoutFrozenError,
+    PayoutInFlightError,
+    PayoutNotCancellableError,
     PayoutNotFoundError,
     PayoutOutcomeUnknownError,
     PayoutPausedError,
@@ -44,6 +46,8 @@ logger = logging.getLogger(__name__)
 # Trying again will not help. Other refusals are temporary: no money, a locked wallet and so on
 PERMANENT_ERRORS = (InvalidRecipientError, AccountNotFoundError, IdempotencyConflictError)
 CAN_BE_SENT = (PayoutStatus.PENDING, PayoutStatus.FAILED)
+# The same set: no money has left, as far as the wallet knows
+CAN_BE_CANCELLED = CAN_BE_SENT
 # The money may be gone, but the balance does not show it yet
 RESERVED = (PayoutStatus.SENDING, PayoutStatus.UNKNOWN)
 
@@ -223,6 +227,63 @@ async def retry(
     return await execute(db, wallet, auth.company.id, payout_id)
 
 
+async def cancel(
+    db: AsyncSession,
+    wallet: WalletClient,
+    company_id: uuid.UUID,
+    payout_id: uuid.UUID,
+    *,
+    user_id: uuid.UUID | None,
+    reason: CancelReason = CancelReason.BY_ACCOUNTANT,
+) -> Payout:
+    """Stop a payout that has not left. Commits. The idempotency key stays taken for good."""
+    payout = await get_payout(db, company_id, payout_id)
+    if payout.status not in CAN_BE_CANCELLED:
+        raise PayoutNotCancellableError
+    if payout.is_frozen:
+        # !Critically dangerous: the wallet may have seen it, cancel only what can never be mined
+        result = await wallet.get_send_by_key(payout.idempotency_key)
+        if result is not None and result.state is not SendState.EXPIRED:
+            raise PayoutInFlightError
+
+    payout = await get_payout(db, company_id, payout_id, lock=True)
+    # The scheduler may have started sending while the wallet was asked
+    if payout.status not in CAN_BE_CANCELLED:
+        raise PayoutNotCancellableError
+    payout.status = PayoutStatus.CANCELLED
+    payout.error_code = reason
+    _add_journal_entry(db, payout, "payout.cancelled", user_id)
+    await db.commit()
+    logger.info("Payout %s cancelled: %s", payout.id, reason)
+    return payout
+
+
+async def list_cancellable_ids(
+    db: AsyncSession, company_id: uuid.UUID, employee_id: uuid.UUID
+) -> list[uuid.UUID]:
+    """Payouts of the employee that have not left yet."""
+    ids = await db.scalars(
+        select(Payout.id).where(
+            Payout.company_id == company_id,
+            Payout.employee_id == employee_id,
+            Payout.status.in_(CAN_BE_CANCELLED),
+        )
+    )
+    return list(ids)
+
+
+async def count_in_flight(db: AsyncSession, company_id: uuid.UUID, employee_id: uuid.UUID) -> int:
+    """Payouts of the employee that may have left already."""
+    ids = await db.scalars(
+        select(Payout.id).where(
+            Payout.company_id == company_id,
+            Payout.employee_id == employee_id,
+            Payout.status.in_([PayoutStatus.SENDING, PayoutStatus.UNKNOWN, PayoutStatus.SENT]),
+        )
+    )
+    return len(list(ids))
+
+
 async def get_reserved_amount(db: AsyncSession, company_id: uuid.UUID) -> int:
     """Zatoshi of payouts with an unknown outcome. Subtract it from the spendable balance."""
     amounts = await db.scalars(
@@ -269,7 +330,7 @@ async def _start_sending(
 
 async def _resolve_recipient(db: AsyncSession, payout: Payout, employee: Employee) -> str:
     """The address to pay. Raises PayoutPausedError while the payout has to wait."""
-    if employee.status in (EmployeeStatus.INVITED, EmployeeStatus.PAUSED):
+    if employee.status in (EmployeeStatus.INVITED, EmployeeStatus.PAUSED, EmployeeStatus.DISMISSED):
         raise EmployeeNotPayableError
     # **Important: a new ZNS address is not trusted until the employee proves it
     if await zns_service.is_payout_paused(db, employee.id):

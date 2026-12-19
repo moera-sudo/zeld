@@ -21,6 +21,7 @@ from src.features.invites.models import Invite
 from src.features.invites.schemas import RegisterRequest, ResetPasswordRequest
 from src.features.team import service as team_service
 from src.features.team.constants import EmployeeStatus
+from src.features.team.exceptions import EmployeeDismissedError
 from src.features.team.models import Company, Employee
 from src.utils.security import generate_token, hash_token
 
@@ -48,6 +49,8 @@ async def create_invite(
     if auth.company.public_url is None:
         raise PublicUrlMissingError
     employee = await team_service.get_employee(db, auth.company.id, employee_id)
+    if employee.status is EmployeeStatus.DISMISSED:
+        raise EmployeeDismissedError
     purpose = _get_purpose(employee)
 
     token = generate_token()

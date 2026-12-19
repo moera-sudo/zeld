@@ -2,9 +2,18 @@
 // People who are paid by the company. The accountant is created by the setup wizard.
 import { z } from 'zod';
 
-export type UserStatus = 'invited' | 'pending_verification' | 'active' | 'paused';
+export type UserStatus = 'invited' | 'pending_verification' | 'active' | 'paused' | 'dismissed';
 
-export const USER_STATUSES: UserStatus[] = ['invited', 'pending_verification', 'active', 'paused'];
+export const USER_STATUSES: UserStatus[] = [
+  'invited',
+  'pending_verification',
+  'active',
+  'paused',
+  'dismissed',
+];
+
+// In the archive: cannot sign in and is not paid, the history stays
+export const isDismissed = (user: CompanyUser): boolean => user.status === 'dismissed';
 
 export interface CompanyUser {
   id: string;
@@ -20,6 +29,12 @@ export interface UserProfile {
   // Null clears the field
   nickname: string | null;
   jobTitle: string | null;
+}
+
+export interface Dismissal {
+  cancelledPayouts: number;
+  // Payouts that may have left already: they arrive as usual
+  payoutsInFlight: number;
 }
 
 export interface InviteLink {

@@ -20,7 +20,7 @@ from src.features.bonuses.schemas import CreateBonusRequest
 from src.features.journal import service as journal_service
 from src.features.payouts import service as payouts_service
 from src.features.payouts.constants import PayoutKind, PayoutStatus
-from src.features.payouts.exceptions import PayoutPausedError
+from src.features.payouts.exceptions import EmployeeNotPayableError
 from src.features.payouts.models import Payout
 from src.features.payouts.schemas import PayoutData
 from src.features.payroll import period_service
@@ -135,7 +135,8 @@ async def send_waiting_bonus(
         return payout
     try:
         return await payouts_service.execute(db, wallet, company_id, payout_id)
-    except PayoutPausedError:
+    except EmployeeNotPayableError:
+        # Paused, dismissed or waiting for an address check: the accountant decides, not the queue
         return await payouts_service.get_payout(db, company_id, payout_id)
 
 

@@ -25,6 +25,8 @@ export interface PeriodProgress {
   // Not sent yet: they wait for money, the wallet or the employee
   waiting: number;
   failed: number;
+  // Cancelled by the accountant before they left
+  cancelled: number;
 }
 
 export interface PayrollPeriod {

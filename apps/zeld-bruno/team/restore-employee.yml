@@ -1,0 +1,18 @@
+info:
+  name: "Restore employee"
+  type: http
+  seq: 15
+http:
+  method: POST
+  url: "{{baseUrl}}/api/team/employees/{{dismissEmployeeId}}/restore"
+  auth:
+    type: bearer
+    token: "{{accountantToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.status
+      operator: eq
+      value: "invited"

@@ -1,0 +1,28 @@
+info:
+  name: "Create bonus bigger than the balance"
+  type: http
+  seq: 10
+http:
+  method: POST
+  url: "{{baseUrl}}/api/bonuses"
+  body:
+    type: json
+    data: |-
+      {
+        "employee_id": "{{employeeId}}",
+        "amount": "1000000.00",
+        "currency": "USD",
+        "reason": "Too generous"
+      }
+  auth:
+    type: bearer
+    token: "{{accountantToken}}"
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("bigBonusId", res.body.id);
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "201"

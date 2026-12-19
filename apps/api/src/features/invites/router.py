@@ -22,7 +22,7 @@ from src.features.invites.schemas import (
     StartInviteRequest,
     StartInviteResponse,
 )
-from src.features.team.exceptions import EmployeeNotFoundError
+from src.features.team.exceptions import EmployeeDismissedError, EmployeeNotFoundError
 
 router = APIRouter(tags=["Invites"])
 
@@ -37,7 +37,11 @@ router = APIRouter(tags=["Invites"])
         "password. The link lives 5 minutes by default and replaces the previous one."
     ),
     responses=error_responses(
-        UnauthorizedError, AccountantOnlyError, EmployeeNotFoundError, PublicUrlMissingError
+        UnauthorizedError,
+        AccountantOnlyError,
+        EmployeeNotFoundError,
+        EmployeeDismissedError,
+        PublicUrlMissingError,
     ),
 )
 async def create_invite(

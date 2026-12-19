@@ -12,6 +12,8 @@ class EmployeeStatus(StrEnum):
     PENDING_VERIFICATION = "pending_verification"
     ACTIVE = "active"
     PAUSED = "paused"
+    # In the archive: cannot sign in, is not paid, the history stays
+    DISMISSED = "dismissed"
 
 
 class AddressStatus(StrEnum):

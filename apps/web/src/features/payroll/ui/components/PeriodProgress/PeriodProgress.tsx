@@ -11,6 +11,7 @@ export const PeriodProgress: React.FC<{ progress: Progress }> = ({ progress }) =
     progress.inProgress > 0 && `${progress.inProgress} on the way`,
     progress.waiting > 0 && `${progress.waiting} waiting`,
     progress.failed > 0 && `${progress.failed} failed`,
+    progress.cancelled > 0 && `${progress.cancelled} cancelled`,
   ].filter(Boolean);
 
   return (

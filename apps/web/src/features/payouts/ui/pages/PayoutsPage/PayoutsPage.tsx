@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
 // Every payout of the company with its state, and a retry for the failed ones.
 import React, { useState } from 'react';
-import { RotateCcw } from 'lucide-react';
+import { Ban, RotateCcw } from 'lucide-react';
 import { getErrorMessage } from '../../../../../shared/domain/errors';
 import { formatCoins } from '../../../../../shared/domain/money';
 import { formatDateTime, formatFiat } from '../../../../../shared/lib/format';
@@ -14,12 +14,14 @@ import { SelectField } from '../../../../../shared/ui/SelectField/SelectField';
 import { TableCard } from '../../../../../shared/ui/TableCard/TableCard';
 import { EmployeeSelect, useEmployeeNames } from '../../../../users';
 import {
+  canCancel,
   canRetry,
   Payout,
   PAYOUT_KIND,
   PAYOUT_STATUSES,
   PayoutStatus,
 } from '../../../domain/payoutTypes';
+import { CancelPayoutModal } from '../../components/CancelPayoutModal/CancelPayoutModal';
 import { PayoutStatusBadge } from '../../components/PayoutStatusBadge/PayoutStatusBadge';
 import { PAYOUT_STATUS } from '../../components/PayoutStatusBadge/payoutStatusLook';
 import { TransferId } from '../../components/TransferId/TransferId';
@@ -35,6 +37,7 @@ const PayoutRow: React.FC<{ payout: Payout; employeeName: string; payslip?: Pays
   payslip,
 }) => {
   const retry = useRetryPayout();
+  const [isCancelling, setIsCancelling] = useState(false);
 
   return (
     <tr>
@@ -68,8 +71,21 @@ const PayoutRow: React.FC<{ payout: Payout; employeeName: string; payslip?: Pays
               Retry
             </Button>
           )}
+          {canCancel(payout) && (
+            <Button variant="ghost" size="sm" onClick={() => setIsCancelling(true)}>
+              <Ban size={14} />
+              Cancel
+            </Button>
+          )}
         </div>
         {retry.error && <span className={s.error}>{getErrorMessage(retry.error)}</span>}
+        {isCancelling && (
+          <CancelPayoutModal
+            payout={payout}
+            employeeName={employeeName}
+            onClose={() => setIsCancelling(false)}
+          />
+        )}
       </td>
     </tr>
   );

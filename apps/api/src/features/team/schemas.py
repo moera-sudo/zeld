@@ -56,7 +56,20 @@ class EmployeeResponse(BaseModel):
     status: EmployeeStatus = Field(
         description=(
             "`invited`: has not registered yet, `pending_verification`: the address is not "
-            "confirmed, `active`: can be paid, `paused`: payouts are stopped"
+            "confirmed, `active`: can be paid, `paused`: payouts are stopped, `dismissed`: in the "
+            "archive, cannot sign in and is not paid"
         )
     )
     created_at: datetime
+
+
+class DismissEmployeeResponse(BaseModel):
+    employee: EmployeeResponse
+    cancelled_payouts: int = Field(ge=0, description="Payouts that had not left and are cancelled")
+    payouts_in_flight: int = Field(
+        ge=0,
+        description=(
+            "Payouts that may have left already. They are not touched and arrive as usual, or "
+            "fail and can be cancelled later on the payouts page"
+        ),
+    )

@@ -36,6 +36,12 @@ export const useUsersMutations = () => {
         usersGateway.setPaused(userId, isPaused),
       onSettled,
     }),
+    // Payouts, periods and bonuses change too, so everything is fetched again
+    dismissUser: useMutation({
+      mutationFn: usersGateway.dismissUser,
+      onSettled: () => queryClient.invalidateQueries(),
+    }),
+    restoreUser: useMutation({ mutationFn: usersGateway.restoreUser, onSettled }),
   };
 };
 

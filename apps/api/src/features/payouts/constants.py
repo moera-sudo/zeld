@@ -19,3 +19,11 @@ class PayoutStatus(StrEnum):
     CONFIRMED = "confirmed"
     # The wallet has refused for good, a person has to look at error_code
     FAILED = "failed"
+    # Stopped by the accountant before any money left, never sent. error_code tells why
+    CANCELLED = "cancelled"
+
+
+class CancelReason(StrEnum):
+    # error_code of a cancelled payout
+    BY_ACCOUNTANT = "payout_cancelled"
+    EMPLOYEE_DISMISSED = "employee_dismissed"

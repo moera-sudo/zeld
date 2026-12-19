@@ -96,6 +96,14 @@ _PROBLEMS: dict[str, ProblemText] = {
         "The wallet refused the address of the employee. Ask them to add a new address.",
         Resolution.EMPLOYEE,
     ),
+    "payout_cancelled": ProblemText(
+        "The payout was cancelled by the accountant, no money left. Pay it as a bonus if needed.",
+        Resolution.ACCOUNTANT,
+    ),
+    "employee_dismissed": ProblemText(
+        "The payout was cancelled because the employee was dismissed, no money left.",
+        Resolution.ACCOUNTANT,
+    ),
 }
 
 
@@ -121,6 +129,10 @@ _EMPLOYEE_TEXTS: dict[str, ProblemText] = {
     "invalid_recipient": ProblemText(
         "Your payout address was refused. Add a new address in the cabinet.",
         Resolution.EMPLOYEE,
+    ),
+    "payout_cancelled": ProblemText(
+        "The accountant cancelled this payout, no money was sent. Ask the accountant.",
+        Resolution.ACCOUNTANT,
     ),
 }
 _EMPLOYEE_WAIT = ProblemText(

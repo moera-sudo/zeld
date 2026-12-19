@@ -1,0 +1,15 @@
+info:
+  name: "Cancel payout as employee"
+  type: http
+  seq: 7
+http:
+  method: POST
+  url: "{{baseUrl}}/api/payouts/{{payoutId}}/cancel"
+  auth:
+    type: bearer
+    token: "{{employeeToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "403"

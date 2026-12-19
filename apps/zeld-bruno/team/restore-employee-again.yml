@@ -1,0 +1,18 @@
+info:
+  name: "Restore employee: not dismissed"
+  type: http
+  seq: 16
+http:
+  method: POST
+  url: "{{baseUrl}}/api/team/employees/{{dismissEmployeeId}}/restore"
+  auth:
+    type: bearer
+    token: "{{accountantToken}}"
+runtime:
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "409"
+    - expression: res.body.code
+      operator: eq
+      value: "employee_not_dismissed"

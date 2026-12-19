@@ -71,6 +71,7 @@ FINISHED_OR_ACTIVE_STATUSES = (
     PayrollPeriodStatus.PARTIAL,
     PayrollPeriodStatus.COMPLETED,
 )
+FINAL_PAYOUT_STATUSES = {PayoutStatus.CONFIRMED, PayoutStatus.FAILED, PayoutStatus.CANCELLED}
 IN_FLIGHT_STATUSES = (PayoutStatus.SENDING, PayoutStatus.SENT, PayoutStatus.UNKNOWN)
 PAUSE_CODES = {
     error.code for error in (PayoutPausedError, ZnsAddressChangedPauseError, AddressCheckPauseError)
@@ -293,13 +294,23 @@ async def _fail_payout(
     logger.warning("Payout %s failed: %s", payout_id, error_code)
 
 
+async def refresh_period_status(
+    db: AsyncSession, company_id: uuid.UUID, period_id: uuid.UUID
+) -> PayrollPeriod:
+    """Finish a started period whose payouts are all final, e.g. after a cancellation. Commits."""
+    period = await get_period(db, company_id, period_id)
+    if period.status not in (PayrollPeriodStatus.PROCESSING, PayrollPeriodStatus.PARTIAL):
+        return period
+    return await _update_period_status(db, company_id, period_id)
+
+
 async def _update_period_status(
     db: AsyncSession, company_id: uuid.UUID, period_id: uuid.UUID
 ) -> PayrollPeriod:
     statuses = {payout.status for payout in await _period_payouts(db, period_id)}
     period = await get_period(db, company_id, period_id, lock=True)
     all_paid = statuses == {PayoutStatus.CONFIRMED} and period.excluded_payee_count == 0
-    all_final = bool(statuses) and statuses <= {PayoutStatus.CONFIRMED, PayoutStatus.FAILED}
+    all_final = bool(statuses) and statuses <= FINAL_PAYOUT_STATUSES
     if all_paid and period.status is not PayrollPeriodStatus.COMPLETED:
         period.status = PayrollPeriodStatus.COMPLETED
         period.completed_at = datetime.now(UTC)
@@ -415,6 +426,7 @@ def _describe_period(
         in_progress=sum(status in IN_FLIGHT_STATUSES for status in statuses),
         waiting=statuses.count(PayoutStatus.PENDING),
         failed=statuses.count(PayoutStatus.FAILED),
+        cancelled=statuses.count(PayoutStatus.CANCELLED),
     )
     response = PayrollPeriodResponse.model_validate(period)
     response.progress = progress
@@ -477,7 +489,11 @@ async def _calculate_lines(
                 EmployeeAddress.status == AddressStatus.VERIFIED,
             ),
         )
-        .where(Employee.company_id == period.company_id)
+        # The archive is not a payee at all, not even an excluded one
+        .where(
+            Employee.company_id == period.company_id,
+            Employee.status != EmployeeStatus.DISMISSED,
+        )
         .order_by(Employee.id)
     )
     employee_rows = list(rows)

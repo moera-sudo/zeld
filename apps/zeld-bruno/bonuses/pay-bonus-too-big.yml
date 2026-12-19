@@ -1,0 +1,25 @@
+info:
+  name: "Pay bonus: not enough money"
+  type: http
+  seq: 11
+http:
+  method: POST
+  url: "{{baseUrl}}/api/bonuses/{{bigBonusId}}/pay"
+  auth:
+    type: bearer
+    token: "{{accountantToken}}"
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("bigBonusPayoutId", res.body.payout.id);
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "200"
+    - expression: res.body.payout.status
+      operator: eq
+      value: "pending"
+    - expression: res.body.payout.error_code
+      operator: eq
+      value: "insufficient_funds"

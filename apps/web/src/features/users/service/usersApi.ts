@@ -2,7 +2,7 @@
 // Employee and invite endpoints of the Zeld API.
 import { HttpClient } from '../../../shared/http/httpClient';
 import { UsersGateway } from '../application/ports';
-import { CompanyUser, InviteLink, UserProfile, UserStatus } from '../domain/userTypes';
+import { CompanyUser, Dismissal, InviteLink, UserProfile, UserStatus } from '../domain/userTypes';
 
 interface EmployeeDto {
   id: string;
@@ -11,6 +11,12 @@ interface EmployeeDto {
   job_title: string | null;
   status: UserStatus;
   created_at: string;
+}
+
+interface DismissalDto {
+  employee: EmployeeDto;
+  cancelled_payouts: number;
+  payouts_in_flight: number;
 }
 
 interface InviteDto {
@@ -54,5 +60,14 @@ export const usersApi = (http: HttpClient): UsersGateway => ({
 
   setPaused: async (userId, isPaused) => {
     await http.post(`${PATH}/${userId}/${isPaused ? 'pause' : 'resume'}`);
+  },
+
+  dismissUser: async (userId): Promise<Dismissal> => {
+    const dto = await http.post<DismissalDto>(`${PATH}/${userId}/dismiss`);
+    return { cancelledPayouts: dto.cancelled_payouts, payoutsInFlight: dto.payouts_in_flight };
+  },
+
+  restoreUser: async (userId) => {
+    await http.post(`${PATH}/${userId}/restore`);
   },
 });

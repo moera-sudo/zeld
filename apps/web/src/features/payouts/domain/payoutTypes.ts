@@ -4,7 +4,8 @@ import { Zatoshi } from '../../../shared/domain/money';
 import { Problem } from '../../../shared/domain/problem';
 import { Currency } from '../../../shared/domain/types';
 
-export type PayoutStatus = 'pending' | 'sending' | 'unknown' | 'sent' | 'confirmed' | 'failed';
+export type PayoutStatus =
+  'pending' | 'sending' | 'unknown' | 'sent' | 'confirmed' | 'failed' | 'cancelled';
 
 export const PAYOUT_STATUSES: PayoutStatus[] = [
   'pending',
@@ -13,6 +14,7 @@ export const PAYOUT_STATUSES: PayoutStatus[] = [
   'sent',
   'confirmed',
   'failed',
+  'cancelled',
 ];
 
 export type PayoutKind = 'salary' | 'bonus';
@@ -47,3 +49,6 @@ export interface PayoutFilter {
 // **Important: a payout with an unknown outcome is never sent again until the wallet proves it expired
 export const canRetry = (payout: Payout): boolean =>
   payout.status === 'failed' || payout.status === 'pending';
+
+// The same payouts: no money has left. The API still asks the wallet about a frozen one
+export const canCancel = canRetry;

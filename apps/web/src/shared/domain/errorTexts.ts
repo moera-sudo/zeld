@@ -66,6 +66,8 @@ export const ERROR_TEXTS: Record<string, string> = {
   employee_not_found: 'This employee was not found. Reload the page.',
   employee_not_active: 'Only an active employee can be paused.',
   employee_not_paused: 'Only a paused employee can be resumed.',
+  employee_dismissed: 'This employee is dismissed. Restore them first.',
+  employee_not_dismissed: 'Only a dismissed employee can be restored.',
   employee_not_payable:
     'This employee cannot be paid yet: they are paused or have not confirmed their payout address.',
   invalid_address: 'This is not a Zcash address. Copy it from your Zcash wallet again.',
@@ -103,6 +105,9 @@ export const ERROR_TEXTS: Record<string, string> = {
   // Payouts and bonuses
   payout_not_found: 'This payout was not found. Reload the page.',
   payout_already_sent: 'This payout has already been sent.',
+  payout_not_cancellable: 'Only a payout that has not been sent can be cancelled.',
+  payout_in_flight:
+    'The wallet still has a transfer for this payout, so it cannot be cancelled now. Try again later.',
   payout_outcome_unknown:
     'It is not clear yet whether the money has left. Zeld is checking, try again later.',
   payout_frozen: 'This payout may already be on its way, so it cannot be changed.',

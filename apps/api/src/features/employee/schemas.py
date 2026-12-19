@@ -75,5 +75,5 @@ class MyPayoutResponse(BaseModel):
         if self.status in (PayoutStatus.SENT, PayoutStatus.CONFIRMED):
             return None
         return problems.describe_for_employee(
-            self.error_code, failed=self.status is PayoutStatus.FAILED
+            self.error_code, failed=self.status in (PayoutStatus.FAILED, PayoutStatus.CANCELLED)
         )

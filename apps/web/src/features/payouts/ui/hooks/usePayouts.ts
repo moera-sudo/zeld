@@ -20,6 +20,16 @@ export const usePayouts = (filter: PayoutFilter) => {
   });
 };
 
+// A cancellation also changes periods and bonuses, so everything is fetched again
+export const useCancelPayout = () => {
+  const { payoutsGateway } = useContainer();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: payoutsGateway.cancelPayout,
+    onSettled: () => queryClient.invalidateQueries(),
+  });
+};
+
 export const useRetryPayout = () => {
   const { payoutsGateway } = useContainer();
   const queryClient = useQueryClient();

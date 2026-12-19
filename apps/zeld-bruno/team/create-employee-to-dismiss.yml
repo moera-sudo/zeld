@@ -1,0 +1,25 @@
+info:
+  name: "Add employee who leaves"
+  type: http
+  seq: 10
+http:
+  method: POST
+  url: "{{baseUrl}}/api/team/employees"
+  body:
+    type: json
+    data: |-
+      {
+        "full_name": "Leaving Person"
+      }
+  auth:
+    type: bearer
+    token: "{{accountantToken}}"
+runtime:
+  scripts:
+    - type: after-response
+      code: |-
+        bru.setVar("dismissEmployeeId", res.body.id);
+  assertions:
+    - expression: res.status
+      operator: eq
+      value: "201"

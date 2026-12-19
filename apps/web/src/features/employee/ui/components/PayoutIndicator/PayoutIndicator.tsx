@@ -15,6 +15,8 @@ const STATES: Record<EmployeeStatus, { text: string; tone: StatusTone }> = {
   pending_verification: { text: 'Confirm address', tone: 'problem' },
   invited: { text: 'Confirm address', tone: 'problem' },
   paused: { text: 'Payouts paused', tone: 'problem' },
+  // Never shown: a dismissed employee cannot sign in
+  dismissed: { text: 'Dismissed', tone: 'problem' },
 };
 
 export const PayoutIndicator: React.FC = () => {

@@ -53,4 +53,7 @@ export const payoutsApi = (http: HttpClient): PayoutsGateway => ({
 
   retryPayout: async (payoutId) =>
     toPayout(await http.post<PayoutDto>(`/payouts/${payoutId}/retry`)),
+
+  cancelPayout: async (payoutId) =>
+    toPayout(await http.post<PayoutDto>(`/payouts/${payoutId}/cancel`)),
 });
