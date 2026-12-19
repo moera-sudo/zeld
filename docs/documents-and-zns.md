@@ -30,6 +30,19 @@ A bank needs no viewing key and no account:
 - Offline: take the key from `GET /api/verify/keys`, build the canonical JSON of `payload`, check the
   SHA-256 and the Ed25519 signature with any standard library.
 
+### Limit of a self-hosted installation
+
+The bank must reach the server of the company to open `/verify`. That works when Zeld runs on a
+public domain, it does not work for an installation by IP inside an office network. Offline the bank
+can check the hash and the signature, but it cannot tell by itself that the key belongs to the
+company, and it cannot compare the memo with the payslip: the memo is encrypted and only the wallets
+of the company and the employee read it.
+
+Verification for every bank therefore needs central Zeld servers, see [future.md](future.md):
+companies publish their public keys there, and a public verification page checks any certificate
+against them. Until then, the company publishes the fingerprint of its key, e.g. on its website, and
+installations that must serve banks run on a public domain.
+
 ## Audit package
 
 `GET /api/documents/periods/{period_id}/audit-package` (accountant, recent password) is a ZIP with
