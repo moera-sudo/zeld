@@ -273,7 +273,7 @@ Most of the project was completed before the official start of the hackathon (in
 All rules (licenses) for using third-party code (in our case, libraries and Zcash developer tools) were observed.
 
 ## 8. Demo
-- Link to your video presentation:
+- Link to your video presentation: https://t.me/zcashkz/595/1911
 
 For more information about the project, please see [OVERVIEW.md](OVERVIEW.md) 
 
