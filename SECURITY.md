@@ -34,7 +34,7 @@ Short answer: Yes, the `zeld` command-line utility written in Go is just a conve
 3. **Build it yourself instead.** Skip our binaries and images completely:
    ```bash
    git clone https://github.com/moera-sudo/zeld.git && cd zeld
-   git checkout v0.4.0
+   git checkout v0.4.1
    cd cli && go build -o zeld .    # the command-line utility from source
    cd .. && make up                # or the whole app: every Zeld image is built locally from source
    ```

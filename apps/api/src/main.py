@@ -63,7 +63,7 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[dict[str, WalletClient]]:
 app = FastAPI(
     title="Zeld API",
     summary="Private salary payouts in Zcash",
-    version="0.4.0",
+    version="0.4.1",
     docs_url="/api/docs",
     redoc_url=None,
     openapi_url="/api/openapi.json",
