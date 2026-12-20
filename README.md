@@ -1,8 +1,17 @@
-# Project Name
+# Zeld
 
 ## 1. Team
-- Name:
-- Role:
+- Name: Diana Zhakupbekova
+- Role: Frontend Developer
+---
+- Name: Aiym Raiymbekova
+- Role: Frontend Developer
+---
+- Name: Dias Ospan
+- Role: Backend Developer
+---
+- Name: Trofim Bystritskiy
+- Role: Backend Developer
 
 ## 2. Project Description
 - What problem does your project solve?
