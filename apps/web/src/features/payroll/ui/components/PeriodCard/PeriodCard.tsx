@@ -25,6 +25,8 @@ const STATUS: Record<PeriodStatus, { label: string; tone: BadgeTone }> = {
   partial: { label: 'Partially paid', tone: 'danger' },
 };
 
+const employees = (count: number) => (count === 1 ? '1 employee was' : `${count} employees were`);
+
 export const PeriodCard: React.FC<{ period: PayrollPeriod }> = ({ period }) => {
   const [isOpen, setIsOpen] = useState(period.status === 'draft');
   const preview = usePeriodPreview(period.id, isOpen);
@@ -77,8 +79,14 @@ export const PeriodCard: React.FC<{ period: PayrollPeriod }> = ({ period }) => {
           </span>
         )}
         {period.problem && <ProblemNote problem={period.problem} />}
-        {period.status === 'partial' && (
+        {/* A partial period has failed payouts, or employees left out at approval, or both */}
+        {period.status === 'partial' && period.progress.failed > 0 && (
           <Notice tone="warning">Some payouts failed, retry them on the Payouts page.</Notice>
+        )}
+        {period.excludedCount > 0 && period.status !== 'draft' && (
+          <Notice tone="warning">
+            {employees(period.excludedCount)} not paid: no confirmed address at approval.
+          </Notice>
         )}
         <ErrorNotice error={error} />
         {isOpen && (

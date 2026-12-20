@@ -83,6 +83,7 @@ const toPeriod = (dto: PeriodDto): PayrollPeriod => ({
   approvedAt: dto.approved_at,
   completedAt: dto.completed_at,
   createdAt: dto.created_at,
+  excludedCount: dto.excluded_payee_count,
   progress: {
     total: dto.progress.total,
     confirmed: dto.progress.confirmed,

@@ -38,6 +38,8 @@ export interface PayrollPeriod {
   completedAt: string | null;
   createdAt: string;
   progress: PeriodProgress;
+  // Employees with a salary left out at approval: not active or without a verified address
+  excludedCount: number;
   // When Zeld starts the payouts by itself: the payout day of the company
   payoutStartsAt: string | null;
   // The main reason why the period does not move on
