@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-or-later
 # Production installation made by zeld install: images of one release, HTTPS by Caddy. Testnet only
-# Every value comes from .env written by the CLI, see docs/deployment.md
+# Every value comes from .env written by the CLI
 # Its own name: never mixes with the development compose of the repository, also named zeld
 name: zeld-server
 

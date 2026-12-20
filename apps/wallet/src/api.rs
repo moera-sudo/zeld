@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// HTTP interface for the API service. The contract is described in docs/wallet-api.md.
+// HTTP interface for the API service. The contract is described in OVERVIEW.md, "Wallet service".
 use std::{collections::HashMap, sync::Arc};
 
 use axum::{

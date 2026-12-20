@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Errors of the service. The codes are part of the contract, see docs/wallet-api.md.
+// Errors of the service. The codes are part of the contract, see OVERVIEW.md, "Wallet service".
 use axum::{
     Json,
     http::StatusCode,

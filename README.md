@@ -1,5 +1,7 @@
 # Zeld
 
+Self-hosted private accounting system based on Zcash
+
 ## 1. Team
 - Name: Diana Zhakupbekova
 - Role: Frontend Developer
@@ -14,152 +16,218 @@
 - Role: Backend Developer
 
 ## 2. Project Description
-- What problem does your project solve?
+- What problem does your project solve? 
+  - Cryptocurrency-based salaries are inconvenient and lack privacy. Other blockchains disclose salaries to everyone: colleagues, employees, and random people. Also, before Zeld, there was no way to conveniently submit salary reports to the bank using cryptocurrency. Zeld **solves** these **problems**
 - Who is it for?
+  - Small companies and remote development teams receiving salaries in cryptocurrency.
 - How does it work?
+  - The company prepares its own server and downloads the `zeld` command-line utility to it. Running `zeld install` deploys the whole system on that server automatically. Employees reach it through a domain, the office network or any VPN, such as ZeroTier. The company's accountant goes through the first setup, and the system gets its own ZEC wallet from which salaries are paid. The accountant sends employees invite links; they register, connect their wallets, and then receive payouts and see their payslips and income certificates.
 
 ## 3. Zcash Integration
 - How does your project use or contribute to Zcash?
+  - Each payout is a separate shielded transaction to the Orchard recipient's Unified Address. After NU6.3, the payment goes to the Ironwood pool. The payslip memo has the hash (`zeld:payslip:v1:<id>:<sha256>`). Replenishment is via the link ZIP-321.
+  - **Address check through the memo.** Zeld accepts an employee's address only if it is a Unified Address with an Orchard receiver. It then sends 1000 zatoshi to that address with a random 6-digit code in the memo. The employee reads the code in their own wallet and enters it in Zeld. This proves the employee controls the address before any salary goes there. The code expires, and the number of attempts is limited.
+  - **Zcash Names (ZNS).** An employee can link a name, for example `alice.zcash`, instead of typing a long address. Zeld resolves the name through the ZNS indexer and checks the address with the same memo code. Zeld keeps watching the name: if it starts to point to another address, the employee's unsent payouts pause until the new address is checked. A period that was already approved still pays to the address checked at approval, so changing a name can never redirect money already approved. To look names up, Zeld downloads the list of names and searches it locally, so the indexer does not learn which names the company looks for.
+  - **Income certificate.** An employee can get a certificate of income signed by the company with Ed25519. A bank checks it without signing in and without a viewing key on the `/verify` page of the company server: the hash, the signature, that the key belongs to the company, that the certificate has not expired, and that the payslip hash matches the memo of the payment on the chain. Offline the bank can check the hash and the signature with the company's public key. Changing a single digit makes the certificate invalid.
 - Which Zcash tools, libraries or protocols does it use?
+  - librustzcash(`zcash_client_backend`, `zcash_client_sqlite`, `zcash_keys`, `orchard`, `zip321`). lightwalletd(`testnet.zec.rocks`), ZNS via indexer. Standards: Unified Addresses (ZIP 316), fees (ZIP 317), memo format (ZIP 302), payment request links for top-ups (ZIP 321).
 - What information remains private, if applicable?
+  - Amounts, recipients, and memos are hidden in the blockchain. In the database, amounts, addresses, and names are encrypted.
 - Who can access this information, if applicable?
+  - It depends on who's viewing it. An employee only sees their own payments, while an accountant sees the entire company. The bank sees what the employee discloses (a certificate or viewing_key), while an outside observer sees nothing.
 
 ## 4. Installation
 
-Clone the repository and run every command from its root.
+There are three ways to run Zeld. Pick one:
 
-| Way to run | What you need |
-|---|---|
-| In Docker | Docker with Compose, `make` |
-| Locally | [uv](https://docs.astral.sh/uv/), `make`, PostgreSQL (your own or from Docker) |
+| Way | For whom | What you get |
+|---|---|---|
+| **Production**: the `zeld` command-line utility | A company, or a judge who wants the real thing | The real wallet on Zcash testnet, HTTPS, nothing to build |
+| **Docker**: `make up` | A quick look at the app | Everything in Docker, a mock wallet by default, no coins needed |
+| **Dev**: local run | Developers | The API and the web app on your machine, reload on every change |
 
-Nothing has to be configured by hand: the first command creates `.env` and generates the secrets.
+### Production: the `zeld` command-line utility
+
+You need a Linux or macOS machine with Docker and Docker Compose. Nothing else: it downloads ready images from the release.
+
+Download `zeld` for your system from [the latest release](https://github.com/moera-sudo/zeld/releases/latest). There are builds for `linux-amd64`, `linux-arm64`, `darwin-amd64` and `darwin-arm64`. For example, on Linux x86-64:
+
+```bash
+curl -fLo zeld https://github.com/moera-sudo/zeld/releases/latest/download/zeld-linux-amd64
+chmod +x zeld
+sudo mv zeld /usr/local/bin/
+```
+
+Then install Zeld:
+
+```bash
+sudo zeld install --domain pay.example.com   # a server with a domain: free Let's Encrypt certificate
+sudo zeld install --ip 192.168.1.10          # no domain: by IP address, e.g. office network or ZeroTier VPN
+```
+
+Without flags `zeld install` asks the questions itself. It creates the folder `/opt/zeld` (or `~/zeld` without `sudo`), generates every secret, starts all services and prints the address to open and a one-time setup code.
+
+### Docker: `make up`
+
+You need Docker with Compose and `make`. Demo data (`make demo`) also needs [uv](https://docs.astral.sh/uv/).
+
+```bash
+git clone https://github.com/moera-sudo/zeld.git
+cd zeld
+make up
+```
+
+`make up` creates `.env` with generated secrets, builds the images and starts the web app, the API and PostgreSQL.
+
+### Dev: local run
+
+You need `make`, [uv](https://docs.astral.sh/uv/) (it installs Python itself), [Node.js](https://nodejs.org/) 22+ and Docker for PostgreSQL. You can use your own PostgreSQL instead of Docker. For the real wallet you also need [Rust](https://rustup.rs/), for the command-line utility [Go](https://go.dev/) 1.27+.
+
+```bash
+git clone https://github.com/moera-sudo/zeld.git
+cd zeld
+make env                  # creates .env and generates the secrets
+cd apps/web && npm ci && cd ../..
+```
+
+No setting has to be changed by hand. Never commit `.env`: it holds the secrets.
 
 ## 5. Running the Project
 
-### Option 1: in Docker
+### Production
 
-Builds and starts the web app, the API and PostgreSQL together. The easiest way to try the project.
+1. Open the address printed by `zeld install`. On an IP install the browser warns about the certificate: accept it, or install it on office computers with `zeld certificate`.
+2. Enter the setup code. A lost code is printed again by `zeld setup-code`.
+3. Go through the setup wizard: the company, the accountant's login, then a new wallet (write the seed phrase down) or an import of an existing one.
+4. Top up the company wallet with testnet coins (TAZ) from a faucet, e.g. [Valar faucet](https://faucet.testnet.valargroup.dev/). Money from outside can be spent after 10 confirmations, about 4 minutes (`WALLET_UNTRUSTED_CONFIRMATIONS`).
+5. Add employees and send them invite links. Each employee needs a testnet wallet with a Unified Address, e.g. Zingo or Zkool in testnet mode.
+
+Everyday commands:
+
+| Command | What it does |
+|---|---|
+| `zeld status` | Shows whether every service and the wallet work |
+| `zeld logs [api\|wallet\|db]` | Follows the logs |
+| `zeld stop`, `zeld start` | Stops and starts Zeld, the data is kept |
+| `zeld update` | Makes a backup, then installs the latest release |
+| `zeld backup`, `zeld restore FILE` | Encrypted backup of all data, and restore from it |
+| `zeld reset-password` | New login password for the accountant |
+
+After editing `.env` run `zeld stop && zeld start`: `zeld restart` keeps the old settings.
+
+### Docker
+
+Open http://localhost:3000. The setup code is in the logs:
 
 ```bash
-make up      # build and start, then open http://localhost:3000
-make logs    # follow the logs, the setup code is printed here
+make logs    # look for "One-time setup code"
 make down    # stop, the data is kept
 ```
 
-### Option 2: locally
+To skip the wizard and get a ready company with employees and paid months, run `make demo` on a fresh installation instead (logins are in [Testing](#6-testing)).
 
-Runs the API on your machine and restarts it after every code change. Choose a database:
+The wallet is a mock: it imitates the chain and needs no coins. For the real testnet wallet set `WALLET_BACKEND=http` and `COMPOSE_PROFILES=wallet` in `.env`, then run `make up` again.
 
-```bash
-make api-dev DB=docker    # PostgreSQL is started in Docker
-make api-dev              # your own PostgreSQL
-```
+### Dev
 
-In a second terminal start the web app at http://localhost:5173, it needs [Node.js](https://nodejs.org/) 22+
-and `npm ci` in `apps/web` once:
+Run each command in its own terminal:
 
 ```bash
-make web-dev
+make api-dev DB=docker    # API on http://localhost:8000, PostgreSQL in Docker, Swagger at /api/docs
+make web-dev              # web app on http://localhost:5173
+make setup-code DB=docker # the one-time code for the setup wizard
 ```
 
-For your own PostgreSQL, first create an empty database named `zeld` and check `DATABASE_URL` in `.env`
-(run `make env` if the file does not exist yet). Tables are created automatically. Press `Ctrl+C` to stop.
-
-### First start
-
-1. Open the web app: http://localhost:3000 in Docker, http://localhost:5173 locally. It opens the setup wizard.
-2. Find `One-time setup code` in the console or in `make logs`.
-3. Enter the code and follow the wizard: the company, the accountant and the wallet.
-
-The API alone is available in Swagger at http://localhost:8000/api/docs.
-
-Lost the code? Run `make setup-code`, or `make setup-code DB=docker` when the database is in Docker.
-
-### Good to know
-
-- Both options use port 8000, so run one at a time or change `API_PORT` in `.env`. The Docker web app uses `WEB_PORT`.
-- The local and the Docker database are separate, each one needs its own setup.
-- All settings are described in `.env.example`.
-- By default the wallet is simulated (`WALLET_BACKEND=mock`), no real transactions are sent.
-
-### Real wallet on testnet
-
-1. In `.env` set `WALLET_BACKEND=http` and `COMPOSE_PROFILES=wallet`.
-2. Run `make up`. The first build of the wallet takes several minutes. Without Docker run `make wallet-dev` in one
-   terminal and `make api-dev` in another, this needs Rust, `cmake` and `clang`.
-3. Use an installation without a company: a wallet created by the mock does not exist in the real one.
-4. Top up the address from `GET /api/account/address` with test coins, e.g. from https://fauzec.com.
-
-After every restart the wallet is locked until the accountant enters the wallet password. The volume `wallet-data`
-(locally `apps/wallet/data`) holds the encrypted seed and the record of payments. Never delete it while it has money.
-
-### On a company server: the `zeld` CLI
-
-A server needs only Docker with Compose. Download `zeld` for your platform from GitHub Releases and run:
-
-```bash
-chmod +x zeld-linux-amd64 && sudo mv zeld-linux-amd64 /usr/local/bin/zeld
-sudo zeld install        # 2-3 questions, then prints the address and the setup code
-zeld status              # services, wallet, setup progress, disk space
-zeld logs [api|wallet|db]
-zeld start | stop | restart
-zeld setup-code          # a new one-time code for the setup wizard
-zeld reset-password      # a new login password for the accountant
-zeld backup              # encrypted backup into the backups folder, the wallet keeps running
-zeld restore FILE        # bring Zeld back from a backup, on the same or a new server
-zeld update              # backup, then the latest version with its migrations
-```
-
-A backup is one file encrypted with a password by [age](https://age-encryption.org): the database, the wallet files
-(encrypted seed and the record of payments) and `.env` with the keys. It can be opened with the standard `age` tool
-too. For scheduled backups use `zeld backup --password-file FILE --keep 7`. Copy backups off the server. A restored
-backup does not know payouts made after it, check the wallet history before paying anyone again.
-
-`zeld install` asks how employees open Zeld (by IP inside the office network or by a domain with HTTPS), generates
-all secrets into `.env` and starts the release images. Company, accountant and wallet are configured afterwards in
-the setup wizard in the browser. Back up `.env`: without `FIELD_ENCRYPTION_KEYS` the encrypted data cannot be read.
-
-Every command finds the installation by itself (`--dir`, `ZELD_DIR`, the current folder, `/opt/zeld`, `~/zeld`).
-The variables the deploy compose file must use are described in [docs/deployment.md](docs/deployment.md).
-
-### Releasing a version
-
-```bash
-git tag v0.1.0 && git push origin v0.1.0
-```
-
-GitHub Actions (`.github/workflows/release.yml`) builds the `api` and `wallet` images into `ghcr.io`, then creates a
-release with the `zeld` binaries, `SHA256SUMS` and `deploy/docker-compose.yml`. After the first release make the
-packages public once: Packages → `zeld-api` and `zeld-wallet` → Package settings → Change visibility. `make
-cli-release version=v0.1.0` builds the same files locally into `cli/dist`.
+With your own PostgreSQL drop `DB=docker`: the API uses `DATABASE_URL` from `.env`. The wallet is a mock here too. For the real one set `WALLET_BACKEND=http` in `.env` and run `make wallet-dev` in another terminal. `make help` lists every command.
 
 ## 6. Testing
 
+### Automated tests
+
+They run on Docker's PostgreSQL in separate test databases, your data is not touched.
+
+| Command | What it checks | Expected result |
+|---|---|---|
+| `make test DB=docker` | API: payroll, priority queue, partial payouts, double sending, address check, access to other people's data, cancellation and dismissal | `319 passed` |
+| `make bruno DB=docker` | Every API endpoint through the Bruno collection in `apps/zeld-bruno` | `172 Passed` requests, `358/358` assertions |
+| `make wallet-test` | Rust wallet: seed encryption, payment idempotency, crash between steps | All tests pass |
+| `make cli-test` | Go utility: install, `.env`, backups, updates | `ok` |
+| `make lint web-lint wallet-lint cli-lint` | Code style of every part | No errors |
+
+### Quick check on the mock wallet
+
 ```bash
-make test              # your own PostgreSQL
-make test DB=docker    # PostgreSQL in Docker
-make lint              # code style
-make wallet-test       # wallet, unit tests
-make wallet-lint       # wallet, code style
-make cli-test          # CLI, needs Go
-make cli-lint          # CLI, code style
-make test-testnet account=<uuid>   # real payments through the running, unlocked and funded wallet
+make up
+make demo
 ```
 
-Tests use a separate `zeld_test` database, which is created automatically. All tests must pass.
+Open http://localhost:3000 and sign in:
 
-API requests for [Bruno](https://www.usebruno.com) are in `apps/zeld-bruno`. `make bruno` runs all of them against a
-fresh API in a separate `zeld_bruno` database, it needs Node.js and downloads the Bruno CLI on the first run.
+| Who | Login | Password |
+|---|---|---|
+| Accountant | `accountant` | `demo-accountant-password`, wallet password `demo-wallet-password` |
+| Employee | `aigerim` | `demo-employee-password` |
 
-To send them by hand, open the folder in Bruno, choose the `local` environment and go through the folders from top to
-bottom. The `setup` folder works once and needs `setupCode` from `make setup-code`. If Zeld is already set up, skip
-it and write your own login and passwords to the environment, but do not commit them.
+What you should see:
+
+1. **Payroll**: October is paid, November is a draft. Approve November with the password and press **Send payouts**: the payouts become Sent, then Confirmed.
+2. **Payouts**: statuses and transaction ids. To see a payout wait, lock the wallet on the Wallet page before pressing **Send payouts**: the payouts wait and their icon explains why. Unlocking continues them.
+3. **Journal**: **Export to Excel** downloads the journal. The audit package of October holds `payroll.xlsx`, payslips and `SHA256SUMS`.
+4. **As `aigerim`**: only her own payouts, a payslip check against the chain, an income certificate as a JSON file.
+5. **Without signing in, `/verify`**: upload the certificate and it is valid. Change one digit in the file and it is reported as forged.
+
+`make demo-reset` wipes the Docker installation so you can run `make demo` again.
+
+### End to end on Zcash testnet
+
+Install with the `zeld` command-line utility, finish the wizard and top up the wallet (see [Running](#5-running-the-project)). Then one script walks through the whole payroll on the real chain:
+
+```bash
+make demo-testnet ZELD_URL=https://192.168.1.10 INSECURE=1   # INSECURE=1 accepts the self-signed certificate of an IP install
+```
+
+It asks for the accountant's login and for each employee's name and Unified Address, hires them, asks for the 6-digit code that arrives in the memo of the test transfer, pays a salary and a bonus. Expected result: the payouts reach Confirmed, the script prints their transaction ids, and the employee's wallet shows the payment with the payslip hash in the memo.
+
 
 ## 7. Project Limitations
-- Incomplete features:
-- Known issues:
+For now, Zeld runs on Zcash Testnet only. Mainnet is switched off for two reasons:
+1) The project requires a professional security review
+2) Mainnet testing requires fees
+
+### Incomplete features:
+| Feature | State |
+|---|---|
+| **Several teams on one server** | One installation serves one company. The data model is ready for more: every record has `company_id`, membership has a role, the wallet has `account_id`. The missing parts are creating more teams, a team switcher in the interface and backups per team. |
+| **Certificate verification for any bank** | A bank checks an income certificate on the `/verify` page of the company's own server. That works only if the server is on a public domain, and an installation reached by IP inside an office network is out of reach. Offline, the bank can check the hash and the Ed25519 signature, but nothing proves the key belongs to the company. The plan is a central Zeld registry of public company keys and revocations, which never sees salaries, addresses, names, memos or viewing keys. Until then, the company publishes its key fingerprint, for example on its website. |
+| **Public employee cabinet** | Employees reach Zeld only where the server is reachable: on the office network, over a VPN such as ZeroTier, or on a public domain. Reaching it from anywhere needs an end-to-end encrypted relay, where the relay sees only ciphertext. It is not built. |
+| **Two-person approval (FROST)** | Large payouts should need both the accountant and a director, with the spending key split by threshold signatures. This waits until FROST is stable in librustzcash and supported by wallets. |
+| **Two-factor sign-in** | The accountant signs in with a password only. Sensitive actions ask for the password again. |
+| **Self-update of the command-line utility** | `zeld update` updates the server, not the `zeld` command-line utility itself. A new version of it is downloaded from Releases by hand. |
+| **Tax report** | `GET /api/reports/taxes` applies one flat rate (`REPORTS_TAX_RATE_PERCENT`). It is an estimate, not a tax calculation for a real jurisdiction. |
+
+### Known issues:
+- `zeld restart` does not apply changes to .env. It restarts the containers with their old settings. Use `zeld stop && zeld start` instead.
+- Importing an old wallet without a birthday height is slow: setting a birthday height would help
+- Self signed certificate on IP installations. With `zeld install --ip`, the browser warns on the first visit until you trust certificate. `zeld certificate` exports the root certificate for that.
+- The wallet db is not encrypted. The seed is encrypted with the wallet password, but `wallet.db` of librustzcash is not. Anyone who reads the server's disk can see the payment history and the viewing key, but cannot spend funds.
+- The wallet must be unlocked after every restart. The wallet password is never stored, so until the accountant unlocks it, payouts wait and their status explains why
+- Payouts need confirmed funds. A payout waits until the change from earlier payouts confirms. 
+- Payslip format v1 has no separate random salt. The random `employee_id`, which is not in the memo, plays that role.
+
+### Review and AI-Generated code
+Nobody in Zeld team is a professional cybersecurity specialist. Therefore, for the use of `zeld` in real companies, an initial code review by cryptography and security experts is strictly required, in particular approval from the Zcash developers.
+
+Most of the code was generated by a single model, Claude Opus 5.5. However, all coding patterns, testing, approaches to security, dependencies, architecture, and so on, were mostly planned and approved by developers from the Zeld team.
+
+As mentioned earlier, the Zeld development team consists of enthusiastic students, and therefore it is important to mention in Project Limitations the need for extensive code review by security experts.
+
+## What was done before the weekends
+Most of the project was completed before the official start of the hackathon (in accordance with the rules) on Saturday morning. Over the weekend, we worked remotely on testing, tweaking, and security checks, as well as creating documentation and a demo. During the rest of the week, we actively developed the project.
+All rules (licenses) for using third-party code (in our case, libraries and Zcash developer tools) were observed.
 
 ## 8. Demo
 - Link to your video presentation:
-- Link to your application (if available):
+
+For more information about the project, please see [OVERVIEW.md](OVERVIEW.md) 
+
+For more information about security and cryptography, please see [SECURITY.md](SECURITY.md).

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// The order of steps that makes one idempotency key pay at most once, see docs/wallet-api.md.
+// The order of steps that makes one idempotency key pay at most once, see OVERVIEW.md.
 use std::sync::{Arc, Mutex, MutexGuard};
 
 use serde::{Deserialize, Serialize};

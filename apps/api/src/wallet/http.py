@@ -40,7 +40,7 @@ class _Memo(BaseModel):
 
 
 class HttpWalletClient:
-    """Client of the zeld-wallet service. The wire contract is described in docs/wallet-api.md.
+    """Client of the zeld-wallet service. The wire contract is in OVERVIEW.md, "Wallet service".
 
     It never retries by itself: only the caller knows whether a repeat is safe.
     """

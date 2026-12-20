@@ -61,7 +61,7 @@ export const StepCompanyAccount: React.FC<{
         autoComplete="off"
         autoCapitalize="characters"
         spellCheck={false}
-        hint="Printed in the server console. To get a new one, run make setup-code on the server."
+        hint="Printed by zeld install on the server. To get a new one, run zeld setup-code there."
         error={errors.setupCode?.message}
         {...register('setupCode')}
       />
