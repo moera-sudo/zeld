@@ -42,8 +42,8 @@ There are three ways to run Zeld. Pick one:
 
 | Way | For whom | What you get |
 |---|---|---|
-| **Production**: the `zeld` command-line utility | A company, or a judge who wants the real thing | The real wallet on Zcash testnet, HTTPS, nothing to build |
-| **Docker**: `make up` | A quick look at the app | Everything in Docker, a mock wallet by default, no coins needed |
+| **Production**: the `zeld` command-line utility | For those, who want the real zeld experience | The real wallet on Zcash testnet, HTTPS, nothing to build |
+| **Docker**: `make up` | A quick look at the app, also on Windows | Everything in Docker on your machine, the real wallet on Zcash testnet, or a mock wallet that needs no coins |
 | **Dev**: local run | Developers | The API and the web app on your machine, reload on every change |
 
 ### Production: the `zeld` command-line utility
@@ -67,9 +67,11 @@ sudo zeld install --ip 192.168.1.10          # no domain: by IP address, e.g. of
 
 Without flags `zeld install` asks the questions itself. It creates the folder `/opt/zeld` (or `~/zeld` without `sudo`), generates every secret, starts all services and prints the address to open and a one-time setup code.
 
+There is no Windows build of `zeld`. On Windows use the Docker way, see [Windows](#windows): it runs the same real wallet on Zcash testnet.
+
 ### Docker: `make up`
 
-You need Docker with Compose and `make`. Demo data (`make demo`) also needs [uv](https://docs.astral.sh/uv/).
+You need Docker with Compose and `make`. On Windows see [Windows](#windows) below. Demo data (`make demo`) also needs [uv](https://docs.astral.sh/uv/).
 
 ```bash
 git clone https://github.com/moera-sudo/zeld.git
@@ -77,7 +79,37 @@ cd zeld
 make up
 ```
 
-`make up` creates `.env` with generated secrets, builds the images and starts the web app, the API and PostgreSQL.
+`make up` creates `.env` with generated secrets, builds the images and starts the web app, the API, PostgreSQL and the real wallet on Zcash testnet. The first build of the wallet compiles the Zcash libraries and takes 10 to 20 minutes, later starts are fast.
+
+### Windows
+
+There is no `make` on Windows and no Windows build of `zeld`, so Zeld runs in Docker through WSL 2, the Linux that is built into Windows. The commands below need no `make`.
+
+1. Open PowerShell as administrator, run `wsl --install`, restart the computer. Open **Ubuntu** from the Start menu and create a user.
+2. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) and start it. In Settings, Resources, WSL integration check that Ubuntu is turned on.
+3. In the Ubuntu terminal:
+
+```bash
+git clone https://github.com/moera-sudo/zeld.git ~/zeld
+cd ~/zeld
+sh scripts/init-env.sh                 # creates .env with generated secrets, real wallet by default
+docker compose up -d --build --wait    # first build takes 10 to 20 minutes
+docker compose logs api | grep "setup code"
+```
+
+4. Open http://localhost:3000 in your usual Windows browser, enter the setup code and continue with [Running: Docker](#docker).
+
+Clone into the Ubuntu home folder as above, not into `C:\` (`/mnt/c`): there Git may change line endings and the scripts stop working.
+
+The same commands without `make`:
+
+| With `make` | Without `make` |
+|---|---|
+| `make up` | `sh scripts/init-env.sh && docker compose up -d --build --wait` |
+| `make logs` | `docker compose logs -f` |
+| `make down` | `docker compose down` |
+| `make down up` | `docker compose down && docker compose up -d --build --wait` |
+| `make setup-code` (Docker) | `docker compose exec api python -m src.cli setup-code` |
 
 ### Dev: local run
 
@@ -126,7 +158,20 @@ make down    # stop, the data is kept
 
 To skip the wizard and get a ready company with employees and paid months, run `make demo` on a fresh installation instead (logins are in [Testing](#6-testing)).
 
-The wallet is a mock: it imitates the chain and needs no coins. For the real testnet wallet set `WALLET_BACKEND=http` and `COMPOSE_PROFILES=wallet` in `.env`, then run `make up` again.
+The wallet is real and works on Zcash testnet. Go through the wizard and top up the wallet as in steps 3 and 4 of [Production](#production). The wallet first syncs with the chain, `make logs` shows its progress.
+
+To try Zeld without coins, switch to the mock wallet that imitates the chain. Set these two lines in `.env` and restart:
+
+```bash
+WALLET_BACKEND=mock
+COMPOSE_PROFILES=
+```
+
+```bash
+make down up
+```
+
+The real wallet keeps its data in a Docker volume, so switching back to `WALLET_BACKEND=http` and `COMPOSE_PROFILES=wallet` finds it again.
 
 ### Dev
 
@@ -138,7 +183,7 @@ make web-dev              # web app on http://localhost:5173
 make setup-code DB=docker # the one-time code for the setup wizard
 ```
 
-With your own PostgreSQL drop `DB=docker`: the API uses `DATABASE_URL` from `.env`. The wallet is a mock here too. For the real one set `WALLET_BACKEND=http` in `.env` and run `make wallet-dev` in another terminal. `make help` lists every command.
+With your own PostgreSQL drop `DB=docker`: the API uses `DATABASE_URL` from `.env`. The real wallet runs with `make wallet-dev` in another terminal and needs Rust. Without Rust set `WALLET_BACKEND=mock` in `.env`. `make help` lists every command.
 
 ## 6. Testing
 
@@ -155,6 +200,8 @@ They run on Docker's PostgreSQL in separate test databases, your data is not tou
 | `make lint web-lint wallet-lint cli-lint` | Code style of every part | No errors |
 
 ### Quick check on the mock wallet
+
+Demo data works only on the mock wallet. Set `WALLET_BACKEND=mock` and `COMPOSE_PROFILES=` in `.env` (see [Docker](#docker)), then:
 
 ```bash
 make up
@@ -176,7 +223,7 @@ What you should see:
 4. **As `aigerim`**: only her own payouts, a payslip check against the chain, an income certificate as a JSON file.
 5. **Without signing in, `/verify`**: upload the certificate and it is valid. Change one digit in the file and it is reported as forged.
 
-`make demo-reset` wipes the Docker installation so you can run `make demo` again.
+`make demo` needs an installation where the wizard was not finished yet. `make demo-reset` deletes the database and the mock wallet so you can run it again, the real wallet volume is kept.
 
 ### End to end on Zcash testnet
 

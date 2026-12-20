@@ -70,7 +70,7 @@ bruno: $(DB_READY) ## Run the Bruno collection against a fresh API in a separate
 
 # Docker from make up: the setup code comes from the api container, the script talks to its port
 demo: ## Fill a fresh make up installation with demo data, mock wallet only
-	@test "$(WALLET_BACKEND)" = mock || (echo "Demo data needs WALLET_BACKEND=mock in .env" && exit 1)
+	@test "$(WALLET_BACKEND)" = mock || (echo "Demo data needs the mock: set WALLET_BACKEND=mock and COMPOSE_PROFILES= in .env, then make down up" && exit 1)
 	@code=$$(docker compose exec -T api python -m src.cli setup-code | sed -n 's/^Setup code: //p'); \
 		cd $(API) && SETUP_CODE="$$code" ZELD_API="http://127.0.0.1:$(API_PORT)" \
 		ZELD_PUBLIC_URL="http://localhost:$(WEB_PORT)" uv run python ../../scripts/demo_seed.py
@@ -79,9 +79,11 @@ demo-testnet: ## Payroll demo on the real testnet wallet: ZELD_URL=https://host 
 	@cd $(API) && uv run python ../../scripts/demo_testnet.py --url "$${ZELD_URL:-http://localhost:$(WEB_PORT)}" $(if $(INSECURE),--insecure)
 
 # !Critically dangerous: removes the Docker volumes, so it refuses to run with a real wallet
-demo-reset: ## Delete all data of the make up installation and start it empty, mock wallet only
-	@test "$(WALLET_BACKEND)" = mock || (echo "demo-reset deletes the wallet volume, only for WALLET_BACKEND=mock" && exit 1)
-	docker compose down -v
+# !Critically dangerous: never add the wallet-data volume here, it holds the seed of the real wallet
+demo-reset: ## Delete the database and the mock wallet of the make up installation and start it empty, mock wallet only
+	@test "$(WALLET_BACKEND)" = mock || (echo "demo-reset is only for WALLET_BACKEND=mock" && exit 1)
+	docker compose down
+	docker volume rm -f zeld_db-data zeld_api-data
 	docker compose up -d --build --wait
 
 setup-code: ## Print a new one-time code for the setup wizard (DB=local|docker)
