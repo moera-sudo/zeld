@@ -59,6 +59,8 @@ target/
 # Go (cli)
 cli/bin/
 cli/dist/
+# go build without -o names the binary after the folder
+cli/cli
 *.exe
 *.test
 *.out
